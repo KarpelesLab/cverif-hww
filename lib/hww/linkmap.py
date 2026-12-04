@@ -29,7 +29,9 @@ TOOLCHAIN_LIBS = re.compile(r"(^|/)(libgcc|libc|libc_nano|libm|libnosys|libg|lib
 
 def contributions(text):
     """(output section, input section, address, size, input file) for every input section
-    line of the memory map part of a GNU ld map, *fill* included."""
+    line of the memory map part of a GNU ld map, *fill* included. The map gives the size of
+    an input section before merging (strings, -fmerge-constants), so they overlap: a byte
+    is attributed to the first input section (by address) that covers it."""
     out = []
     on = False
     osect = None
@@ -43,7 +45,7 @@ def contributions(text):
             osect = m.group(1)
             pending = None
             continue
-        m = re.match(r"^ (\S+)\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)(?:\s+(\S.*))?$", line)
+        m = re.match(r"^ (\S+)\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)(?:\s+(\S.*?))?\s*$", line)
         if m is None and pending is not None:
             m2 = re.match(r"^\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*)$", line)
             if m2:
@@ -59,7 +61,14 @@ def contributions(text):
         if not size or osect is None:
             continue
         out.append((osect, isect, int(addr, 16), size, (path or "").strip()))
-    return out
+    clipped = []
+    done = {}  # output section -> address up to which bytes are attributed
+    for osect, isect, addr, size, path in sorted(out, key=lambda c: (c[0], c[2], -c[3])):
+        start = max(addr, done.get(osect, 0))
+        if start < addr + size:
+            clipped.append((osect, isect, start, addr + size - start, path))
+            done[osect] = addr + size
+    return clipped
 
 
 def origin_of(isect, path, sources):
@@ -77,9 +86,10 @@ def origin_of(isect, path, sources):
             return "Rust"
         if TOOLCHAIN_LIBS.search(arc):
             return "toolchain libraries (newlib, libgcc)"
-        cands = [s for o, s in sources.items()
-                 if os.path.basename(o) == member and o.startswith(os.path.dirname(arc) + "/")]
-        src = cands[0] if len(cands) == 1 else None
+        d = os.path.dirname(os.path.normpath(arc)) + "/"
+        cands = [s for o, s in sources.items() if os.path.basename(o) == member and o.startswith(d)]
+        # several objects of one name (base58.o of two directories): their kind is enough
+        src = cands[0] if cands and len({os.path.splitext(c)[1] for c in cands}) == 1 else None
     else:
         if ".rcgu.o" in obj:
             return "Rust"
@@ -121,14 +131,19 @@ def part_composition(run, part, claimed):
     # address -> load address, per section of the image
     secs = [(s["name"], s["addr"], s["load_addr"], s["size"]) for s in sections]
     rows = {}
-    ranges = []
+    ranges = [(s[2], s[2] + s[3]) for s in secs]
+    merged = []
+    for a, b in sorted(claimed):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
     for osect, isect, addr, size, path in contribs:
         sec = [s for s in secs if s[0] == osect and s[1] <= addr and addr + size <= s[1] + s[3]]
         if not sec:
             continue  # not in the image (.bss, RAM-only, discarded)
         lma = sec[0][2] + addr - sec[0][1]
-        ranges.append((lma, lma + size))
-        if any(s <= lma and lma + size <= e for s, e in claimed):
+        if any(s <= lma and lma + size <= e for s, e in merged):
             continue
         key = (origin_of(isect, path, sources), kind_of(osect, isect))
         rows[key] = rows.get(key, 0) + size

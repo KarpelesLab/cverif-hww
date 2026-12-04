@@ -220,11 +220,14 @@ def trezor_boot(img, header_addr, chunk_size, hash_name):
     return info, bytes(unsigned), code
 
 
-def transplant(elf, code, code_addr, segments=None):
+def transplant(elf, code, code_addr, segments=None, outside_ok=False):
     """Replace the contents of the loadable sections of a little-endian ELF32 file.
     CODE is loaded at code_addr; or, with segments [(offset, addr), ...], the bytes from
     each offset of CODE up to the next one are loaded at addr (an image split over
-    non-contiguous flash, concatenated in the file)."""
+    non-contiguous flash, concatenated in the file).
+    A section wholly outside the image is an error, or with outside_ok listed under
+    "outside" (with whether it holds code) and left as built: RAM contents a build leaves in
+    the ELF without the image carrying them (a framebuffer section without NOLOAD)."""
     segs = sorted(segments or [(0, code_addr)])
     bounds = [(off, addr, (segs[i + 1][0] if i + 1 < len(segs) else len(code)) - off)
               for i, (off, addr) in enumerate(segs)]
@@ -259,6 +262,7 @@ def transplant(elf, code, code_addr, segments=None):
         return elf[stroff + off:end].decode()
 
     covered = bytearray(len(code))
+    outside = []
     seg_starts = {off for off, _, _ in bounds}
     sections = []
     for sh in shdrs:
@@ -272,6 +276,11 @@ def transplant(elf, code, code_addr, segments=None):
         if lma is None:
             raise SystemExit("section %s is in no loadable segment" % name(sh_name))
         start = offset_of(lma, sh_size)
+        if start is None and outside_ok and all(
+                lma + sh_size <= addr or addr + n <= lma for _, addr, n in bounds):
+            outside.append({"name": name(sh_name), "addr": sh_addr, "load_addr": lma, "size": sh_size,
+                            "code": bool(sh_flags & 4)})
+            continue
         if start is None:
             raise SystemExit("section %s (load address %#x, %d bytes) is outside the published code"
                              % (name(sh_name), lma, sh_size))
@@ -293,7 +302,7 @@ def transplant(elf, code, code_addr, segments=None):
         gaps.append({"addr": addr_of(i), "size": j - i,
                      "all_ff": all(b == 0xFF for b in code[i:j]), "all_zero": not any(code[i:j])})
         i = j
-    return bytes(elf), {"sections": sections, "uncovered": gaps}
+    return bytes(elf), {"sections": sections, "uncovered": gaps, "outside": outside}
 
 
 def main():
@@ -308,6 +317,8 @@ def main():
     ap.add_argument("--vendor-header-len", type=int)
     ap.add_argument("--chunk-size", type=int, help="code hash chunk size (trezor-core, trezor-boot)")
     ap.add_argument("--hash", choices=sorted(HASHES), help="code hash function (trezor-core, trezor-boot)")
+    ap.add_argument("--outside-ok", action="store_true",
+                    help="transplant: list sections wholly outside CODE instead of failing")
     ap.add_argument("--segment", action="append", default=[],
                     help="transplant: OFFSET@ADDR (hex), CODE from OFFSET on is loaded at ADDR")
     a = ap.parse_args()
@@ -317,7 +328,7 @@ def main():
         with open(a.code, "rb") as f:
             code = f.read()
         segs = [tuple(int(x, 16) for x in s.split("@")) for s in a.segment]
-        out, info = transplant(elf, code, a.code_addr, segs or None)
+        out, info = transplant(elf, code, a.code_addr, segs or None, a.outside_ok)
         with open(a.out, "wb") as f:
             f.write(out)
         with open(a.out + ".json", "w") as f:

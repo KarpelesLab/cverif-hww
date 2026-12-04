@@ -230,7 +230,11 @@ trezor_core_extract() {
         [ "$p" = firmware ] && bundle=bundle
         elf=$p.elf
         hwwpy fwimage transplant "$RUN/build/$bundle/firmware.elf" "$ex/unsigned.bin" \
-            --code-addr "$start" "${segs[@]}" --out "$ex/$elf"
+            --code-addr "$start" "${segs[@]}" --outside-ok --out "$ex/$elf"
+        # Sections the image doesn't carry (the kernel's framebuffers in RAM) stay as built;
+        # none may hold code.
+        [ "$(jq '[.outside[] | select(.code)] | length' "$ex/$elf.json")" = 0 ] ||
+            die "$p: a code section is outside the published image"
         log "transplanted $p: $(jq '[.sections[].bytes_changed] | add' "$ex/$elf.json") bytes differ from the rebuild"
         parts=$(jq -c --arg n "$p" --arg e "$elf" --arg b "$bundle" --slurpfile t "$ex/$elf.json" \
             '. + [{name: $n, elf: $e, bundle: $b, sections: $t[0].sections}]' <<<"$parts")
