@@ -169,10 +169,20 @@ t_source() {
     log "source $tag at $rev (matches the commit in the image's file name, $short)"
 }
 
-# The vendor's own reproducible build: build-docker.sh at the tag, unmodified, legacy
-# firmware only, normal (not bitcoin-only) variant. The script runs `docker run -it`, which
-# needs a terminal: script(1) gives it one. CONTAINER_NAME keeps its Docker image apart
-# from other builds of Trezor-derived trees on the same machine.
+# The vendor's own reproducible build. build-docker.sh (Trezor's older script) can't be run
+# as is for the legacy firmware: the script it generates for the container ends with
+#   cp bootloader/*.bin build/bootloader/bootloader.bin
+#   cp intermediate_fw/*.bin build/intermediate_fw/inter.bin
+# and both globs match two files (cp: target '...' No such file or directory), so it fails
+# after the firmware is built, and the container (--rm, built in /tmp) takes the firmware
+# with it. Under `docker run -it` (it insists on a terminal) `poetry install` also died
+# without a message in our runs. So:
+#   1. build-docker.sh --skip-core --skip-legacy, unmodified: builds the Docker image
+#      (CONTAINER_NAME keeps it apart from other Trezor-derived builds on the machine);
+#   2. the script build-docker.sh generates for the legacy firmware (BITCOIN_ONLY=0),
+#      line for line, run in that image with the same options, except: no -it, and the two
+#      cp lines above dropped (they copy the bootloader and intermediate firmware, which
+#      are not verified here).
 onekey_official_build() {
     local tag
     # shellcheck disable=SC2059
@@ -182,11 +192,38 @@ onekey_official_build() {
         log "official build already done"
         return
     fi
-    need script
-    log "official build: CONTAINER_NAME=$ONEKEY_CONTAINER build-docker.sh --skip-core --skip-bitcoinonly $tag (log: $RUN/official-build.log)"
+    log "official build, image: CONTAINER_NAME=$ONEKEY_CONTAINER build-docker.sh --skip-core --skip-legacy $tag (log: $RUN/official-build.log)"
     (cd "$SRC" && CONTAINER_NAME=$ONEKEY_CONTAINER DOCKER=$DOCKER \
-        script -qefc "bash build-docker.sh --skip-core --skip-bitcoinonly $tag" /dev/null) \
-        </dev/null >"$RUN/official-build.log" 2>&1 || die "official build failed, see $RUN/official-build.log"
+        bash build-docker.sh --skip-core --skip-legacy "$tag") \
+        </dev/null >"$RUN/official-build.log" 2>&1 || die "build-docker.sh failed, see $RUN/official-build.log"
+    rm -rf "$SRC/build/legacy"
+    mkdir -p "$SRC/build/legacy"
+    cat >"$SRC/build/.hww_build_legacy_0.sh" <<EOF
+    # build-docker.sh's legacy script (variant BITCOIN_ONLY=0), less its two failing cp lines
+    set -e -o pipefail
+    cd /tmp
+    git clone "/local" trezor-firmware
+    cd trezor-firmware/legacy
+    ln -s /build build
+    git checkout "$tag"
+    git submodule update --init --recursive
+    poetry install
+    poetry run script/cibuild
+    mkdir -p build/bootloader build/firmware build/intermediate_fw
+    cp firmware/*.bin build/firmware/firmware.bin
+    cp firmware/*.elf build/firmware/firmware.elf
+    poetry run ../python/tools/firmware-fingerprint.py \
+               -o build/firmware/firmware.bin.fingerprint \
+               build/firmware/firmware.bin
+    chown -R $(id -u):$(id -g) /build
+EOF
+    log "official build, legacy firmware (log: $RUN/official-build-legacy.log)"
+    $DOCKER run --network=host --rm \
+        -v "$SRC:/local" -v "$SRC/build/legacy:/build:z" \
+        --env BITCOIN_ONLY=0 --env PRODUCTION=1 --init \
+        "$ONEKEY_CONTAINER" \
+        /nix/var/nix/profiles/default/bin/nix-shell --run "bash /local/build/.hww_build_legacy_0.sh" \
+        </dev/null >"$RUN/official-build-legacy.log" 2>&1 || die "official build failed, see $RUN/official-build-legacy.log"
     [ -s "$SRC/build/legacy/firmware/firmware.bin" ] || die "the official build left no build/legacy/firmware/firmware.bin"
     touch "$RUN/official.ok"
 }
