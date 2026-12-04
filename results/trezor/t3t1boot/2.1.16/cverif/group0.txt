@@ -1,474 +1,769 @@
-MISMATCH     system_exit_error                        66 bytes     0 paths      10 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-MISMATCH     system_exit_fatal                        50 bytes     0 paths       6 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-PROVED       error_shutdown_ex                         8 bytes     1 paths       1 ms  (modulo system_exit_error: MISMATCH)
-PROVED       error_shutdown                           14 bytes     1 paths       4 ms  (modulo system_exit_error: MISMATCH)
-PROVED       __fatal_error                             8 bytes     1 paths       1 ms  (modulo system_exit_fatal: MISMATCH)
-PROVED       gfx_color16_to_color32                   48 bytes     1 paths       9 ms
-PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    1047 ms
-UNSUPPORTED  gfx_color16_gradient_a4                 116 bytes     0 paths      69 ms  return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)
-PROVED       gfx_bitblt_init                           4 bytes     1 paths       0 ms
-PROVED       gfx_bitblt_deinit                         4 bytes     1 paths       1 ms
-PROVED       gfx_bitblt_check_src_x                   24 bytes     2 paths       8 ms
-PROVED       gfx_bitblt_check_dst_x                   24 bytes     2 paths       9 ms
-PROVED       gfx_bitblt_wait                           4 bytes     1 paths       2 ms
-BOUNDED      gfx_rgb565_fill                         124 bytes     9 paths  126250 ms  work limit; 9 paths proved; induction budget: work limit (step, cut at 0xc01074e 0xc010772); joins no-cut-pair  (assuming strict-aliasing)
-BOUNDED      gfx_rgb565_copy_mono4                    96 bytes    15 paths  315978 ms  work limit; 15 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv1.c5.32 + hv1.c2.32): source gives 0x8d1c, binary gives 0xd1c for r0=0x141601c ret1:gfx_color16_gradient_a4=0x3f5dff88 mem[0x1416028]=0x0e mem[0x1416029]=0xba mem[0x1416032]=0x1c mem[0x1416033]=0xfc mem[0x30030028]=0x64 mem[0x30030029]=0x52 mem[0x3003002a]=0x6a mem[0x3003002b]=0x00 (step, cut at 0xc0107a4 0xc0107ca); joins budget  (modulo gfx_color16_gradient_a4: UNSUPPORTED)  (assuming strict-aliasing)
-PROVED       gfx_rgb565_copy_rgb565                   80 bytes     8 paths   10914 ms  (assuming strict-aliasing)
-BOUNDED      gfx_rgb565_blend_mono4                  124 bytes     3 paths  122523 ms  work limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc010856); joins no-cut-pair  (assuming strict-aliasing)
-BOUNDED      gfx_rgb565_blend_mono8                   96 bytes     3 paths  102197 ms  work limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0108ce); joins no-cut-pair  (assuming strict-aliasing)
-MISMATCH     display_fade                             72 bytes     0 paths       3 ms  binary calls backlight_get where the source is calling display_get_backlight
-PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    1097 ms
-PROVED       cstr_append                              50 bytes    11 paths    8493 ms
-MISMATCH     cstr_append_int32                       124 bytes     2 paths    2525 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     cstr_append_uint32_hex                   76 bytes     3 paths    2649 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       __stack_chk_fail                         12 bytes     1 paths       0 ms
-MISMATCH     ed25519_sign_open                       240 bytes     0 paths       8 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     ed25519_cosi_combine_publickeys         200 bytes     0 paths      11 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       flash_area_get_size                      38 bytes     6 paths      14 ms
-PROVED       flash_area_get_address                   72 bytes     9 paths      35 ms
-MISMATCH     flash_area_write_quadword                88 bytes     1 paths     136 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_quadword
-MISMATCH     flash_area_write_burst                   88 bytes     1 paths     110 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_burst
-MISMATCH     flash_area_write_block                   96 bytes     2 paths     152 ms  binary calls flash_write_quadword where the source is calling flash_write_block
-PROVED       flash_area_write_data                    16 bytes     1 paths       1 ms  (modulo flash_area_write_data_padded: MISMATCH)
-MISMATCH     flash_area_write_data_padded            256 bytes     5 paths   81102 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       flash_area_erase                          8 bytes     1 paths       2 ms  (modulo flash_area_erase_bulk: BOUNDED)
-BOUNDED      flash_area_erase_bulk                   150 bytes   221 paths   88066 ms  path limit; 221 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc022cc0 0xc022cea 0xc022cc4 0xc022cca 0xc022d18); joins body-too-large
-PROVED       flash_area_erase_partial                110 bytes    10 paths     849 ms  (assuming strict-aliasing)
-BOUNDED      sha256_Transform                        488 bytes     0 paths  505865 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
-MISMATCH     sha256_Init                               8 bytes     1 paths       8 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-MISMATCH     sha256_Update                           238 bytes     1 paths      50 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-MISMATCH     sha256_Final                            160 bytes     0 paths     107 ms  binary calls bzero where the source is calling explicit_bzero
-BOUNDED      sha512_Transform                       1248 bytes     0 paths  344566 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
-MISMATCH     sha512_Init                               8 bytes     1 paths      13 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-MISMATCH     sha512_Update                           346 bytes     1 paths   68865 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-MISMATCH     sha512_Final                            186 bytes     0 paths     898 ms  binary calls bzero where the source is calling explicit_bzero
-PROVED       read_image_header                        56 bytes     7 paths      57 ms
-PROVED       check_image_model                        40 bytes     4 paths       8 ms
-MISMATCH     check_image_header_sig                  112 bytes     1 paths     259 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     read_vendor_header                      296 bytes     0 paths       9 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-PROVED       check_vendor_header_model                20 bytes     2 paths       4 ms
-MISMATCH     check_vendor_header_sig                 164 bytes     2 paths     670 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       check_vendor_header_keys                 16 bytes     1 paths       2 ms  (modulo check_vendor_header_sig: MISMATCH)
-MISMATCH     vendor_header_hash                       84 bytes     1 paths      27 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     check_single_hash                        88 bytes     0 paths       4 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling hash_processor_sha256_calc
-BOUNDED      check_image_contents                    240 bytes  1075 paths  205066 ms  path limit; 1075 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0xc011076 0xc01110a 0xc011128 0xc011128); joins no-cut-pair  (modulo check_single_hash: MISMATCH)
-MISMATCH     get_image_fingerprint                    92 bytes     1 paths     186 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     compute_pubkey                          160 bytes     4 paths     336 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-PROVED       show_install_restricted_screen           24 bytes     1 paths       3 ms
-PROVED       system_exit                               8 bytes     1 paths       2 ms
-PROVED       system_exit_error_ex                     28 bytes     1 paths       7 ms
-PROVED       system_exit_fatal_ex                     24 bytes     1 paths       6 ms
-PROVED       erase_storage                            16 bytes     1 paths       5 ms  (modulo erase_areas: MISMATCH)
-PROVED       erase_device                             16 bytes     1 paths       3 ms  (modulo erase_areas: MISMATCH)
-MISMATCH     erase_areas                             168 bytes     0 paths      51 ms  binary calls flash_sector_size where the source is calling mpu_get_mode
-PROVED       uzlib_get_byte                           50 bytes     5 paths      57 ms
-PROVED       uzlib_uncompress_init                    28 bytes     1 paths       6 ms
-BOUNDED      uzlib_uncompress                        756 bytes    16 paths  549609 ms  work limit; 16 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join  (modulo tinf_decode_symbol: BOUNDED, tinf_decode_trees: BOUNDED)
-INCONCLUSIVE tinf_build_tree                         140 bytes     1 paths   10176 ms  an internal function the compiler may call in its own way: on its own it differs (binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point), and followed from its callers (uzlib_uncompress) not all of them are proved
-PROVED       tinf_read_bits                           68 bytes     8 paths     196 ms
-BOUNDED      tinf_decode_symbol                       92 bytes     5 paths  134471 ms  work limit; 5 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc011344); joins events
-BOUNDED      tinf_decode_trees                       276 bytes     0 paths  463173 ms  work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair
-MISMATCH     memzero                                   4 bytes     0 paths       4 ms  binary calls bzero where the source is calling explicit_bzero
-PROVED       ECRYPT_keysetup                          76 bytes     2 paths    3636 ms  [constant time]
-PROVED       ECRYPT_ivsetup                           16 bytes     1 paths      97 ms
-PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths      37 ms
-MISMATCH     ECRYPT_encrypt_bytes                   1272 bytes     0 paths      13 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths      69 ms  (modulo ECRYPT_encrypt_bytes: MISMATCH)
-UNSUPPORTED  chacha_drbg_init                         96 bytes     0 paths    2066 ms  calls derivation_function: undeclared identifier __FILE_NAME__ (core/vendor/trezor-crypto/chacha_drbg.c:44)
-UNSUPPORTED  chacha_drbg_generate                     60 bytes     0 paths       1 ms  undeclared identifier __FILE_NAME__ (core/vendor/trezor-crypto/chacha_drbg.c:108)
-UNSUPPORTED  chacha_drbg_reseed                      236 bytes     0 paths       2 ms  calls derivation_function: undeclared identifier __FILE_NAME__ (core/vendor/trezor-crypto/chacha_drbg.c:44)
-BOUNDED      chacha_drbg_update                      120 bytes     0 paths  476998 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-PROVED       curve25519_copy                          42 bytes     1 paths     174 ms
-PROVED       curve25519_add                           84 bytes     1 paths     255 ms
-PROVED       curve25519_add_after_basic              170 bytes     1 paths     401 ms
-PROVED       curve25519_add_reduce                     4 bytes     1 paths     800 ms
-PROVED       curve25519_sub                          176 bytes     1 paths     470 ms
-PROVED       curve25519_sub_after_basic              230 bytes     1 paths     584 ms
-PROVED       curve25519_sub_reduce                     4 bytes     1 paths    1381 ms
-PROVED       curve25519_neg                          168 bytes     1 paths     356 ms
-BOUNDED      curve25519_mul                         1142 bytes     0 paths   89318 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square                       722 bytes     0 paths  103960 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square_times                 738 bytes     0 paths  343102 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-PROVED       curve25519_expand                       122 bytes     1 paths     203 ms
-MISMATCH     curve25519_contract                     668 bytes     1 paths    9996 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       curve25519_swap_conditional             186 bytes     1 paths    1677 ms
-BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  328210 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-BOUNDED      curve25519_recip                        180 bytes     0 paths  1480649 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths  1460754 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-PROVED       reduce256_modm                          288 bytes     1 paths      30 ms
-BOUNDED      barrett_reduce256_modm                 1372 bytes     0 paths  272660 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
-MISMATCH     expand256_modm                          484 bytes     0 paths      50 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling memcpy
-PROVED       expand_raw256_modm                      184 bytes     1 paths      61 ms
-BOUNDED      is_reduced256_modm                       60 bytes  1149 paths  244647 ms  path limit; 1149 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc01466c); joins events
-BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  300199 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-PROVED       ed25519_verify                           32 bytes     6 paths      72 ms
-PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths       8 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths       2 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_full_to_pniels                   64 bytes     1 paths       5 ms  (modulo curve25519_mul: BOUNDED)
-MISMATCH     ge25519_double_p1p1                     184 bytes     0 paths   37002 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     ge25519_pnielsadd_p1p1                  288 bytes     0 paths   75517 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     ge25519_double                           72 bytes     0 paths    2803 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     ge25519_pnielsadd                       332 bytes     0 paths   24537 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-BOUNDED      ge25519_pack                            144 bytes     0 paths  1532836 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-BOUNDED      ge25519_unpack_negative_vartime         416 bytes     0 paths  1021131 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-PROVED       ge25519_set_neutral                      18 bytes     1 paths       2 ms  (modulo memzero: MISMATCH)
-BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  301976 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-MISMATCH     ed25519_hram                            104 bytes     0 paths    1184 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-PROVED       U8TO32_LE                                 4 bytes     1 paths       5 ms
-PROVED       ui_screen_boot                           56 bytes     2 paths      13 ms
-MISMATCH     ui_screen_intro                          84 bytes     1 paths  193064 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     ui_screen_install_confirm               116 bytes     1 paths  331524 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       ui_screen_install_start                  20 bytes     1 paths       0 ms
-PROVED       ui_screen_install_progress_upload        20 bytes     1 paths       0 ms
-PROVED       ui_screen_wipe_confirm                   10 bytes     1 paths       1 ms
-PROVED       ui_screen_wipe                            8 bytes     1 paths       0 ms
-INCONCLUSIVE ui_screen_wipe_progress                  30 bytes     0 paths   40434 ms  argument 1 of call #1 to screen_wipe_progress: prover gave up
-PROVED       ui_screen_done                           20 bytes     2 paths       2 ms
-PROVED       ui_screen_fail                            4 bytes     1 paths       0 ms
-PROVED       ui_fadein                                12 bytes     1 paths       0 ms  (modulo display_fade: MISMATCH)
-PROVED       ui_fadeout                               12 bytes     1 paths       0 ms  (modulo display_fade: MISMATCH)
-PROVED       ui_set_initial_setup                     12 bytes     1 paths       0 ms
-PROVED       ui_get_initial_setup                     12 bytes     1 paths       2 ms
-PROVED       ui_screen_boot_stage_1                    4 bytes     1 paths       1 ms
-PROVED       ui_screen_unlock_bootloader_confirm       4 bytes     1 paths       1 ms
-PROVED       format_ver                               96 bytes     1 paths       4 ms  (modulo cstr_append_int32: MISMATCH, ui_screen_install_confirm: MISMATCH, ui_screen_intro: MISMATCH)  (as format_ver.constprop.0; for buffer_len = 16: all callers)
-PROVED       notify_send                               2 bytes     1 paths       1 ms
-MISMATCH     random_delays_init                      140 bytes     0 paths     186 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-PROVED       wait_random                              68 bytes     8 paths      30 ms  (modulo drbg_random8: UNSUPPORTED)
-PROVED       touch_get_event                          40 bytes     2 paths       5 ms
-MISMATCH     check_vendor_header_lock                120 bytes     0 paths     620 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-MISMATCH     fw_check                                260 bytes     0 paths     414 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-BOUNDED      ui_click                                104 bytes     0 paths  287619 ms  path limit; 0 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0xc01589a 0xc0158a0); joins no-cut-pair  (assuming strict-aliasing)
-MISMATCH     ensure_bootloader_min_version           104 bytes     0 paths   64955 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-MISMATCH     check_firmware_min_version               92 bytes     0 paths    1498 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-MISMATCH     ensure_firmware_min_version             104 bytes     0 paths    1942 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-PROVED       pb_default_field_callback                52 bytes     8 paths      63 ms
-PROVED       codec_parse_header                       44 bytes     4 paths      33 ms  (assuming strict-aliasing)
-MISMATCH     codec_send_msg                          216 bytes     0 paths  299748 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-MISMATCH     codec_recv_message                       92 bytes     0 paths   88967 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       codec_flush                              46 bytes     8 paths     132 ms
-MISMATCH     usb_iface_init                          156 bytes     1 paths      10 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_start
-PROVED       usb_iface_get                            16 bytes     2 paths       1 ms
-MISMATCH     usb_iface_deinit                         32 bytes     1 paths       2 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_stop
-MISMATCH     send_user_abort                         116 bytes     0 paths     245 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-BOUNDED      send_msg_features                       416 bytes     0 paths  297924 ms  work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo memzero: MISMATCH, codec_send_msg: MISMATCH)
-MISMATCH     send_msg_failure                        116 bytes     0 paths     803 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-MISMATCH     send_msg_success                        112 bytes     0 paths     696 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-MISMATCH     send_msg_request_firmware                60 bytes     0 paths  305745 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-MISMATCH     recv_msg_initialize                      84 bytes     0 paths   73659 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     recv_msg_get_features                    84 bytes     0 paths  107938 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     recv_msg_wipe_device                     84 bytes     0 paths   88927 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     recv_msg_ping                           100 bytes     0 paths    2075 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     recv_msg_firmware_erase                  88 bytes     0 paths  105012 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     recv_msg_firmware_upload                128 bytes     0 paths  117108 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       recv_msg_unknown                         36 bytes     1 paths       1 ms  (modulo send_msg_failure: MISMATCH)
-MISMATCH     protob_init                              20 bytes     0 paths      18 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       protob_get_iface_flag                     6 bytes     1 paths       6 ms
-PROVED       protob_get_msg_header                    36 bytes     1 paths      13 ms
-PROVED       bootloader_process_usb                   14 bytes     1 paths       2 ms  (modulo bootloader_process_comm: MISMATCH)
-INCONCLUSIVE workflow_firmware_update                  0 bytes     0 paths   65082 ms  internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-MISMATCH     workflow_wipe_device                    172 bytes     1 paths    1067 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     workflow_unlock_bootloader               88 bytes     0 paths    5018 ms  binary calls mpu_reconfig where the source is calling mpu_restore
-INCONCLUSIVE workflow_ping                             0 bytes     0 paths   28429 ms  internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-BOUNDED      workflow_initialize                      64 bytes     0 paths  209874 ms  work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo memzero: MISMATCH, codec_send_msg: MISMATCH, recv_msg_initialize: MISMATCH)
-BOUNDED      workflow_get_features                    64 bytes     0 paths  214159 ms  work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo memzero: MISMATCH, codec_send_msg: MISMATCH, recv_msg_get_features: MISMATCH)
-MISMATCH     workflow_menu                           176 bytes     1 paths     123 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     workflow_bootloader                     148 bytes     1 paths  809278 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     workflow_empty_device                   180 bytes     0 paths    2629 ms  binary calls mpu_reconfig where the source is calling mpu_restore
-MISMATCH     workflow_auto_update                    128 bytes     0 paths    8734 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-MISMATCH     workflow_ifaces_init                     40 bytes     0 paths     625 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       workflow_ifaces_deinit                   16 bytes     1 paths       0 ms  (modulo usb_iface_deinit: MISMATCH)
-PROVED       workflow_ifaces_pause                     8 bytes     2 paths       1 ms  (modulo usb_iface_deinit: MISMATCH)
-PROVED       workflow_ifaces_resume                   12 bytes     2 paths       1 ms  (modulo workflow_ifaces_init: MISMATCH)
-PROVED       failed_jump_to_firmware                  12 bytes     1 paths       0 ms
-MISMATCH     real_jump_to_firmware                   452 bytes     0 paths    1201 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-MISMATCH     reboot_with_fade                         18 bytes     0 paths       2 ms  binary calls backlight_get where the source is calling display_get_backlight
-MISMATCH     main                                    604 bytes     0 paths     551 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-PROVED       version_compare                          44 bytes     4 paths      12 ms
-PROVED       fw_data_received                         44 bytes     2 paths       6 ms
-INCONCLUSIVE process_msg_FirmwareUpload                0 bytes     0 paths  231794 ms  internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-MISMATCH     handle_wait_for_host                    152 bytes     0 paths  102809 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-MISMATCH     bootloader_process_comm                 192 bytes     1 paths    3366 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     pb_decode_ex                            120 bytes     1 paths  101885 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     pb_read                                 152 bytes     5 paths    2097 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_decode_tag                            72 bytes     0 paths    1407 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_skip_field                           172 bytes     2 paths      93 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_decode_varint                        140 bytes     2 paths      57 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       pb_decode_varint32                        6 bytes     1 paths       1 ms  (modulo pb_decode_varint32_eof: MISMATCH)
-MISMATCH     pb_decode_bool                           60 bytes     2 paths     367 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_decode_svarint                        76 bytes     2 paths     122 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_decode_fixed32                        56 bytes     2 paths      88 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_decode_fixed64                        60 bytes     2 paths      65 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_make_string_substream                 96 bytes     2 paths     268 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       pb_close_string_substream                36 bytes     3 paths       9 ms  (modulo pb_read: MISMATCH)
-MISMATCH     pb_encode                               152 bytes     0 paths      54 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       pb_write                                 68 bytes     9 paths      59 ms
-PROVED       pb_encode_tag_for_field                  68 bytes    15 paths      70 ms
-PROVED       pb_encode_tag                            12 bytes     1 paths       2 ms  (modulo pb_encode_varint: MISMATCH)
-MISMATCH     pb_encode_varint                        164 bytes     1 paths      75 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       pb_encode_svarint                        18 bytes     2 paths       5 ms  (modulo pb_encode_varint: MISMATCH)
-PROVED       pb_encode_string                         32 bytes     2 paths       6 ms  (modulo pb_encode_varint: MISMATCH)
-MISMATCH     pb_encode_fixed32                        52 bytes     1 paths      65 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_encode_fixed64                        76 bytes     1 paths      47 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_encode_submessage                    192 bytes     0 paths     130 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     write                                   120 bytes     1 paths      14 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-PROVED       read_retry                               42 bytes     8 paths      79 ms
-MISMATCH     read                                     90 bytes     1 paths      38 ms  binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-PROVED       usb_write                                34 bytes     2 paths      10 ms
-PROVED       usb_read                                 24 bytes     2 paths       7 ms
-PROVED       usb_error                                20 bytes     1 paths       1 ms
-PROVED       read_payload                             68 bytes    14 paths     290 ms  (modulo pb_read: MISMATCH)
-MISMATCH     monoctr_write                           136 bytes     2 paths    6166 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-BOUNDED      monoctr_read                            128 bytes     3 paths   38886 ms  path limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01bb9a 0xc01bb9e); joins no-cut-pair
-MISMATCH     pb_field_iter_begin                      30 bytes     0 paths      33 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       pb_field_iter_begin_extension            38 bytes     2 paths      30 ms  (modulo pb_field_iter_begin: MISMATCH)
-PROVED       pb_field_iter_begin_const                 4 bytes     1 paths       1 ms  (modulo pb_field_iter_begin: MISMATCH)
-PROVED       pb_field_iter_begin_extension_const       4 bytes     1 paths       2 ms
-BOUNDED      pb_field_iter_next                       22 bytes    48 paths  304621 ms  work limit; 48 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins budget  (assuming strict-aliasing)
-BOUNDED      pb_field_iter_find                       98 bytes     4 paths  507655 ms  step limit; 4 paths proved; induction budget: step limit while looking for a path through the loop; joins no-join  (assuming strict-aliasing)
-BOUNDED      pb_field_iter_find_extension             68 bytes    14 paths  451708 ms  step limit; 14 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0174f2); joins no-join  (assuming strict-aliasing)
-PROVED       pb_validate_utf8                        186 bytes    28 paths     161 ms
-PROVED       load_descriptor_values                  214 bytes    97 paths   97320 ms  (assuming strict-aliasing)
-PROVED       advance_iterator                         80 bytes     7 paths     249 ms  (assuming strict-aliasing)
-PROVED       buf_read                                 30 bytes     8 paths     149 ms
-MISMATCH     pb_decode_varint32_eof                  196 bytes     1 paths    1648 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     decode_basic_field                      900 bytes    15 paths   19093 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     decode_field                            592 bytes     3 paths   64796 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-MISMATCH     pb_message_set_to_defaults              320 bytes     0 paths  539682 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       pb_readbyte                              56 bytes     5 paths      19 ms
-MISMATCH     pb_decode_inner                         600 bytes     0 paths  328040 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-MISMATCH     pb_check_proto3_default_value           244 bytes    14 paths  187090 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-PROVED       encode_basic_field                      456 bytes    76 paths    3127 ms  (modulo pb_encode_varint: MISMATCH, pb_encode_fixed32: MISMATCH, pb_encode_fixed64: MISMATCH, pb_encode_submessage: MISMATCH)
-MISMATCH     encode_field                            336 bytes    12 paths   56328 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-UNSUPPORTED  drbg_random8                            212 bytes     0 paths       1 ms  instruction `.unsupported 0xe8d63fcf` at 0xc01bc88
-MISMATCH     rdi_handler                             140 bytes     1 paths    1925 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-PROVED       touch_poll_init                          16 bytes     1 paths       2 ms
-PROVED       touch_poll_deinit                         6 bytes     1 paths       1 ms
-PROVED       touch_fsm_get_event                     192 bytes    15 paths     593 ms
-MISMATCH     on_task_created                          32 bytes     0 paths      23 ms  binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systick_ms
-MISMATCH     on_event_poll                            56 bytes     1 paths      58 ms  binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-PROVED       on_check_read_ready                      24 bytes     2 paths      19 ms
-PROVED       lx154a2422cpt23_touch_correction         38 bytes     3 paths      88 ms
-PROVED       get_sector_and_offset                    88 bytes     7 paths     117 ms
-PROVED       erase_sector                             40 bytes     3 paths      10 ms
-PROVED       __aeabi_llsl                             12 bytes     3 paths     140 ms  (library: 64-bit shift left)
-MISMATCH     __aeabi_memcpy                           12 bytes     1 paths       4 ms  memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4                          12 bytes     1 paths       4 ms  memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memclr                           12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10  (library: clearing memory)
-MISMATCH     __aeabi_memclr4                          12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10  (library: clearing memory)
+PROVED       system_exit_error                           66 bytes     8 paths     577 ms  (modulo strlen: BOUNDED)
+PROVED       system_exit_fatal                           50 bytes     4 paths     287 ms  (modulo strlen: BOUNDED)
+PROVED       error_shutdown_ex                            8 bytes     1 paths      93 ms
+PROVED       error_shutdown                              14 bytes     1 paths     177 ms
+PROVED       __fatal_error                                8 bytes     1 paths      81 ms
+UNSUPPORTED  gfx_color16_gradient_a4                    116 bytes     0 paths   20017 ms  return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       gfx_bitblt_init                              4 bytes     1 paths      78 ms
+PROVED       gfx_bitblt_deinit                            4 bytes     1 paths      73 ms
+PROVED       gfx_bitblt_wait                              4 bytes     1 paths     163 ms
+BOUNDED      gfx_rgb565_fill                            124 bytes     3 paths  300131 ms  time limit; 3 paths proved; induction budget: time limit (base case, cut at 0xc010726 0xc01074e); joins no-join  (assuming strict-aliasing)
+BOUNDED      gfx_rgb565_copy_mono4                       96 bytes     2 paths  300505 ms  time limit; 2 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv1.c5.32 + hv1.c2.32): source gives 0x6869, binary gives 0x6069 for r0=0xbfff3ff8 ret1:gfx_color16_gradient_a4=0xffff3ff6 mem[0x30030028]=0x9c mem[0x30030029]=0x7f mem[0x3003002a]=0xf5 mem[0x3003002b]=0x59 mem[0x30030740]=0xf7 mem[0x30030741]=0xff mem[0x30030742]=0xff mem[0x30030743]=0x7f (step, cut at 0xc0107a4 0xc0107ca); joins no-join  (modulo gfx_color16_gradient_a4: UNSUPPORTED, dma2d_rgb565_copy_mono4: BOUNDED)  (assuming strict-aliasing)
+BOUNDED      gfx_rgb565_copy_rgb565                      80 bytes     2 paths  301629 ms  time limit; 2 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc01080c 0xc010816 0xc01080c); joins no-join  (assuming strict-aliasing)
+BOUNDED      gfx_rgb565_blend_mono4                     124 bytes     7 paths  303445 ms  time limit; 7 paths proved; induction budget: work limit (step, cut at 0xc010856 0xc01085e); joins no-join  (modulo dma2d_rgb565_blend_mono4: BOUNDED)
+BOUNDED      gfx_rgb565_blend_mono8                      96 bytes     3 paths  304651 ms  work limit; 3 paths proved; induction budget: work limit (step, cut at 0xc0108ce 0xc0108d6); joins no-cut-pair  (assuming strict-aliasing)
+PROVED       display_init                                92 bytes     3 paths     384 ms  (modulo memset: MISMATCH)
+PROVED       display_deinit                              68 bytes     3 paths     876 ms
+PROVED       display_set_backlight                       52 bytes     5 paths    1182 ms
+PROVED       display_get_backlight                        4 bytes     1 paths      96 ms
+PROVED       display_get_frame_buffer                    84 bytes     4 paths   32374 ms  (modulo memset: MISMATCH)
+PROVED       display_refresh                             52 bytes     3 paths     210 ms  (modulo fb_queue_take: MISMATCH)
+PROVED       display_fade                                72 bytes     2 paths    1713 ms
+PROVED       dma2d_init                                 120 bytes     2 paths     459 ms  (modulo memset: MISMATCH)
+PROVED       dma2d_deinit                                80 bytes     2 paths     159 ms  (modulo memset: MISMATCH)
+PROVED       dma2d_wait                                 200 bytes    16 paths   43386 ms
+PROVED       dma2d_rgb565_fill                          232 bytes     6 paths    5100 ms  (assuming strict-aliasing)
+BOUNDED      dma2d_rgb565_copy_mono4                    364 bytes     3 paths  303994 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo gfx_color16_gradient_a4: UNSUPPORTED)
+PROVED       dma2d_rgb565_copy_rgb565                   144 bytes     5 paths    3733 ms
+BOUNDED      dma2d_rgb565_blend_mono4                   416 bytes     3 paths  323269 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       dma2d_rgb565_blend_mono8                   188 bytes     5 paths    4279 ms
+PROVED       gfx_color16_blend_a8                        70 bytes     1 paths    1712 ms
+PROVED       cstr_append                                 50 bytes    11 paths  293888 ms
+PROVED       cstr_append_int32                          124 bytes    21 paths   17099 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       cstr_append_uint32_hex                      76 bytes     1 paths    1083 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       __stack_chk_fail                            12 bytes     1 paths      53 ms
+UNSUPPORTED  ed25519_sign_open                          240 bytes     0 paths    7389 ms  memory at return: 4-byte value stored at (16*zext32((SP0 - 521)[31:4]) + 160): the address of a local object escapes
+MISMATCH     ed25519_cosi_combine_publickeys            200 bytes     1 paths   41527 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       flash_sector_size                           14 bytes     2 paths     114 ms
+PROVED       flash_sector_find                            8 bytes     1 paths      86 ms
+PROVED       flash_get_address                           26 bytes     3 paths     188 ms
+PROVED       flash_unlock_write                          36 bytes     1 paths      92 ms
+PROVED       flash_lock_write                            12 bytes     1 paths      68 ms
+PROVED       flash_write_quadword                       106 bytes    16 paths   36082 ms
+BOUNDED      flash_write_burst                          108 bytes     9 paths  302964 ms  work limit; 9 paths proved; induction budget: work limit (step, cut at 0xc01c9e8); joins no-cut-pair
+PROVED       flash_sector_erase                         120 bytes    11 paths   87327 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_write_block                            4 bytes     1 paths     104 ms
+PROVED       flash_area_get_size                         38 bytes     6 paths     777 ms
+PROVED       flash_area_get_address                      72 bytes     9 paths    1650 ms
+PROVED       flash_area_write_quadword                   88 bytes     2 paths     258 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_burst                      88 bytes     2 paths     255 ms  (modulo flash_write_burst: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_block                      96 bytes     3 paths     341 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_data                       16 bytes     1 paths     167 ms
+PROVED       flash_area_write_data_padded               256 bytes    27 paths   47375 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_erase                             8 bytes     1 paths     156 ms  (modulo flash_area_erase_bulk: BOUNDED)
+BOUNDED      flash_area_erase_bulk                      150 bytes     2 paths  300370 ms  time limit; 2 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc022cc0 0xc022cca 0xc022cea 0xc022d18 0xc022d22); joins no-join
+PROVED       flash_area_erase_partial                   110 bytes    10 paths  258001 ms  (assuming strict-aliasing)
+BOUNDED      sha256_Transform                           488 bytes     0 paths  325693 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha256_Init                                  8 bytes     2 paths     366 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
+BOUNDED      sha256_Update                              238 bytes     3 paths  300459 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo sha256_Transform: BOUNDED, memcpy: MISMATCH)
+PROVED       sha256_Final                               160 bytes     3 paths  162933 ms  (modulo sha256_Transform: BOUNDED, memzero: CT-VIOLATION, memcpy: MISMATCH)
+BOUNDED      sha512_Transform                          1248 bytes     0 paths  611572 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha512_Init                                  8 bytes     2 paths     542 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
+BOUNDED      sha512_Update                              346 bytes     1 paths  301538 ms  time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo sha512_Transform: BOUNDED, memcpy: MISMATCH)
+BOUNDED      sha512_Final                               186 bytes     1 paths  302132 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join  (modulo sha512_Transform: BOUNDED, memzero: CT-VIOLATION, memcpy: MISMATCH)
+PROVED       hash_processor_init                        184 bytes     1 paths    1551 ms  (modulo HAL_DMA_Init: BOUNDED)
+BOUNDED      hash_processor_sha256_calc                 132 bytes   534 paths  300037 ms  time limit; 534 paths proved; induction events: the binary reaches a loop head before the source's calls (step, cut at 0xc01b9e8 0xc01ba0e); joins no-join
+PROVED       hash_processor_sha256_init                   6 bytes     1 paths      65 ms  (modulo memzero: CT-VIOLATION)
+PROVED       hash_processor_sha256_update               144 bytes    16 paths   69757 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
+PROVED       hash_processor_sha256_final                124 bytes     1 paths    2268 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       read_image_header                           56 bytes     7 paths    1071 ms
+PROVED       check_image_model                           40 bytes     4 paths     344 ms
+PROVED       check_image_header_sig                     112 bytes     3 paths    1001 ms  (modulo ed25519_sign_open: UNSUPPORTED, compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      read_vendor_header                         296 bytes     3 paths  498771 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo memcpy: MISMATCH)
+PROVED       check_vendor_header_model                   20 bytes     2 paths     165 ms
+PROVED       check_vendor_header_sig                    164 bytes     4 paths    5411 ms  (modulo ed25519_sign_open: UNSUPPORTED, compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_vendor_header_keys                    16 bytes     1 paths     110 ms
+PROVED       vendor_header_hash                          84 bytes     1 paths     221 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_single_hash                           88 bytes     2 paths     357 ms  (modulo hash_processor_sha256_calc: BOUNDED, memcmp: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      check_image_contents                       240 bytes     2 paths  300522 ms  time limit; 2 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0xc011076 0xc01110a 0xc011128 0xc011128); joins no-join
+PROVED       get_image_fingerprint                       92 bytes     1 paths     910 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       mpu_init                                   240 bytes     2 paths    1760 ms
+PROVED       mpu_get_mode                                16 bytes     2 paths     108 ms
+PROVED       mpu_reconfig                               364 bytes    27 paths   43143 ms
+PROVED       mpu_restore                                  4 bytes     1 paths      80 ms
+PROVED       mpu_set_active_fb                           32 bytes     2 paths     355 ms
+PROVED       systask_scheduler_init                      92 bytes     1 paths     118 ms  (modulo memset: MISMATCH)
+PROVED       systask_active                              12 bytes     1 paths      88 ms
+PROVED       systask_kernel                               8 bytes     1 paths      55 ms
+PROVED       systask_yield_to                            24 bytes     1 paths     287 ms
+PROVED       systask_id                                   4 bytes     1 paths     107 ms
+PROVED       systask_exit                                68 bytes     3 paths    3978 ms  (modulo memset: MISMATCH)
+BOUNDED      systask_exit_error                         144 bytes    38 paths  300418 ms  time limit; 38 paths proved; induction callee-loop: the function's own body has no loop; sysevents_notify_task_killed, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo memset: MISMATCH)
+PROVED       systask_exit_fatal                         120 bytes    27 paths  139828 ms  (modulo memset: MISMATCH)
+PROVED       reboot_device                               24 bytes     1 paths      54 ms
+PROVED       reboot_or_halt_after_rsod                   32 bytes     1 paths      72 ms  (modulo bootargs_set: MISMATCH, call_with_new_stack: UNSUPPORTED)
+PROVED       jump_to_next_stage                          16 bytes     1 paths      56 ms  (modulo call_with_new_stack: UNSUPPORTED)
+BOUNDED      compute_pubkey                             160 bytes    33 paths  302665 ms  time limit; 33 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo ed25519_cosi_combine_publickeys: MISMATCH, __popcountsi2: NOT VERIFIED, memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       show_install_restricted_screen              24 bytes     1 paths      54 ms
+PROVED       system_init                                 36 bytes     1 paths     184 ms
+PROVED       system_deinit                                6 bytes     1 paths      80 ms
+UNSUPPORTED  system_emergency_rescue                     44 bytes     0 paths       0 ms  naked function with C statements (line 163)
+PROVED       system_exit                                  8 bytes     1 paths      70 ms
+PROVED       system_exit_error_ex                        28 bytes     1 paths     103 ms  (modulo systask_exit_error: BOUNDED)
+PROVED       system_exit_fatal_ex                        24 bytes     1 paths      90 ms
+PROVED       system_fault_message                       160 bytes    11 paths    2722 ms
+PROVED       erase_storage                               16 bytes     1 paths     109 ms  (modulo erase_areas: BOUNDED)
+PROVED       erase_device                                16 bytes     1 paths     106 ms  (modulo erase_areas: BOUNDED)
+BOUNDED      erase_areas                                168 bytes     4 paths  302729 ms  time limit; 4 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01117e 0xc01119a 0xc0111b2); joins no-join  (for area_count in {2, 4}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       uzlib_get_byte                              50 bytes     5 paths    4232 ms
+PROVED       uzlib_uncompress_init                       28 bytes     1 paths     965 ms
+BOUNDED      uzlib_uncompress                           756 bytes     0 paths  300647 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+INCONCLUSIVE tinf_build_tree                            140 bytes     1 paths  399588 ms  an internal function the compiler may call in its own way: on its own it differs (binary executes `mrs ipsr`, which the source does not do at this point), and followed from its callers (uzlib_uncompress) not all of them are proved
+PROVED       tinf_read_bits                              68 bytes     8 paths   34076 ms
+BOUNDED      tinf_decode_symbol                          92 bytes     3 paths  300078 ms  time limit; 3 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc011344); joins no-join
+BOUNDED      tinf_decode_trees                          276 bytes     3 paths  301477 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo tinf_build_tree: INCONCLUSIVE, tinf_decode_symbol: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+CT-VIOLATION memzero                                      4 bytes     1 paths      70 ms  argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time at 0xc014766 <memzero+0x0> (source vendor/trezor-crypto/memzero.c:55): any input
+PROVED       ECRYPT_keysetup                             76 bytes     2 paths  129541 ms  [constant time]
+PROVED       ECRYPT_ivsetup                              16 bytes     1 paths   10810 ms
+PROVED       ECRYPT_ctrsetup                             10 bytes     1 paths    3374 ms
+BOUNDED      ECRYPT_encrypt_bytes                      1272 bytes     1 paths  330480 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join  (modulo memset: MISMATCH)
+PROVED       ECRYPT_keystream_bytes                      28 bytes     6 paths    7596 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
+PROVED       chacha_drbg_init                            96 bytes     1 paths    1199 ms  (modulo chacha_drbg_reseed: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_generate                        60 bytes     3 paths     436 ms
+BOUNDED      chacha_drbg_reseed                         236 bytes     0 paths  488500 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       chacha_drbg_update                         120 bytes     2 paths    1870 ms  (modulo memzero: CT-VIOLATION, ECRYPT_encrypt_bytes: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       curve25519_copy                             42 bytes     1 paths   22304 ms
+PROVED       curve25519_add                              84 bytes     1 paths   35916 ms
+PROVED       curve25519_add_after_basic                 170 bytes     1 paths   75923 ms
+PROVED       curve25519_add_reduce                        4 bytes     1 paths   94438 ms
+PROVED       curve25519_sub                             176 bytes     1 paths   78851 ms
+PROVED       curve25519_sub_after_basic                 230 bytes     1 paths   87254 ms
+PROVED       curve25519_sub_reduce                        4 bytes     1 paths  104343 ms
+PROVED       curve25519_neg                             168 bytes     1 paths   62033 ms
+BOUNDED      curve25519_mul                            1142 bytes     0 paths   85029 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square                          722 bytes     0 paths   69707 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square_times                    738 bytes     0 paths  361166 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+PROVED       curve25519_expand                          122 bytes     1 paths   29975 ms
+MISMATCH     curve25519_contract                        668 bytes     1 paths  643261 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       curve25519_swap_conditional                186 bytes     1 paths  135575 ms
+BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0       216 bytes     0 paths  482176 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_recip                           180 bytes     0 paths  630617 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_pow_two252m3                    180 bytes     0 paths  313060 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       reduce256_modm                             288 bytes     1 paths    1595 ms
+BOUNDED      barrett_reduce256_modm                    1372 bytes     0 paths  357705 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+BOUNDED      expand256_modm                             484 bytes     0 paths  595077 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair  (modulo memcpy: MISMATCH, memset: MISMATCH, strlen: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       expand_raw256_modm                         184 bytes     1 paths    1335 ms
+BOUNDED      is_reduced256_modm                          60 bytes   272 paths  300035 ms  time limit; 272 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc01466c); joins no-join
+BOUNDED      contract256_slidingwindow_modm             202 bytes     0 paths  339232 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ed25519_verify                              32 bytes     6 paths     871 ms
+PROVED       ge25519_p1p1_to_partial                     50 bytes     1 paths     983 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_p1p1_to_full                        66 bytes     1 paths     973 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_full_to_pniels                      64 bytes     1 paths    3174 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double_p1p1                        184 bytes     1 paths    5062 ms  (modulo curve25519_square: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd_p1p1                     288 bytes     1 paths    9842 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_double                              72 bytes     1 paths    1093 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd                          332 bytes     1 paths   15667 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      ge25519_pack                               144 bytes     0 paths  399939 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ge25519_unpack_negative_vartime            416 bytes     5 paths   68027 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_contract: MISMATCH, curve25519_pow_two252m3: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_set_neutral                         18 bytes     1 paths     286 ms  (modulo memzero: CT-VIOLATION)
+BOUNDED      ge25519_double_scalarmult_vartime          456 bytes     0 paths  310465 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ed25519_hram                               104 bytes     1 paths    3580 ms  (modulo sha512_Update: BOUNDED, sha512_Final: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       U8TO32_LE                                    4 bytes     1 paths     158 ms
+PROVED       syshandle_read                              48 bytes     4 paths     540 ms
+PROVED       syshandle_write                             52 bytes     4 paths     549 ms
+PROVED       syshandle_read_blocking                     92 bytes     2 paths     347 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       syshandle_write_blocking                   152 bytes    10 paths    3486 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      sysevents_poll                             408 bytes     3 paths  301596 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo memset: MISMATCH)  (assuming strict-aliasing)
+PROVED       ui_screen_boot                              56 bytes     2 paths     325 ms
+PROVED       ui_screen_intro                             84 bytes     1 paths    1596 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ui_screen_install_confirm                  116 bytes     1 paths    1473 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ui_screen_install_start                     20 bytes     1 paths      73 ms
+PROVED       ui_screen_install_progress_upload           20 bytes     1 paths      71 ms
+PROVED       ui_screen_wipe_confirm                      10 bytes     1 paths     104 ms
+PROVED       ui_screen_wipe                               8 bytes     1 paths      67 ms
+INCONCLUSIVE ui_screen_wipe_progress                     30 bytes     0 paths   26833 ms  argument 1 of call #1 to screen_wipe_progress: prover gave up
+PROVED       ui_screen_done                              20 bytes     2 paths     127 ms
+PROVED       ui_screen_fail                               4 bytes     1 paths      66 ms
+PROVED       ui_fadein                                   12 bytes     1 paths      72 ms
+PROVED       ui_fadeout                                  12 bytes     1 paths      71 ms
+PROVED       ui_set_initial_setup                        12 bytes     1 paths      57 ms
+PROVED       ui_get_initial_setup                        12 bytes     1 paths      86 ms
+PROVED       ui_screen_boot_stage_1                       4 bytes     1 paths      69 ms
+PROVED       ui_screen_unlock_bootloader_confirm          4 bytes     1 paths      99 ms
+PROVED       format_ver                                  96 bytes     1 paths    1242 ms  (as format_ver.constprop.0; for buffer_len = 16: all callers)
+PROVED       notify_send                                  2 bytes     1 paths      60 ms
+PROVED       usb_configure                              104 bytes     3 paths     405 ms  (modulo usb_webusb_add: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       random_delays_init                         140 bytes     2 paths     773 ms  (modulo memzero: CT-VIOLATION, rng_fill_buffer: BOUNDED, systimer_set_periodic: UNSUPPORTED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       wait_random                                 68 bytes     8 paths     791 ms  (modulo drbg_random8: UNSUPPORTED)
+PROVED       secret_write                               140 bytes    12 paths    2822 ms
+PROVED       secret_read                                 76 bytes     3 paths     312 ms  (modulo memcpy: MISMATCH)
+PROVED       secret_key_writable                         92 bytes     6 paths  314600 ms
+PROVED       secret_bhk_regenerate                      216 bytes    10 paths   15906 ms  (modulo memzero: CT-VIOLATION, rng_fill_buffer: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      secret_prepare_fw                          416 bytes     3 paths  301089 ms  time limit; 3 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0xc01c3ce); joins no-join  (modulo memzero: CT-VIOLATION, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       secret_unlock_bootloader                   100 bytes     3 paths     878 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       secret_bootloader_locked                     4 bytes     1 paths      91 ms
+PROVED       unit_properties_init                       308 bytes    43 paths   30324 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       unit_properties_get                         52 bytes     2 paths     235 ms
+PROVED       unit_properties                             32 bytes     2 paths     205 ms
+MISMATCH     bootargs_init                               32 bytes     0 paths     136 ms  memory at return: 4-byte value stored at 0x300307cc: source gives 0x7fffffff, binary gives 0x80000000 for mem[0x3002ff04]=0x00 mem[0x3002ff05]=0x00 mem[0x3002ff06]=0x00 mem[0x3002ff07]=0x80 mem[0x30030028]=0xff mem[0x30030029]=0x7f mem[0x3003002a]=0xaa mem[0x3003002b]=0xaa
+MISMATCH     bootargs_set                                84 bytes     0 paths    9703 ms  memory at return: 4-byte value stored at 0x3002ff04: source gives 0x0, binary gives 0x80000006 for r1=0x80000006 mem[0x30030028]=0x9c mem[0x30030029]=0x7f mem[0x3003002a]=0xf5 mem[0x3003002b]=0x59 mem[0x30030740]=0xf7 mem[0x30030741]=0xff mem[0x30030742]=0xff mem[0x30030743]=0x7f
+PROVED       bootargs_get_command                        12 bytes     1 paths      87 ms
+PROVED       bootargs_get_args                           36 bytes     1 paths    1286 ms  (modulo memcpy: MISMATCH)
+PROVED       pvd_init                                   104 bytes     1 paths    3662 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       touch_init                                 108 bytes     6 paths    2902 ms  (modulo memset: MISMATCH)
+PROVED       touch_deinit                                44 bytes     2 paths     154 ms  (modulo memset: MISMATCH)
+PROVED       touch_ready                                 44 bytes     4 paths     305 ms
+PROVED       touch_activity                              28 bytes     3 paths     195 ms
+PROVED       touch_get_state                            240 bytes    52 paths   23030 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       touch_get_event                             40 bytes     2 paths     190 ms
+PROVED       tamper_init                                320 bytes    19 paths   14107 ms
+PROVED       check_vendor_header_lock                   120 bytes     4 paths    1071 ms  (modulo memcmp: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       fw_check                                   260 bytes    13 paths   46714 ms  (modulo read_vendor_header: BOUNDED, check_image_contents: BOUNDED, memset: MISMATCH)
+BOUNDED      ui_click                                   104 bytes    33 paths  300038 ms  time limit; 33 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0xc015896 0xc0158a0); joins no-join  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ensure_bootloader_min_version              104 bytes     3 paths     330 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_firmware_min_version                  92 bytes     3 paths     252 ms  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ensure_firmware_min_version                104 bytes     3 paths     355 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_default_field_callback                   52 bytes     8 paths     954 ms
+PROVED       codec_parse_header                          44 bytes     4 paths    6000 ms  (assuming strict-aliasing)
+PROVED       codec_send_msg                             216 bytes     4 paths   27896 ms  (modulo memzero: CT-VIOLATION, pb_encode: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       codec_recv_message                          92 bytes     2 paths     292 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       codec_flush                                 46 bytes     8 paths    2557 ms
+PROVED       usb_iface_init                             156 bytes     2 paths     549 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       usb_iface_get                               16 bytes     2 paths      94 ms
+PROVED       usb_iface_deinit                            32 bytes     2 paths     149 ms  (modulo memset: MISMATCH)
+PROVED       send_user_abort                            116 bytes     1 paths    4596 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      send_msg_features                          416 bytes     0 paths  300828 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       send_msg_failure                           116 bytes     1 paths    4723 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       send_msg_success                           112 bytes     2 paths    7174 ms  (modulo memzero: CT-VIOLATION, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       send_msg_request_firmware                   60 bytes     1 paths     150 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     recv_msg_initialize                         84 bytes     1 paths   27513 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     recv_msg_get_features                       84 bytes     1 paths   27369 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     recv_msg_wipe_device                        84 bytes     1 paths   26637 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     recv_msg_ping                              100 bytes     1 paths  124262 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     recv_msg_firmware_erase                     88 bytes     1 paths   38520 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     recv_msg_firmware_upload                   128 bytes     1 paths   35090 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       recv_msg_unknown                            36 bytes     1 paths     114 ms
+PROVED       protob_init                                 20 bytes     1 paths    1522 ms  (modulo memset: MISMATCH)
+PROVED       protob_get_iface_flag                        6 bytes     1 paths     166 ms
+PROVED       protob_get_msg_header                       36 bytes     1 paths     342 ms
+PROVED       bootloader_process_usb                      14 bytes     1 paths     130 ms
+PROVED       workflow_firmware_update                   404 bytes    23 paths   65078 ms  (modulo sysevents_poll: BOUNDED, recv_msg_firmware_erase: MISMATCH, process_msg_FirmwareUpload: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_wipe_device                       172 bytes     6 paths     853 ms  (modulo recv_msg_wipe_device: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_unlock_bootloader                  88 bytes     3 paths     300 ms
+PROVED       workflow_ping                               80 bytes     2 paths    1738 ms  (modulo recv_msg_ping: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_initialize                         64 bytes     1 paths     141 ms  (modulo send_msg_features: BOUNDED, recv_msg_initialize: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_get_features                       64 bytes     1 paths     143 ms  (modulo send_msg_features: BOUNDED, recv_msg_get_features: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_menu                              176 bytes    16 paths    3712 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      workflow_bootloader                        148 bytes   297 paths  300090 ms  time limit; 297 paths proved; induction step-failed: binary calls workflow_menu, which the source does not call at this point (step, cut at 0xc016394); joins no-join  (modulo handle_wait_for_host: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      workflow_empty_device                      180 bytes     2 paths  301923 ms  time limit; 2 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_auto_update                       128 bytes     3 paths   23195 ms  (modulo bootargs_set: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_ifaces_init                        40 bytes     1 paths    5164 ms  (modulo memset: MISMATCH)
+PROVED       workflow_ifaces_deinit                      16 bytes     1 paths      91 ms
+PROVED       workflow_ifaces_pause                        8 bytes     2 paths     123 ms
+PROVED       workflow_ifaces_resume                      12 bytes     2 paths     114 ms
+PROVED       failed_jump_to_firmware                     12 bytes     1 paths      53 ms
+BOUNDED      real_jump_to_firmware                      452 bytes     3 paths  300481 ms  time limit; 3 paths proved; induction budget: time limit (base case, cut at 0xc015596); joins no-join  (modulo read_vendor_header: BOUNDED, check_image_contents: BOUNDED, secret_prepare_fw: BOUNDED, ui_click: BOUNDED, memset: MISMATCH)
+PROVED       reboot_with_fade                            18 bytes     1 paths      82 ms
+BOUNDED      main                                       604 bytes     4 paths  300502 ms  time limit; 4 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo read_vendor_header: BOUNDED, memzero: CT-VIOLATION, workflow_bootloader: BOUNDED, workflow_empty_device: BOUNDED, rng_fill_buffer: BOUNDED, systimer_set_periodic: UNSUPPORTED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       version_compare                             44 bytes     4 paths     360 ms
+PROVED       fw_data_received                            44 bytes     2 paths    1067 ms
+BOUNDED      process_msg_FirmwareUpload                1484 bytes     2 paths  301500 ms  time limit; 2 paths proved; induction base-failed: binary calls secret_bootloader_locked where the source is calling hash_processor_sha256_init (base case, cut at 0xc015de6 0xc015e76); joins no-join  (modulo read_vendor_header: BOUNDED, recv_msg_firmware_upload: MISMATCH, memcmp: BOUNDED, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      handle_wait_for_host                       152 bytes     4 paths  301362 ms  time limit; 4 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       bootloader_process_comm                    192 bytes    11 paths   61936 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_ex                               120 bytes     4 paths     576 ms  (modulo pb_make_string_substream: MISMATCH, pb_decode_inner: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     pb_read                                    152 bytes     6 paths  307125 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_decode_tag                               72 bytes     0 paths  242314 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_skip_field                              172 bytes    13 paths  224736 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_decode_varint                           140 bytes     2 paths   30485 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       pb_decode_varint32                           6 bytes     1 paths     116 ms  (modulo pb_decode_varint32_eof: BOUNDED)
+MISMATCH     pb_decode_bool                              60 bytes     2 paths   41342 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_decode_svarint                           76 bytes     2 paths   38678 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_decode_fixed32                           56 bytes     2 paths   24408 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_decode_fixed64                           60 bytes     2 paths   28858 ms  binary executes `mrs ipsr`, which the source does not do at this point
+MISMATCH     pb_make_string_substream                    96 bytes     2 paths   92509 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       pb_close_string_substream                   36 bytes     3 paths    6258 ms  (modulo pb_read: MISMATCH)
+BOUNDED      pb_encode                                  152 bytes     2 paths  301359 ms  time limit; 2 paths proved; induction budget: time limit (step, cut at 0xc018b8e); joins no-join  (modulo encode_field: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_write                                    68 bytes     9 paths    6689 ms
+PROVED       pb_encode_tag_for_field                     68 bytes    15 paths    8707 ms
+PROVED       pb_encode_tag                               12 bytes     1 paths     175 ms
+PROVED       pb_encode_varint                           164 bytes    35 paths   70845 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_encode_svarint                           18 bytes     2 paths     215 ms
+PROVED       pb_encode_string                            32 bytes     2 paths     409 ms
+PROVED       pb_encode_fixed32                           52 bytes     1 paths     328 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_encode_fixed64                           76 bytes     1 paths     331 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     pb_encode_submessage                       192 bytes     1 paths   30506 ms  binary executes `mrs ipsr`, which the source does not do at this point
+PROVED       write                                      120 bytes     8 paths   20273 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)  (assuming strict-aliasing)
+PROVED       read_retry                                  42 bytes     8 paths    1612 ms
+PROVED       read                                        90 bytes     7 paths    8770 ms  (modulo memcpy: MISMATCH)  (assuming strict-aliasing)
+BOUNDED      usb_init                                   260 bytes     1 paths  682044 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join  (assuming strict-aliasing)
+PROVED       usb_deinit                                  32 bytes     2 paths     162 ms
+PROVED       usb_start                                  148 bytes    19 paths    6395 ms
+PROVED       usb_stop                                    48 bytes     3 paths     241 ms  (modulo memset: MISMATCH)
+PROVED       usb_get_state                              132 bytes    12 paths    6206 ms
+PROVED       usb_write                                   34 bytes     2 paths     142 ms
+PROVED       usb_read                                    24 bytes     2 paths     132 ms
+PROVED       usb_error                                   20 bytes     1 paths      55 ms
+PROVED       read_payload                                68 bytes    14 paths    4540 ms  (modulo pb_read: MISMATCH)
+PROVED       flash_otp_read                              68 bytes     8 paths    7577 ms
+PROVED       flash_otp_is_locked                         60 bytes     8 paths     751 ms
+BOUNDED      monoctr_write                              136 bytes    77 paths  108439 ms  loop bound (40 branches per path); 77 paths proved; induction step-failed: return value: source gives 0xaaaaaaaa, binary gives 0x0 for ret0:secret_write~1=0xaaaaaaaa mem[0x30030028]=0xff mem[0x30030029]=0xff mem[0x3003002a]=0xff mem[0x3003002b]=0x7f mem[0x30030740]=0xff mem[0x30030741]=0xff mem[0x30030742]=0xff mem[0x30030743]=0x7f (step, cut at 0xc01bc40); joins step-failed  (modulo monoctr_read: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      monoctr_read                               128 bytes     3 paths  300141 ms  time limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01bb9a 0xc01bb9e); joins no-join
+PROVED       pb_field_iter_begin                         30 bytes     1 paths    2902 ms  (modulo load_descriptor_values: BOUNDED, memset: MISMATCH)
+PROVED       pb_field_iter_begin_extension               38 bytes     2 paths    3415 ms
+PROVED       pb_field_iter_begin_const                    4 bytes     1 paths     117 ms
+PROVED       pb_field_iter_begin_extension_const          4 bytes     1 paths     324 ms
+PROVED       pb_field_iter_next                          22 bytes     2 paths    1435 ms  (modulo load_descriptor_values: BOUNDED)
+BOUNDED      pb_field_iter_find                          98 bytes     2 paths  300155 ms  time limit; 2 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0xc0174a8); joins no-join  (modulo load_descriptor_values: BOUNDED)  (assuming strict-aliasing)
+PROVED       pb_field_iter_find_extension                68 bytes     8 paths    5238 ms  (modulo load_descriptor_values: BOUNDED)
+PROVED       pb_validate_utf8                           186 bytes    28 paths    5580 ms
+BOUNDED      load_descriptor_values                     214 bytes     2 paths  307152 ms  time limit; 2 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join  (assuming strict-aliasing)
+PROVED       advance_iterator                            80 bytes     7 paths  126417 ms  (assuming strict-aliasing)
+PROVED       buf_read                                    30 bytes     8 paths   29699 ms
+BOUNDED      pb_decode_varint32_eof                     196 bytes     1 paths  354341 ms  time limit; 1 paths proved; induction budget: call depth limit while looking for a path through the loop; joins no-join  (modulo memcpy: MISMATCH, strlen: BOUNDED)  (assuming strict-aliasing)
+MISMATCH     decode_basic_field                         900 bytes    20 paths  290304 ms  binary executes `mrs ipsr`, which the source does not do at this point
+BOUNDED      decode_field                               592 bytes     2 paths  300539 ms  time limit; 2 paths proved; induction base-failed: binary calls __stack_chk_fail where the source is calling decode_basic_field (base case, cut at 0xc017f06); joins no-join  (modulo pb_read: MISMATCH, pb_skip_field: MISMATCH, pb_make_string_substream: MISMATCH, decode_basic_field: MISMATCH, memset: MISMATCH)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      pb_message_set_to_defaults                 320 bytes     1 paths  302460 ms  time limit; 1 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join  (modulo pb_decode_tag: MISMATCH, pb_message_set_to_defaults: BOUNDED, memset: MISMATCH)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_readbyte                                 56 bytes     5 paths    2961 ms
+BOUNDED      pb_decode_inner                            600 bytes     1 paths  301658 ms  time limit; 1 paths proved; induction base-failed: binary calls __stack_chk_fail, which the source does not call at this point (base case, cut at 0xc01821c 0xc018222); joins no-join  (modulo pb_decode_tag: MISMATCH, pb_skip_field: MISMATCH, pb_field_iter_find: BOUNDED, pb_message_set_to_defaults: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      pb_check_proto3_default_value              244 bytes     4 paths  301600 ms  time limit; 4 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc01851c); joins no-join  (modulo pb_check_proto3_default_value: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       encode_basic_field                         456 bytes    76 paths  143219 ms  (modulo pb_encode_submessage: MISMATCH)
+BOUNDED      encode_field                               336 bytes     2 paths  300705 ms  time limit; 2 paths proved; induction base-failed: binary calls __stack_chk_fail, which the source does not call at this point (base case, cut at 0xc018ae2); joins no-join  (modulo pb_check_proto3_default_value: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       __NVIC_EnableIRQ                            28 bytes     2 paths      95 ms
+PROVED       SystemInit                                 488 bytes    15 paths   15425 ms
+PROVED       HAL_RCCEx_CRSConfig                         76 bytes     1 paths      70 ms
+INCONCLUSIVE HAL_RCC_GetSysClockFreq                    248 bytes     5 paths  119859 ms  return value: prover gave up
+PROVED       HAL_RCC_GetHCLKFreq                         40 bytes     1 paths     415 ms  (modulo HAL_RCC_GetSysClockFreq: INCONCLUSIVE)
+PROVED       HAL_GPIO_Init                              532 bytes    48 paths  251726 ms
+PROVED       HAL_GPIO_DeInit                            260 bytes     7 paths    5083 ms
+PROVED       HAL_GPIO_ReadPin                            12 bytes     2 paths     110 ms
+PROVED       HAL_GPIO_WritePin                           10 bytes     2 paths     105 ms
+PROVED       HAL_GTZC_TZSC_ConfigPeriphAttributes       400 bytes    32 paths   12181 ms
+PROVED       HAL_GTZC_TZSC_MPCWM_ConfigMemAttributes    272 bytes    37 paths   10845 ms
+PROVED       HAL_GTZC_MPCBB_ConfigMem                   212 bytes    63 paths   23814 ms
+PROVED       HAL_GTZC_TZIC_EnableIT                     124 bytes     5 paths     424 ms
+PROVED       HAL_GTZC_TZIC_ClearFlag                    124 bytes     5 paths     414 ms
+MISMATCH     HAL_DMAEx_List_Start_IT                    196 bytes     6 paths   89607 ms  binary executes `mrs ipsr`, which the source does not do at this point
+BOUNDED      HAL_DMA_Init                               876 bytes     2 paths  600764 ms  time limit; 2 paths proved; induction budget: time limit (step, cut at 0xc018f36)  (modulo HAL_GetTick: UNSUPPORTED)
+BOUNDED      HAL_DMA_DeInit                             236 bytes     2 paths  301003 ms  time limit; 2 paths proved; induction budget: time limit (step, cut at 0xc019294); joins no-join  (modulo HAL_GetTick: UNSUPPORTED)
+PROVED       HAL_DMA_Start_IT                           120 bytes     7 paths   15798 ms
+BOUNDED      HAL_DMA_IRQHandler                         412 bytes    26 paths  300727 ms  time limit; 26 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join
+PROVED       HAL_DMA_ConfigChannelAttributes            130 bytes    82 paths   25806 ms
+PROVED       HAL_DMA2D_Init                             122 bytes     3 paths    2683 ms
+PROVED       HAL_DMA2D_MspInit                            2 bytes     1 paths      55 ms
+PROVED       HAL_DMA2D_Start                             52 bytes     2 paths    2826 ms
+PROVED       HAL_DMA2D_BlendingStart                     86 bytes     9 paths   43146 ms
+PROVED       HAL_DMA2D_Abort                             84 bytes     7 paths   13573 ms  (modulo HAL_GetTick: UNSUPPORTED)
+PROVED       HAL_DMA2D_ConfigLayer                      160 bytes    21 paths   75809 ms
+PROVED       HAL_DMA2D_ConfigCLUT                        92 bytes     3 paths    1573 ms
+PROVED       HAL_NVIC_SetPriorityGrouping                36 bytes     1 paths      90 ms
+PROVED       HAL_FLASHEx_Erase                          172 bytes    11 paths   59926 ms  (assuming strict-aliasing)
+PROVED       HAL_FLASHEx_ConfigBBAttributes              96 bytes    65 paths   47340 ms
+PROVED       FLASH_PageErase                             72 bytes     4 paths     251 ms
+PROVED       HAL_FLASH_Program                          112 bytes     6 paths     731 ms
+PROVED       HAL_FLASH_Unlock                            64 bytes     7 paths     672 ms
+PROVED       HAL_FLASH_Lock                              40 bytes     3 paths     223 ms
+PROVED       FLASH_WaitForLastOperation                 124 bytes     9 paths    2979 ms  (modulo HAL_GetTick: UNSUPPORTED)
+PROVED       HAL_HASHEx_SHA256_Start                     20 bytes     1 paths     284 ms  (modulo HASH_Start: BOUNDED)
+PROVED       HAL_HASHEx_SHA256_Accmlt                     8 bytes     1 paths     229 ms
+PROVED       HAL_HASHEx_SHA256_Accmlt_End                 4 bytes    51 paths  222301 ms  (modulo HASH_WaitOnFlagUntilTimeout: UNSUPPORTED)
+PROVED       HAL_HASHEx_SHA256_Start_DMA                  8 bytes     1 paths    1113 ms  (modulo HASH_Start_DMA: BOUNDED)
+PROVED       HAL_HASHEx_SHA256_Finish                     4 bytes     1 paths     178 ms
+PROVED       HAL_HASH_Init                               92 bytes     3 paths    1511 ms
+PROVED       HAL_HASH_MspInit                             2 bytes     1 paths      54 ms
+PROVED       HAL_HASH_InCpltCallback                      2 bytes     1 paths      55 ms
+PROVED       HAL_HASH_ErrorCallback                       2 bytes     1 paths      54 ms
+PROVED       HAL_HASH_GetState                            6 bytes     1 paths      91 ms
+BOUNDED      HASH_Start                                 300 bytes    24 paths  301055 ms  time limit; 24 paths proved; induction callee-loop: the function's own body has no loop; HASH_WaitOnFlagUntilTimeout, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo HASH_WaitOnFlagUntilTimeout: UNSUPPORTED)
+PROVED       HASH_Accumulate                            152 bytes    26 paths  108476 ms
+BOUNDED      HASH_Start_DMA                             252 bytes    10 paths  302797 ms  time limit; 10 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join  (assuming strict-aliasing)
+PROVED       HASH_Finish                                132 bytes     8 paths   13599 ms  (modulo HASH_WaitOnFlagUntilTimeout: UNSUPPORTED)
+PROVED       FMC_NORSRAM_Init                           196 bytes    24 paths   37554 ms
+PROVED       FMC_NORSRAM_Timing_Init                     86 bytes     2 paths     767 ms
+PROVED       FMC_NORSRAM_Extended_Timing_Init            62 bytes     2 paths     505 ms
+PROVED       HAL_SRAM_Init                              104 bytes     3 paths    5037 ms
+PROVED       HAL_SRAM_MspInit                             2 bytes     1 paths      56 ms
+PROVED       HAL_PWREx_EnableVddUSB                      16 bytes     1 paths      56 ms
+PROVED       HAL_PWREx_DisableUCPDDeadBattery            16 bytes     1 paths      54 ms
+PROVED       HAL_PWR_ConfigPVD                          140 bytes    17 paths    3124 ms
+PROVED       HAL_PWR_EnablePVD                           16 bytes     1 paths      53 ms
+PROVED       USB_CoreInit                               116 bytes    12 paths   18509 ms
+BOUNDED      USB_DevInit                                332 bytes     0 paths  300699 ms  time limit; 0 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01fe5c 0xc01fed6); joins no-join
+PROVED       USB_EnableGlobalInt                         12 bytes     1 paths      54 ms
+PROVED       USB_DisableGlobalInt                        12 bytes     1 paths      55 ms
+PROVED       USB_SetTurnaroundTime                      224 bytes    13 paths    4793 ms
+PROVED       USB_SetCurrentMode                          92 bytes    15 paths    3818 ms  (modulo HAL_Delay: UNSUPPORTED)
+PROVED       USB_SetDevSpeed                             14 bytes     1 paths      59 ms
+PROVED       USB_FlushRxFifo                             72 bytes    10 paths    3301 ms
+PROVED       USB_FlushTxFifo                             76 bytes    10 paths    3094 ms
+PROVED       USB_ActivateEndpoint                       126 bytes     4 paths     635 ms
+PROVED       USB_DeactivateEndpoint                     172 bytes     4 paths     874 ms
+PROVED       USB_EPStartXfer                            452 bytes    55 paths  524298 ms
+PROVED       USB_WritePacket                             38 bytes     7 paths    1337 ms
+PROVED       USB_ReadPacket                              64 bytes     9 paths  157449 ms
+PROVED       USB_EPSetStall                              86 bytes     6 paths     846 ms
+PROVED       USB_EPClearStall                            82 bytes     6 paths     667 ms
+PROVED       USB_EPStopXfer                             132 bytes    14 paths   14978 ms
+PROVED       USB_SetDevAddress                           32 bytes     1 paths      60 ms
+PROVED       USB_DevConnect                              28 bytes     1 paths      57 ms
+PROVED       USB_DevDisconnect                           28 bytes     1 paths      57 ms
+PROVED       USB_StopDevice                              64 bytes     3 paths    2005 ms
+PROVED       USB_ActivateSetup                           28 bytes     1 paths      93 ms
+PROVED       USB_EP0_OutStart                            76 bytes     5 paths     414 ms
+PROVED       USB_GetDevSpeed                             22 bytes     4 paths     301 ms
+PROVED       USB_GetMode                                  8 bytes     1 paths      92 ms
+PROVED       USB_ReadInterrupts                           8 bytes     1 paths      97 ms
+PROVED       USB_ReadDevAllOutEpInterrupt                16 bytes     1 paths     100 ms
+PROVED       USB_ReadDevOutEPInterrupt                   18 bytes     1 paths     106 ms
+PROVED       USB_ReadDevAllInEpInterrupt                 16 bytes     1 paths      97 ms
+PROVED       USB_ReadDevInEPInterrupt                    34 bytes     1 paths     131 ms
+PROVED       HAL_PCDEx_SetTxFiFo                         62 bytes     7 paths    1877 ms
+PROVED       HAL_PCDEx_SetRxFiFo                          8 bytes     1 paths      60 ms
+PROVED       HAL_PCDEx_ActivateLPM                       38 bytes     1 paths    2469 ms
+PROVED       HAL_PCDEx_LPM_Callback                       2 bytes     1 paths      56 ms
+BOUNDED      HAL_PCD_Init                               272 bytes     1 paths  307495 ms  time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo HAL_PCD_MspInit: MISMATCH)
+PROVED       HAL_PCD_DeInit                              42 bytes     3 paths     254 ms  (modulo HAL_PCD_MspDeInit: MISMATCH)
+MISMATCH     HAL_PCD_MspInit                            256 bytes     1 paths     298 ms  binary reads 4 byte(s) of the peripheral register at 0x56020c8c (instruction at 0xc01f15c) where the source makes no such access
+MISMATCH     HAL_PCD_MspDeInit                           44 bytes     1 paths     189 ms  binary reads 4 byte(s) of the peripheral register at 0x56020c8c (instruction at 0xc01f24a) where the source makes no such access
+PROVED       HAL_PCD_Start                               56 bytes     3 paths    2476 ms
+PROVED       HAL_PCD_Stop                                66 bytes     3 paths    2890 ms
+BOUNDED      HAL_PCD_IRQHandler                        1736 bytes     2 paths  302847 ms  time limit; 2 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+MISMATCH     HAL_PCD_SOFCallback                          8 bytes     2 paths     515 ms  binary calls <indirect call>, which the source does not call at this point
+MISMATCH     HAL_PCD_SetupStageCallback                  12 bytes     0 paths    1702 ms  binary calls USBD_LL_StallEP, which the source does not call at this point
+MISMATCH     HAL_PCD_ResetCallback                       32 bytes     0 paths     618 ms  binary calls USBD_LL_OpenEP, which the source does not call at this point
+MISMATCH     HAL_PCD_SuspendCallback                      8 bytes     0 paths     297 ms  memory at return: 1-byte value stored at (mem0.32[(r0 + 1288)] + 509): source gives 0x7f, binary gives 0x80 for r0=0x80207f26 mem[0x30030028]=0x80 mem[0x30030029]=0x80 mem[0x3003002a]=0xa0 mem[0x3003002b]=0x80 mem[0x30030740]=0x80 mem[0x30030741]=0x80 mem[0x30030742]=0x80 mem[0x30030743]=0x80
+MISMATCH     HAL_PCD_ResumeCallback                       8 bytes     0 paths     292 ms  memory at return: 1-byte value stored at (mem0.32[(r0 + 1288)] + 508): source gives 0x7f, binary gives 0x80 for r0=0x80808a7e mem[0x30030028]=0x80 mem[0x30030029]=0x80 mem[0x3003002a]=0x80 mem[0x3003002b]=0x80 mem[0x30030740]=0x80 mem[0x30030741]=0x80 mem[0x30030742]=0x80 mem[0x30030743]=0x80
+PROVED       HAL_PCD_ConnectCallback                      8 bytes     1 paths     135 ms
+MISMATCH     HAL_PCD_DisconnectCallback                   8 bytes     0 paths     458 ms  binary calls <indirect call>, which the source does not call at this point
+MISMATCH     HAL_PCD_DataOutStageCallback                18 bytes     2 paths     862 ms  binary calls <indirect call>, which the source does not call at this point
+MISMATCH     HAL_PCD_DataInStageCallback                 16 bytes     2 paths    1183 ms  binary calls <indirect call>, which the source does not call at this point
+PROVED       HAL_PCD_ISOOUTIncompleteCallback             8 bytes     1 paths     138 ms
+PROVED       HAL_PCD_ISOINIncompleteCallback              8 bytes     1 paths     138 ms
+PROVED       HAL_PCD_SetAddress                          40 bytes     2 paths     369 ms
+PROVED       HAL_PCD_EP_Open                            112 bytes     8 paths   86584 ms
+PROVED       HAL_PCD_EP_Close                            94 bytes     4 paths   15886 ms
+PROVED       HAL_PCD_EP_Receive                          60 bytes     2 paths   31415 ms
+PROVED       HAL_PCD_EP_Transmit                         56 bytes     2 paths   30962 ms
+PROVED       HAL_PCD_EP_SetStall                        112 bytes     7 paths   45283 ms
+PROVED       HAL_PCD_EP_ClrStall                        108 bytes     5 paths   24366 ms
+PROVED       HAL_PCD_EP_Flush                            50 bytes     3 paths    2895 ms
+PROVED       HAL_PCD_EP_Abort                            32 bytes     2 paths     658 ms
+PROVED       HAL_PCD_EP_GetRxCount                       16 bytes     1 paths     173 ms
+PROVED       HAL_EXTI_SetConfigLine                     184 bytes     5 paths  336333 ms  (assuming strict-aliasing)
+UNSUPPORTED  HAL_Delay                                    4 bytes     0 paths     425 ms  uses `uwTick`, which could not be located in the binary (no symbol, or several candidates)
+UNSUPPORTED  HAL_GetTick                                 12 bytes     0 paths     118 ms  uses `uwTick`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       DMA2D_SetConfig                            138 bytes     7 paths    2348 ms
+PROVED       FLASH_Program_QuadWord                      64 bytes     2 paths    9609 ms
+PROVED       FLASH_Program_Burst                         68 bytes     2 paths  184270 ms
+PROVED       FLASH_MassErase                             60 bytes     8 paths     484 ms
+BOUNDED      HASH_DMAXferCplt                           232 bytes    10 paths  302555 ms  time limit; 10 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join  (assuming strict-aliasing)
+PROVED       HASH_DMAError                               44 bytes     2 paths     404 ms
+PROVED       HASH_GetDigest                             196 bytes     6 paths   34535 ms
+UNSUPPORTED  HASH_WaitOnFlagUntilTimeout                116 bytes     0 paths    1114 ms  uses `uwTick`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       HASH_WriteData                             168 bytes    20 paths   95490 ms  (modulo HASH_WaitOnFlagUntilTimeout: UNSUPPORTED)
+PROVED       GPDMA1_Channel12_IRQHandler                 32 bytes     1 paths    1351 ms  (modulo HAL_DMA_IRQHandler: BOUNDED)
+PROVED       rng_init                                    48 bytes     1 paths      57 ms
+BOUNDED      rng_fill_buffer                             52 bytes    78 paths  299278 ms  loop bound (40 branches per path); 78 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0xc01cf84); joins body-too-large  (modulo rng_get_u32: BOUNDED, memcpy: MISMATCH)
+PROVED       systimer_init                               28 bytes     2 paths     311 ms  (modulo memset: MISMATCH)
+PROVED       systimer_create                             68 bytes     9 paths    3502 ms
+PROVED       systimer_delete                             26 bytes     4 paths     480 ms
+UNSUPPORTED  systimer_set                                66 bytes     2 paths     335 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:144)
+UNSUPPORTED  systimer_set_periodic                       62 bytes     2 paths     332 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:161)
+PROVED       systimer_unset                              30 bytes     4 paths     534 ms
+UNSUPPORTED  drbg_random8                               212 bytes     0 paths     134 ms  instruction `.unsupported 0xe8d63fcf` at 0xc01bc88
+UNSUPPORTED  rdi_handler                                140 bytes     2 paths    1197 ms  instruction `.unsupported 0xe8d63fcf` at 0xc01bc88
+PROVED       secret_verify_header                        64 bytes     3 paths     269 ms  (modulo memcmp: BOUNDED)
+PROVED       secret_is_slot_valid                        12 bytes     2 paths     120 ms
+PROVED       secret_get_reg_offset                       52 bytes     7 paths    1032 ms
+PROVED       secret_record_present                       72 bytes     9 paths    1946 ms
+PROVED       secret_key_cache                           140 bytes     4 paths   24778 ms  (modulo memzero: CT-VIOLATION, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       secret_keys_cache                           34 bytes     4 paths     342 ms
+PROVED       secret_keys_present_any                     32 bytes     4 paths     345 ms
+PROVED       tamper_build_pminfo                        228 bytes    14 paths  210429 ms  (modulo memcpy: MISMATCH, memset: MISMATCH, strlen: BOUNDED)
+PROVED       TAMP_IRQHandler                             76 bytes     1 paths     927 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       parse_two_digits                            34 bytes     5 paths     479 ms
+UNSUPPORTED  init_linker_sections                        60 bytes     0 paths    1449 ms  memory at return: 4-byte value stored at 0x30030000: uses `_data_section_start`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       memregion_del_range                        152 bytes    39 paths  216598 ms
+PROVED       memregion_fill                              38 bytes     7 paths  142871 ms
+PROVED       mpu_disable                                 28 bytes     1 paths     163 ms
+PROVED       mpu_enable                                  32 bytes     1 paths     270 ms
+PROVED       PVD_PVM_IRQHandler                          20 bytes     1 paths      80 ms
+BOUNDED      rng_get_u32                                 64 bytes   364 paths  221672 ms  path limit; 364 paths proved; induction callee-loop: the function's own body has no loop; rng_read_u32, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins body-too-large
+UNSUPPORTED  clear_unused_stack                          16 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+UNSUPPORTED  call_with_new_stack                         94 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+UNSUPPORTED  ensure_thread_mode                          88 bytes     0 paths       0 ms  assembly: line 12: `AND     R0, R0, #~7`: register expected
+BOUNDED      reset_peripherals_and_interrupts           192 bytes     2 paths  300210 ms  time limit; 2 paths proved; induction not-attempted: time limit reached first; joins no-join
+UNSUPPORTED  jump_to_vectbl                              58 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       halt_device_phase_2                        132 bytes     1 paths    1497 ms  (modulo clear_unused_stack: UNSUPPORTED, reset_peripherals_and_interrupts: BOUNDED, memset: MISMATCH)
+BOUNDED      reboot_with_args_phase_2                   164 bytes     0 paths  300122 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       reboot_with_args                            24 bytes     1 paths      73 ms  (modulo bootargs_set: MISMATCH, call_with_new_stack: UNSUPPORTED)
+PROVED       jump_to_next_stage_phase_2                 140 bytes     1 paths    1472 ms  (modulo clear_unused_stack: UNSUPPORTED, reset_peripherals_and_interrupts: BOUNDED, jump_to_vectbl: UNSUPPORTED, memset: MISMATCH)
+PROVED       lsi_init                                   112 bytes    17 paths    6349 ms
+UNSUPPORTED  reset_handler                              176 bytes     0 paths     464 ms  instruction `.unsupported 0xf383880a` at 0xc01d6ae
+PROVED       syshandle_register                          36 bytes     3 paths    3447 ms
+PROVED       syshandle_unregister                        24 bytes     2 paths    2207 ms
+BOUNDED      syshandle_signal_read_ready                100 bytes     2 paths  300206 ms  time limit; 2 paths proved; induction step-failed: target of call #2 through a pointer: source gives 0xff13f03f, binary gives 0xa0000000 for r1=0x8000000e ret1:<indirect call>=0x1 ret1:<indirect call>~1=0x1 ret3:<indirect call>=0x1 mem[0x14000004]=0x3f mem[0x14000005]=0xf0 mem[0x14000006]=0x13 mem[0x14000007]=0xff mem[0x1802008c]=0x00 mem[0x1802008d]=0x00 mem[0x1802008e]=0x00 mem[0x1802008f]=0xa0 (step, cut at 0xc01e222); joins no-join
+BOUNDED      syshandle_signal_write_ready               100 bytes     3 paths  300037 ms  time limit; 3 paths proved; induction step-failed: target of call #2 through a pointer: source gives 0x80ffc4a0, binary gives 0x80018000 for r1=0x80000206 ret1:<indirect call>=0x1 ret1:<indirect call>~1=0x1 ret3:<indirect call>=0x1 mem[0x18090]=0x00 mem[0x18091]=0x80 mem[0x18092]=0x01 mem[0x18093]=0x80 mem[0x30030028]=0xcb mem[0x30030029]=0xbb mem[0x3003002a]=0xfb mem[0x3003002b]=0x33 (step, cut at 0xc01e286); joins no-join
+BOUNDED      sysevents_notify_task_killed               124 bytes     0 paths  300056 ms  time limit; 0 paths proved; induction events: the binary reaches a loop head before the source's calls (base case, cut at 0xc01e47e 0xc01e4a8); joins no-join
+PROVED       systask_yield                               36 bytes     2 paths     528 ms
+PROVED       systask_kill                                76 bytes     4 paths     378 ms  (modulo sysevents_notify_task_killed: BOUNDED)
+UNSUPPORTED  systask_exit_fault                         200 bytes     0 paths     350 ms  calls __TZ_get_CONTROL_NS: inline assembly is not modelled: `MRS %0, control_ns`: `MRS r0, control_ns`: instruction is not modelled (core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_gcc.h:996)
+UNSUPPORTED  scheduler_pendsv                            96 bytes     0 paths   24714 ms  calls __set_CONTROL: inline assembly is not modelled: `MSR control, %0`: `MSR control, r0`: switching stacks is not modelled (core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_gcc.h:1009)
+UNSUPPORTED  PendSV_Handler                             124 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       svc_handler                                 32 bytes   169 paths  204662 ms
+PROVED       SVC_Handler                                 40 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+UNSUPPORTED  HardFault_Handler                           16 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+UNSUPPORTED  MemManage_Handler                           10 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       BusFault_Handler                            10 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+UNSUPPORTED  UsageFault_Handler                          34 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       SecureFault_Handler                         10 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       GTZC_IRQHandler                             10 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       nmi_handler                                 68 bytes     4 paths     689 ms  (modulo systask_exit_fault: UNSUPPORTED)
+PROVED       NMI_Handler                                 12 bytes     1 paths      54 ms
+PROVED       Default_IRQHandler                          12 bytes     1 paths      53 ms
+INCONCLUSIVE system_emergency_rescue_phase_2            180 bytes     1 paths  300107 ms  the function stores to __stack_chk_guard, which its stack protector checks
+UNSUPPORTED  systimer_dispatch_expired_timers           120 bytes     1 paths   18321 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:224)
+PROVED       USBD_CtlSendData                            26 bytes     1 paths     410 ms
+PROVED       USBD_CtlContinueSendData                    16 bytes     1 paths      73 ms
+PROVED       USBD_CtlContinueRx                          16 bytes     1 paths      73 ms
+PROVED       USBD_CtlSendStatus                          22 bytes     1 paths     190 ms
+PROVED       USBD_CtlReceiveStatus                       22 bytes     1 paths     185 ms
+UNSUPPORTED  USBD_StdDevReq                             588 bytes    20 paths  226321 ms  instruction `.unsupported 0xe8d63fcf` at 0xc01bc88
+PROVED       USBD_StdItfReq                              48 bytes     4 paths     903 ms
+PROVED       USBD_StdEPReq                              210 bytes    24 paths   14775 ms
+PROVED       USBD_CtlError                               22 bytes     1 paths      79 ms
+PROVED       USBD_ParseSetupRequest                      22 bytes     1 paths   10817 ms
+BOUNDED      USBD_GetString                              56 bytes     2 paths  300385 ms  time limit; 2 paths proved; induction body-too-large: branch depth limit (base case, cut at 0xc01faa4); joins no-join
+PROVED       USBD_Init                                   42 bytes     5 paths    2578 ms
+PROVED       USBD_DeInit                                 36 bytes     1 paths    1443 ms  (assuming strict-aliasing)
+PROVED       USBD_Start                                  10 bytes     1 paths      72 ms
+PROVED       USBD_RegisterClass                          14 bytes     2 paths     224 ms
+PROVED       USBD_SetClassConfig                         26 bytes     3 paths     419 ms
+PROVED       USBD_ClrClassConfig                         14 bytes     1 paths     256 ms
+PROVED       USBD_LL_SetupStage                         142 bytes    14 paths   35670 ms  (modulo USBD_StdDevReq: UNSUPPORTED)
+PROVED       USBD_LL_DataOutStage                        96 bytes    10 paths    6002 ms
+PROVED       USBD_LL_DataInStage                        158 bytes    27 paths   72123 ms
+PROVED       USBD_LL_Reset                               62 bytes     2 paths    5462 ms  (assuming strict-aliasing)
+PROVED       USBD_LL_SetSpeed                             6 bytes     1 paths     165 ms
+PROVED       USBD_LL_Suspend                             18 bytes     1 paths     274 ms
+PROVED       USBD_LL_Resume                              12 bytes     1 paths     164 ms
+PROVED       USBD_LL_SOF                                 24 bytes     3 paths     396 ms
+PROVED       USBD_LL_IsoINIncomplete                      4 bytes     1 paths      55 ms
+PROVED       USBD_LL_IsoOUTIncomplete                     4 bytes     1 paths      55 ms
+PROVED       USBD_LL_DevConnected                         4 bytes     1 paths      54 ms
+PROVED       USBD_LL_DevDisconnected                     22 bytes     1 paths    1420 ms  (assuming strict-aliasing)
+PROVED       usb_get_iface_state                         40 bytes     3 paths     287 ms
+PROVED       usb_set_iface_class                         48 bytes     4 paths    6542 ms  (assuming strict-aliasing)
+PROVED       usb_alloc_class_descriptors                 32 bytes     2 paths    1774 ms
+BOUNDED      usb_webusb_add                             196 bytes     5 paths  549844 ms  time limit; 5 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join  (assuming strict-aliasing)
+PROVED       usb_webusb_can_read                         24 bytes     4 paths     373 ms
+PROVED       usb_webusb_can_write                        24 bytes     4 paths     371 ms
+PROVED       usb_webusb_class_init                       80 bytes     2 paths    8482 ms
+PROVED       usb_webusb_class_deinit                     52 bytes     1 paths     237 ms
+PROVED       usb_webusb_class_setup                      76 bytes     4 paths     992 ms
+PROVED       usb_webusb_class_data_in                    28 bytes     2 paths     330 ms
+PROVED       usb_webusb_class_data_out                   32 bytes     2 paths     362 ms
+PROVED       on_event_poll                               46 bytes     9 paths    1139 ms  (modulo syshandle_signal_read_ready: BOUNDED, syshandle_signal_write_ready: BOUNDED)
+PROVED       on_check_read_ready                          4 bytes     1 paths     153 ms
+PROVED       on_check_write_ready                         4 bytes     1 paths     151 ms
+PROVED       on_read                                     54 bytes     3 paths     753 ms  (modulo memcpy: MISMATCH)
+PROVED       on_write                                    42 bytes     3 paths    1031 ms
+PROVED       usb_get_dev_descriptor                      12 bytes     1 paths     164 ms
+PROVED       usb_get_langid_str_descriptor               12 bytes     1 paths     165 ms
+PROVED       usb_get_manufacturer_str_descriptor         24 bytes     1 paths     228 ms  (modulo USBD_GetString: BOUNDED)
+PROVED       usb_get_product_str_descriptor              24 bytes     1 paths     229 ms  (modulo USBD_GetString: BOUNDED)
+PROVED       usb_get_serial_str_descriptor               24 bytes     1 paths     225 ms  (modulo USBD_GetString: BOUNDED)
+PROVED       usb_get_configuration_str_descriptor        28 bytes     1 paths     227 ms  (modulo USBD_GetString: BOUNDED)
+PROVED       usb_get_interface_str_descriptor            24 bytes     1 paths     233 ms  (modulo USBD_GetString: BOUNDED)
+PROVED       usb_get_bos_descriptor                      48 bytes     3 paths    1953 ms
+PROVED       usb_class_init                              56 bytes     7 paths  276356 ms  (assuming strict-aliasing)
+PROVED       usb_class_deinit                            56 bytes     7 paths  275278 ms  (assuming strict-aliasing)
+PROVED       usb_class_setup                            244 bytes    27 paths   32152 ms  (assuming strict-aliasing)
+PROVED       usb_class_data_in                           56 bytes     7 paths  268547 ms  (assuming strict-aliasing)
+PROVED       usb_class_data_out                          56 bytes     7 paths  267507 ms  (assuming strict-aliasing)
+PROVED       usb_class_sof                               60 bytes     7 paths  281140 ms  (assuming strict-aliasing)
+PROVED       usb_class_get_cfg_desc                      20 bytes     1 paths     166 ms
+PROVED       usb_class_get_usrstr_desc                   40 bytes     3 paths     615 ms
+PROVED       on_task_created                             14 bytes     1 paths     184 ms  (modulo memset: MISMATCH)
+PROVED       on_event_poll                               56 bytes     2 paths     401 ms  (modulo syshandle_signal_read_ready: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       on_check_read_ready                         12 bytes     1 paths     151 ms
+PROVED       usb_device_init                             80 bytes     1 paths    4276 ms  (modulo usb_init: BOUNDED, memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_fb_init                             48 bytes     2 paths     152 ms
+PROVED       fb_queue_reset                              22 bytes     1 paths     406 ms  (modulo memset: MISMATCH)
+PROVED       fb_queue_put                                46 bytes     2 paths    3279 ms
+MISMATCH     fb_queue_take                               48 bytes     1 paths    5833 ms  memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x61fa mem[0x61fe]=0x02 mem[0x61ff]=0x7e mem[0x30030028]=0x9f mem[0x30030029]=0x7f mem[0x3003002a]=0x1f mem[0x3003002b]=0x84 mem[0x30030740]=0x00 mem[0x30030741]=0x00
+PROVED       fb_queue_empty                              26 bytes     2 paths     564 ms
+PROVED       fb_queue_wait                               16 bytes     6 paths    7346 ms
+PROVED       fb_queue_peek                               28 bytes     2 paths    1367 ms
+PROVED       fb_queue_peeked                             14 bytes     1 paths     318 ms
+PROVED       display_ensure_refreshed                    72 bytes     9 paths   12434 ms
+PROVED       display_io_init_gpio                       268 bytes     1 paths     694 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_io_init_fmc                        152 bytes     1 paths     664 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_io_init_te_interrupt                96 bytes     1 paths    1786 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_panel_identify                      72 bytes     5 paths     437 ms
+PROVED       display_panel_init                          56 bytes     1 paths     115 ms  (modulo HAL_Delay: UNSUPPORTED)
+PROVED       display_panel_reinit                         4 bytes     1 paths      67 ms
+PROVED       display_panel_set_little_endian             88 bytes     4 paths     282 ms
+PROVED       display_panel_unsleep                       56 bytes     4 paths     261 ms  (modulo HAL_Delay: UNSUPPORTED)
+PROVED       display_panel_set_window                   136 bytes     4 paths     645 ms
+PROVED       bg_copy_start_const_out_8                  208 bytes     2 paths    4573 ms  (modulo HAL_DMA_Init: BOUNDED)
+PROVED       bg_copy_callback                            32 bytes     1 paths      87 ms  (modulo fb_queue_take: MISMATCH)
+PROVED       EXTI12_IRQHandler                          132 bytes    10 paths    1408 ms
+PROVED       backlight_init                             324 bytes     5 paths    4332 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       backlight_deinit                           140 bytes     3 paths     462 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       backlight_set                              176 bytes     4 paths     885 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       backlight_get                               16 bytes     2 paths     109 ms
+PROVED       lx154a2482_init_seq                        168 bytes     1 paths     114 ms
+PROVED       lx154a2482_gamma                           136 bytes     1 paths      75 ms
+PROVED       read_display_id                             84 bytes     1 paths     101 ms  (for command in {4, 211}: all callers)
+PROVED       HAL_DMA_XferCpltCallback                   104 bytes     6 paths    2604 ms
+PROVED       GPDMA1_Channel0_IRQHandler                 120 bytes     6 paths    3709 ms  (modulo HAL_DMA_DeInit: BOUNDED, HAL_DMA_IRQHandler: BOUNDED)
+PROVED       lx154a2422cpt23_touch_correction            38 bytes     3 paths    4604 ms
+PROVED       touch_poll_init                             16 bytes     1 paths     132 ms
+PROVED       touch_poll_deinit                            6 bytes     1 paths      69 ms
+PROVED       ft6x36_read_regs                           124 bytes     3 paths     822 ms  (modulo memset: MISMATCH)  (for reg in {0, 166}, count in {1, 7}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_write_reg                           116 bytes     3 paths     663 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_power_down                          140 bytes     2 paths     758 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_power_up                            132 bytes     1 paths     416 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_test_and_clear_interrupt             36 bytes     3 paths     161 ms
+PROVED       touch_fsm_get_event                        192 bytes    15 paths   76210 ms
+PROVED       on_task_created                             32 bytes     1 paths     313 ms  (modulo memset: MISMATCH)
+PROVED       on_event_poll                               56 bytes     2 paths     376 ms  (modulo syshandle_signal_read_ready: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       on_check_read_ready                         24 bytes     2 paths     242 ms
+PROVED       gfx_color16_to_color32                      48 bytes     1 paths     150 ms
+PROVED       gfx_color16_blend_a8                        70 bytes     1 paths    1701 ms
+PROVED       gfx_bitblt_check_src_x                      24 bytes     2 paths     499 ms  (modulo dma2d_rgb565_blend_mono4: BOUNDED, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {4, 8, 16, 32}: all callers)
+PROVED       gfx_bitblt_check_dst_x                      24 bytes     2 paths     502 ms  (modulo dma2d_rgb565_blend_mono4: BOUNDED, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {16, 32}: all callers)
+PROVED       dma2d_error_handler                         32 bytes     1 paths     111 ms
+PROVED       get_sector_and_offset                       88 bytes     7 paths    5135 ms
+PROVED       erase_sector                                40 bytes     3 paths     235 ms
+PROVED       __aeabi_llsl                                12 bytes     3 paths     103 ms  (library: 64-bit shift left)
+MISMATCH     memcpy                                      12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0xc, binary gives 0x82 for r0=0xffffffff r1=0xc2081008 r2=0x1 mem[0xc2081008]=0x0c mem[0xffffffff]=0x82  (library: memcpy)
+MISMATCH     memset                                      12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x0 for r0=0xffffffff r1=0x84 r2=0x1 mem[0xffffffff]=0x00  (library: memset)
+BOUNDED      memcmp                                      12 bytes    40 paths     146 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcmp)
+BOUNDED      strlen                                      12 bytes    40 paths      84 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: strlen)
+MISMATCH     __aeabi_memcpy                              12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00  (library: memcpy (run-time ABI))
+MISMATCH     __aeabi_memcpy4                             12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00  (library: memcpy (run-time ABI))
+MISMATCH     __aeabi_memclr                              12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10  (library: clearing memory)
+MISMATCH     __aeabi_memclr4                             12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10  (library: clearing memory)
+PROVED       strncmp                                     36 bytes     9 paths       5 ms  (library: strncmp)
 SKIPPED      core/embed/io/gfx/rsod.c: core/embed/rtl/inc/rtl/scm_revision.h:25: a variable array bound is only modelled in the declaration of a local array and in `sizeof(T[n])` (not in a cast, typedef or member)
 SKIPPED      core/embed/rtl/scm_revision.c: core/embed/rtl/inc/rtl/scm_revision.h:25: a variable array bound is only modelled in the declaration of a local array and in `sizeof(T[n])` (not in a cast, typedef or member)
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cortex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dma2d.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dma.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dma_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dsi.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_exti.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_flash.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_flash_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_gfxmmu.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_gpio.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_gtzc.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_hash.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_hash_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_i2c.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_i2c_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_icache.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_lptim.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_ltdc.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_ltdc_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pcd.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pcd_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pwr.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pwr_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_ramcfg.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_rtc.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_rtc_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_spi.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_sram.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_tim.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_tim_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_ll_fmc.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_rcc.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_rcc_ex.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/tsqueue/tsqueue.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/hash_processor/stm32u5/hash_processor.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/fwutils/fwutils.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/option_bytes/stm32u5/option_bytes.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/secret/stm32u5/secret.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/secret/stm32u5/secret_keys.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/secure_aes/stm32u5/secure_aes.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/secure_aes/stm32u5/secure_aes_unpriv.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/storage/stm32u5/storage_salt.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/tamper/stm32u5/tamper.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sec/unit_properties/stm32/unit_properties.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/cpuid/stm32/cpuid.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/flash/stm32u5/flash.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/flash/stm32u5/flash_layout.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/flash/stm32u5/flash_otp.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/irq/stm32/irq.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/linker/linker_utils.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/mpu/stm32u5/mpu.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/pvd/stm32/pvd.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/rng/stm32/rng.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/smcall/stm32/smcall_probe.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/smcall/stm32/smcall_verifiers.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/stack/stm32/stack_utils.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/startup/stm32/bootutils.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/startup/stm32/sysutils.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/startup/stm32u5/reset_flags.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/startup/stm32u5/startup_init.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/task/stm32/systask.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/task/stm32/system.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/time/stm32/systick.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/time/stm32/systimer.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/task/sysevent.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/trustzone/stm32u5/trustzone.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usb_class_hid.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usb_class_vcp.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usb_class_webusb.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usb.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usb_rbuf.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usbd_conf.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usbd_core.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usbd_ctlreq.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/stm32/usbd_ioreq.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/usb/usb_config.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_ll_usb.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/st-7789/display_fb.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/st-7789/display_driver.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/st-7789/display_io.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/st-7789/display_panel.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/st-7789/panels/lx154a2482.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/fb_queue/fb_queue.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/backlight/stm32/tps61043.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/display/bg_copy/stm32u5/bg_copy.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/sys/i2c_bus/stm32u5/i2c_bus.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/touch/ft6x36/ft6x36.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
-SKIPPED      core/embed/io/gfx/bitblt/stm32/dma2d_bitblt.c: core/vendor/cmsis_5/CMSIS/Core/Include/cmsis_compiler.h:250: stray character '@'
+SKIPPED      core/embed/sys/time/stm32/systick.c: core/embed/sys/time/stm32/systick.c:211: redefinition of HAL_Delay
+SKIPPED      core/embed/sys/trustzone/stm32u5/trustzone.c: core/embed/sys/trustzone/stm32u5/trustzone.c:369: initializer element is not a compile-time constant
+SKIPPED      core/embed/io/usb/stm32/usbd_conf.c: core/embed/io/usb/stm32/usbd_conf.c:87: redefinition of HAL_PCD_MspInit
+SKIPPED      core/embed/sys/i2c_bus/stm32u5/i2c_bus.c: core/embed/sys/i2c_bus/stm32u5/i2c_bus.c:84: initializer element is not a compile-time constant
 
-functions:       114 proved, 32 bounded, 102 mismatched, 5 inconclusive, 5 unsupported
-constant time:   1 proved, 2 bounded, 0 violations, 1 not established
-                 of the proved, 77 rest only on proved functions; 37 call a function that is not
-                 13 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
-source coverage:  26.9%  (1211 of 4509 statements and branches proved)
-  92 source file(s) could not be read: what they define is not in these figures
-binary coverage:   9.3%  (11568 of 124928 code bytes proved)
-  3892 of the proved bytes are constants among the code, equal to the source's
+functions:       491 proved, 79 bounded, 39 mismatched, 4 inconclusive, 24 unsupported
+constant time:   1 proved, 2 bounded, 1 violations, 0 not established
+                 of the proved, 285 rest only on proved functions; 206 call a function that is not
+                 34 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
+source coverage:  62.8%  (6237 of 9924 statements and branches proved)
+  24 more statements have no code: a constant condition rules them out (-v lists them)
+  6 source file(s) could not be read: what they define is not in these figures
+binary coverage:  37.9%  (47349 of 124971 code bytes proved)
+  5133 of the proved bytes are constants among the code, equal to the source's
   vectortable.o                                                   0.6%  (4 of 624)
-  display_utils.o                                                 1.4%  (1 of 72)
+  display_utils.o                                               100.0%  (72 of 72)
   gfx_bitblt.o                                                  100.0%  (12 of 12)
-  gfx_bitblt_rgb565.o                                            96.3%  (568 of 590)
+  gfx_bitblt_rgb565.o                                            69.8%  (412 of 590)
   gfx_color.o                                                     0.0%  (0 of 116)
-  rsod.o                                                         63.2%  (1709 of 2702)
+  rsod.o                                                         81.6%  (2208 of 2707)
   error_handling.o                                              100.0%  (42 of 42)
-  strutils.o                                                     25.1%  (67 of 267)
-  image.o                                                        27.7%  (382 of 1378)
+  strutils.o                                                     97.0%  (257 of 265)
+  image.o                                                        67.7%  (930 of 1374)
   rsod_special.o                                                100.0%  (24 of 24)
-  flash_utils.o                                                  31.1%  (76 of 244)
-  tinflate.o                                                     56.5%  (909 of 1609)
-  chacha_drbg.o                                                   3.0%  (16 of 528)
-  chacha_merged.o                                                10.2%  (144 of 1416)
+  flash_utils.o                                                  87.7%  (214 of 244)
+  tinflate.o                                                     38.8%  (625 of 1609)
+  chacha_drbg.o                                                  53.4%  (280 of 524)
+  chacha_merged.o                                                15.1%  (214 of 1416)
   curve25519-donna-32bit.o                                       26.6%  (1186 of 4456)
   curve25519-donna-helpers.o                                      0.0%  (0 of 576)
-  ed25519.o                                                       0.0%  (0 of 544)
-  ed25519-donna-impl-base.o                                      10.8%  (230 of 2122)
+  ed25519.o                                                      18.1%  (98 of 542)
+  ed25519-donna-impl-base.o                                      70.7%  (1496 of 2116)
   modm-donna-32bit.o                                             21.7%  (572 of 2630)
-  memzero.o                                                       0.0%  (0 of 4)
-  sha2.o                                                         26.5%  (992 of 3750)
-  bootui.o                                                       54.7%  (278 of 508)
-  main.o                                                          1.1%  (12 of 1086)
-  ui_helpers.o                                                    0.0%  (0 of 104)
-  wf_firmware_update.o                                            4.5%  (88 of 1976)
-  wf_wipe_device.o                                                0.0%  (0 of 174)
-  wf_get_features.o                                               0.0%  (0 of 64)
-  wf_initialize.o                                                 0.0%  (0 of 64)
-  wf_ping.o                                                       0.0%  (0 of 80)
-  wf_bootloader.o                                                 0.0%  (0 of 476)
-  wf_empty_device.o                                               0.0%  (0 of 180)
-  wf_auto_update.o                                                0.0%  (0 of 128)
-  wf_host_control.o                                              17.7%  (50 of 282)
-  codec_v1.o                                                     20.3%  (132 of 650)
-  wire_iface_usb.o                                               33.3%  (94 of 282)
-  protob.o                                                        9.3%  (144 of 1552)
-  fw_check.o                                                      0.0%  (0 of 380)
-  version_check.o                                                 0.0%  (0 of 300)
-  wf_unlock_bootloader.o                                          0.0%  (0 of 88)
-  pb_common.o                                                    94.7%  (754 of 796)
-  pb_decode.o                                                     3.4%  (126 of 3738)
-  pb_encode.o                                                    34.9%  (652 of 1868)
-  stm32u5xx_hal_cortex.o                                          0.0%  (0 of 36)
-  stm32u5xx_hal_dma2d.o                                           0.0%  (0 of 736)
-  stm32u5xx_hal_dma.o                                             0.0%  (0 of 1774)
+  memzero.o                                                     100.0%  (4 of 4)
+  sha2.o                                                         41.7%  (1564 of 3750)
+  bootui.o                                                       92.5%  (468 of 506)
+  main.o                                                         25.6%  (278 of 1086)
+  ui_helpers.o                                                   96.2%  (100 of 104)
+  wf_firmware_update.o                                           30.7%  (606 of 1976)
+  wf_wipe_device.o                                               96.5%  (166 of 172)
+  wf_get_features.o                                              93.5%  (58 of 62)
+  wf_initialize.o                                                93.5%  (58 of 62)
+  wf_ping.o                                                      94.9%  (74 of 78)
+  wf_bootloader.o                                                92.4%  (438 of 474)
+  wf_empty_device.o                                              75.6%  (136 of 180)
+  wf_auto_update.o                                               96.9%  (124 of 128)
+  wf_host_control.o                                              98.2%  (275 of 280)
+  codec_v1.o                                                     98.8%  (638 of 646)
+  wire_iface_usb.o                                               98.6%  (276 of 280)
+  protob.o                                                       35.3%  (546 of 1546)
+  fw_check.o                                                     98.9%  (374 of 378)
+  version_check.o                                                95.9%  (284 of 296)
+  wf_unlock_bootloader.o                                        100.0%  (88 of 88)
+  pb_common.o                                                    77.1%  (614 of 796)
+  pb_decode.o                                                    17.2%  (642 of 3738)
+  pb_encode.o                                                    63.0%  (1176 of 1866)
+  stm32u5xx_hal_cortex.o                                        100.0%  (36 of 36)
+  stm32u5xx_hal_dma2d.o                                         100.0%  (734 of 734)
+  stm32u5xx_hal_dma.o                                            32.4%  (574 of 1774)
   stm32u5xx_hal_dma_ex.o                                          0.0%  (0 of 236)
-  stm32u5xx_hal_exti.o                                            0.0%  (0 of 184)
-  stm32u5xx_hal_flash.o                                           0.0%  (0 of 472)
-  stm32u5xx_hal_flash_ex.o                                        0.0%  (0 of 400)
-  stm32u5xx_hal_gpio.o                                            0.0%  (0 of 900)
-  stm32u5xx_hal_gtzc.o                                            0.0%  (0 of 1132)
-  stm32u5xx_hal_hash.o                                            0.0%  (0 of 1696)
-  stm32u5xx_hal_hash_ex.o                                        18.2%  (8 of 44)
-  stm32u5xx_hal_pcd.o                                             0.0%  (0 of 2852)
-  stm32u5xx_hal_pcd_ex.o                                          0.0%  (0 of 110)
-  stm32u5xx_hal_pwr.o                                             0.0%  (0 of 156)
-  stm32u5xx_hal_pwr_ex.o                                          0.0%  (0 of 32)
-  stm32u5xx_hal_sram.o                                            0.0%  (0 of 106)
-  stm32u5xx_ll_fmc.o                                              0.0%  (0 of 344)
-  stm32u5xx_hal_rcc.o                                             0.0%  (0 of 288)
-  stm32u5xx_hal_rcc_ex.o                                          0.0%  (0 of 76)
+  stm32u5xx_hal_exti.o                                          100.0%  (182 of 182)
+  stm32u5xx_hal_flash.o                                         100.0%  (462 of 462)
+  stm32u5xx_hal_flash_ex.o                                      100.0%  (396 of 396)
+  stm32u5xx_hal_gpio.o                                          100.0%  (940 of 940)
+  stm32u5xx_hal_gtzc.o                                          100.0%  (1126 of 1126)
+  stm32u5xx_hal_hash.o                                           87.3%  (1474 of 1688)
+  stm32u5xx_hal_hash_ex.o                                       100.0%  (44 of 44)
+  stm32u5xx_hal_pcd.o                                            31.6%  (902 of 2852)
+  stm32u5xx_hal_pcd_ex.o                                        100.0%  (110 of 110)
+  stm32u5xx_hal_pwr.o                                           100.0%  (156 of 156)
+  stm32u5xx_hal_pwr_ex.o                                        100.0%  (32 of 32)
+  stm32u5xx_hal_sram.o                                          100.0%  (106 of 106)
+  stm32u5xx_ll_fmc.o                                            100.0%  (342 of 342)
+  stm32u5xx_hal_rcc.o                                            44.8%  (128 of 286)
+  stm32u5xx_hal_rcc_ex.o                                        100.0%  (74 of 74)
   notify.o                                                      100.0%  (2 of 2)
-  hash_processor.o                                                0.0%  (0 of 622)
-  monoctr.o                                                      15.2%  (40 of 264)
-  random_delays.o                                                11.7%  (66 of 562)
-  secret.o                                                        0.3%  (4 of 1482)
-  tamper.o                                                        0.0%  (0 of 624)
-  unit_properties.o                                               0.0%  (0 of 426)
-  flash.o                                                         0.9%  (4 of 434)
-  flash_otp.o                                                     0.0%  (0 of 128)
-  linker_utils.o                                                  0.0%  (0 of 250)
-  mpu.o                                                           0.6%  (4 of 716)
-  pvd.o                                                           0.0%  (0 of 124)
-  rng.o                                                           0.0%  (0 of 164)
+  hash_processor.o                                               99.0%  (610 of 616)
+  monoctr.o                                                      64.4%  (170 of 264)
+  random_delays.o                                                35.7%  (200 of 560)
+  secret.o                                                       74.9%  (1108 of 1480)
+  tamper.o                                                       99.4%  (616 of 620)
+  unit_properties.o                                              99.1%  (418 of 422)
+  flash.o                                                        84.7%  (366 of 432)
+  flash_otp.o                                                   100.0%  (128 of 128)
+  linker_utils.o                                                 76.0%  (190 of 250)
+  mpu.o                                                         100.0%  (710 of 710)
+  pvd.o                                                          96.7%  (118 of 122)
+  rng.o                                                          98.8%  (160 of 162)
   stack_utils.o                                                   0.0%  (0 of 20)
-  bootutils.o                                                     0.0%  (0 of 696)
-  sysutils.o                                                      0.0%  (0 of 476)
-  startup_init.o                                                  0.0%  (0 of 848)
-  systask.o                                                       0.0%  (0 of 1282)
-  system.o                                                        0.0%  (0 of 426)
-  systick.o                                                       0.9%  (4 of 424)
-  systimer.o                                                      0.0%  (0 of 440)
-  sysevent.o                                                      0.0%  (0 of 1156)
-  system.o                                                       34.1%  (60 of 176)
+  bootutils.o                                                    59.4%  (410 of 690)
+  sysutils.o                                                     39.5%  (188 of 476)
+  startup_init.o                                                 79.4%  (678 of 854)
+  systask.o                                                      60.4%  (772 of 1278)
+  system.o                                                       47.2%  (201 of 426)
+  systick.o                                                       0.0%  (0 of 424)
+  systimer.o                                                     43.2%  (190 of 440)
+  sysevent.o                                                     55.4%  (640 of 1156)
+  system.o                                                      100.0%  (176 of 176)
   trustzone.o                                                     0.0%  (0 of 468)
-  usb_class_webusb.o                                              1.2%  (8 of 682)
-  usb.o                                                           0.0%  (0 of 1878)
-  usbd_conf.o                                                     0.0%  (0 of 762)
-  usbd_core.o                                                     0.0%  (0 of 694)
-  usbd_ctlreq.o                                                   0.0%  (0 of 968)
-  usbd_ioreq.o                                                    0.0%  (0 of 102)
-  usb_config.o                                                    0.0%  (0 of 264)
-  stm32u5xx_ll_usb.o                                              0.0%  (0 of 2480)
-  display_fb.o                                                    0.0%  (0 of 420)
-  display_driver.o                                                1.9%  (4 of 216)
-  display_io.o                                                    0.0%  (0 of 520)
-  display_panel.o                                                 0.8%  (4 of 496)
-  lx154a2482.o                                                    0.0%  (0 of 304)
-  fb_queue.o                                                      0.0%  (0 of 200)
-  tps61043.o                                                      0.0%  (0 of 656)
-  bg_copy.o                                                       0.0%  (0 of 432)
-  i2c_bus.o                                                       0.0%  (0 of 2524)
-  ft6x36.o                                                        0.0%  (0 of 1012)
-  touch_poll.o                                                   77.2%  (298 of 386)
+  usb_class_webusb.o                                             80.9%  (584 of 722)
+  usb.o                                                          87.6%  (1694 of 1934)
+  usbd_conf.o                                                     3.1%  (24 of 762)
+  usbd_core.o                                                   100.0%  (694 of 694)
+  usbd_ctlreq.o                                                  37.8%  (366 of 968)
+  usbd_ioreq.o                                                  100.0%  (102 of 102)
+  usb_config.o                                                   66.7%  (176 of 264)
+  stm32u5xx_ll_usb.o                                             86.6%  (2138 of 2470)
+  display_fb.o                                                  100.0%  (414 of 414)
+  display_driver.o                                              100.0%  (214 of 214)
+  display_io.o                                                   97.7%  (508 of 520)
+  display_panel.o                                               100.0%  (490 of 490)
+  lx154a2482.o                                                  100.0%  (304 of 304)
+  fb_queue.o                                                     76.0%  (152 of 200)
+  tps61043.o                                                     98.2%  (640 of 652)
+  bg_copy.o                                                     100.0%  (432 of 432)
+  i2c_bus.o                                                       1.0%  (26 of 2522)
+  ft6x36.o                                                       98.0%  (984 of 1004)
+  touch_poll.o                                                   99.0%  (382 of 386)
   lx154a2422cpt23.o                                             100.0%  (38 of 38)
-  dma2d_bitblt.o                                                  7.8%  (166 of 2138)
-  flash_area.o                                                   49.7%  (522 of 1050)
-  libtrezor_lib.a(trezor_lib-d6d70597c62ec7bf.trezor_lib.db5117c6d3c24460-cgu.0.rcgu.o)    0.0%  (14 of 41718)
-  libtrezor_lib.a(compiler_builtins-9b8e73fd6b25f01a.compiler_builtins.7ecbd9ab823dac41-cgu.0.rcgu.o)   10.4%  (170 of 1634)
+  dma2d_bitblt.o                                                 60.2%  (1284 of 2132)
+  flash_area.o                                                   88.9%  (930 of 1046)
+  libtrezor_lib.a(trezor_lib-d6d70597c62ec7bf.trezor_lib.db5117c6d3c24460-cgu.0.rcgu.o)    0.0%  (20 of 41718)
+  libtrezor_lib.a(compiler_builtins-9b8e73fd6b25f01a.compiler_builtins.7ecbd9ab823dac41-cgu.0.rcgu.o)   13.4%  (219 of 1634)
   libc_nano.a(libc_a-errno.o)                                     0.0%  (0 of 12)
   libc_nano.a(libc_a-abs.o)                                       0.0%  (0 of 8)
-  libc_nano.a(libc_a-strncmp.o)                                   0.0%  (0 of 36)
+  libc_nano.a(libc_a-strncmp.o)                                 100.0%  (36 of 36)
   libc_nano.a(libc_a-strncpy.o)                                   0.0%  (0 of 38)
   libc_nano.a(libc_a-strnlen.o)                                   0.0%  (0 of 24)
   libc_nano.a(libc_a-explicit_bzero.o)                          100.0%  (4 of 4)
@@ -476,49 +771,74 @@ binary coverage:   9.3%  (11568 of 124928 code bytes proved)
   libgcc.a(_popcountsi2.o)                                        0.0%  (0 of 40)
   ed25519-donna-32bit-tables.o                                  100.0%  (280 of 280)
   messages.pb.o                                                 100.0%  (604 of 604)
-  flash_layout.o                                                  0.0%  (0 of 34)
+  flash_layout.o                                                100.0%  (108 of 108)
 code by source directory:
-  (no source function)           2.4%  (1076 of 45030 bytes, 13 object(s))
-  .                              4.6%  (1911 of 41414 bytes, 58 object(s))
-  core/vendor/trezor-crypto/ed25519-donna  19.2%  (1988 of 10328 bytes, 5 object(s))
-  core/vendor/nanopb  23.9%  (1532 of 6402 bytes, 3 object(s))
-  core/vendor/trezor-crypto  23.5%  (1008 of 4282 bytes, 3 object(s))
-  core/embed/projects/bootloader/workflow   3.9%  (138 of 3512 bytes, 10 object(s))
-  core/embed/projects/bootloader  12.2%  (290 of 2378 bytes, 5 object(s))
-  core/vendor/micropython/lib/uzlib  56.5%  (909 of 1609 bytes, 1 object(s))
-  core/embed/projects/bootloader/protob   9.3%  (144 of 1552 bytes, 1 object(s))
-  core/vendor/trezor-crypto/chacha20poly1305  10.2%  (144 of 1416 bytes, 1 object(s))
-  core/embed/sec/image  27.7%  (382 of 1378 bytes, 1 object(s))
-  core/vendor/trezor-storage  49.7%  (522 of 1050 bytes, 1 object(s))
-  core/embed/projects/bootloader/wire  24.2%  (226 of 932 bytes, 2 object(s))
-  core/embed/sys/task  10.0%  (60 of 602 bytes, 2 object(s))
-  core/embed/io/gfx/bitblt  96.3%  (568 of 590 bytes, 1 object(s))
-  core/embed/sec/random_delays/stm32  11.7%  (66 of 562 bytes, 1 object(s))
-  core/embed/sys/time/inc/sys   0.9%  (4 of 424 bytes, 1 object(s))
-  core/embed/io/touch  77.2%  (298 of 386 bytes, 1 object(s))
-  core/embed/rtl  35.3%  (109 of 309 bytes, 2 object(s))
-  core/embed/sec/monoctr/stm32u5  15.2%  (40 of 264 bytes, 1 object(s))
-  core/embed/sys/flash  31.1%  (76 of 244 bytes, 1 object(s))
+  (no source function)           2.8%  (1275 of 45138 bytes, 14 object(s))
+  core/vendor/stm32u5xx_hal_driver/Src  70.9%  (9956 of 14046 bytes, 20 object(s))
+  core/vendor/trezor-crypto/ed25519-donna  32.5%  (3352 of 10320 bytes, 5 object(s))
+  core/vendor/nanopb  38.0%  (2432 of 6400 bytes, 3 object(s))
+  core/embed/io/usb/stm32  77.8%  (3440 of 4420 bytes, 5 object(s))
+  core/vendor/trezor-crypto  43.2%  (1848 of 4278 bytes, 3 object(s))
+  .                             56.7%  (2232 of 3937 bytes, 3 object(s))
+  core/embed/projects/bootloader/workflow  57.8%  (2023 of 3500 bytes, 10 object(s))
+  core/embed/sys/i2c_bus/inc/sys   1.0%  (26 of 2522 bytes, 1 object(s))
+  core/embed/projects/bootloader  63.5%  (1504 of 2370 bytes, 5 object(s))
+  core/embed/io/gfx/bitblt/stm32  60.2%  (1284 of 2132 bytes, 1 object(s))
+  core/embed/sys/task/stm32  61.1%  (1149 of 1880 bytes, 3 object(s))
+  core/embed/io/display/st-7789  99.3%  (1626 of 1638 bytes, 4 object(s))
+  core/vendor/micropython/lib/uzlib  38.8%  (625 of 1609 bytes, 1 object(s))
+  core/embed/projects/bootloader/protob  35.3%  (546 of 1546 bytes, 1 object(s))
+  core/embed/sec/secret/stm32u5  74.9%  (1108 of 1480 bytes, 1 object(s))
+  core/vendor/trezor-crypto/chacha20poly1305  15.1%  (214 of 1416 bytes, 1 object(s))
+  core/embed/sec/image  67.7%  (930 of 1374 bytes, 1 object(s))
+  core/embed/sys/startup/stm32  51.3%  (598 of 1166 bytes, 2 object(s))
+  core/embed/sys/task  55.4%  (640 of 1156 bytes, 1 object(s))
+  core/vendor/trezor-storage  88.9%  (930 of 1046 bytes, 1 object(s))
+  core/embed/io/touch/ft6x36  98.0%  (984 of 1004 bytes, 1 object(s))
+  core/embed/projects/bootloader/wire  98.7%  (914 of 926 bytes, 2 object(s))
+  core/embed/sys/startup/stm32u5  79.4%  (678 of 854 bytes, 1 object(s))
+  core/embed/sys/mpu/stm32u5 100.0%  (710 of 710 bytes, 1 object(s))
+  core/embed/io/backlight/stm32  98.2%  (640 of 652 bytes, 1 object(s))
+  core/embed/sec/tamper/stm32u5  99.4%  (616 of 620 bytes, 1 object(s))
+  core/embed/sec/hash_processor/stm32u5  99.0%  (610 of 616 bytes, 1 object(s))
+  core/embed/io/gfx/bitblt  69.8%  (412 of 590 bytes, 1 object(s))
+  core/embed/sec/random_delays/stm32  35.7%  (200 of 560 bytes, 1 object(s))
+  core/embed/sys/flash/stm32u5  88.2%  (494 of 560 bytes, 2 object(s))
+  core/embed/sys/time/stm32  43.2%  (190 of 440 bytes, 1 object(s))
+  core/embed/io/display/bg_copy/stm32u5 100.0%  (432 of 432 bytes, 1 object(s))
+  core/embed/sys/time/inc/sys   0.0%  (0 of 424 bytes, 1 object(s))
+  core/embed/sec/unit_properties/stm32  99.1%  (418 of 422 bytes, 1 object(s))
+  core/embed/io/touch  99.0%  (382 of 386 bytes, 1 object(s))
+  core/embed/rtl  97.4%  (299 of 307 bytes, 2 object(s))
+  core/embed/io/display/st-7789/panels 100.0%  (304 of 304 bytes, 1 object(s))
+  core/embed/io/usb  66.7%  (176 of 264 bytes, 1 object(s))
+  core/embed/sec/monoctr/stm32u5  64.4%  (170 of 264 bytes, 1 object(s))
+  core/embed/sys/linker  76.0%  (190 of 250 bytes, 1 object(s))
+  core/embed/sys/flash  87.7%  (214 of 244 bytes, 1 object(s))
+  core/embed/io/display/fb_queue  76.0%  (152 of 200 bytes, 1 object(s))
+  core/embed/sys/rng/inc/sys  98.8%  (160 of 162 bytes, 1 object(s))
   core/embed/io/gfx/inc/io   9.4%  (12 of 128 bytes, 2 object(s))
-  core/embed/io/display   1.4%  (1 of 72 bytes, 1 object(s))
+  core/embed/sys/pvd/stm32  96.7%  (118 of 122 bytes, 1 object(s))
+  core/embed/io/display 100.0%  (72 of 72 bytes, 1 object(s))
   core/embed/io/touch/ft6x36/panels 100.0%  (38 of 38 bytes, 1 object(s))
   core/embed/sec/rsod 100.0%  (24 of 24 bytes, 1 object(s))
+  core/embed/sys/stack/stm32   0.0%  (0 of 20 bytes, 1 object(s))
   core/embed/io/notify 100.0%  (2 of 2 bytes, 1 object(s))
 most unproved code, by object with source:
-  build/bootloader/vendor/nanopb/pb_decode.o   3612 bytes unproved  (3.4% proved)
   build/bootloader/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.o   3270 bytes unproved  (26.6% proved)
-  build/bootloader/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pcd.o   2852 bytes unproved  (0.0% proved)
-  build/bootloader/vendor/trezor-crypto/sha2.o   2758 bytes unproved  (26.5% proved)
-  build/bootloader/embed/sys/i2c_bus/stm32u5/i2c_bus.o   2524 bytes unproved  (0.0% proved)
-  build/bootloader/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_ll_usb.o   2480 bytes unproved  (0.0% proved)
+  build/bootloader/vendor/nanopb/pb_decode.o   3096 bytes unproved  (17.2% proved)
+  build/bootloader/embed/sys/i2c_bus/stm32u5/i2c_bus.o   2496 bytes unproved  (1.0% proved)
+  build/bootloader/vendor/trezor-crypto/sha2.o   2186 bytes unproved  (41.7% proved)
   build/bootloader/vendor/trezor-crypto/ed25519-donna/modm-donna-32bit.o   2058 bytes unproved  (21.7% proved)
-  build/bootloader/embed/io/gfx/bitblt/stm32/dma2d_bitblt.o   1972 bytes unproved  (7.8% proved)
-  build/bootloader/vendor/trezor-crypto/ed25519-donna/ed25519-donna-impl-base.o   1892 bytes unproved  (10.8% proved)
-  build/bootloader/embed/projects/bootloader/workflow/wf_firmware_update.o   1888 bytes unproved  (4.5% proved)
-  build/bootloader/embed/io/usb/stm32/usb.o   1878 bytes unproved  (0.0% proved)
-  build/bootloader/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dma.o   1774 bytes unproved  (0.0% proved)
-no source function (not verified): 13 object(s), 45030 bytes: build/bootloader/embed/sys/startup/stm32u5/vectortable.o (624), build/bootloader/rust/thumbv8m.main-none-eabihf/release/libtrezor_lib.a(trezor_lib-d6d70597c62ec7bf.trezor_lib.db5117c6d3c24460-cgu.0.rcgu.o) (41718), build/bootloader/rust/thumbv8m.main-none-eabihf/release/libtrezor_lib.a(compiler_builtins-9b8e73fd6b25f01a.compiler_builtins.7ecbd9ab823dac41-cgu.0.rcgu.o) (1634), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-errno.o) (12), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-abs.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strncmp.o) (36), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strncpy.o) (38), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strnlen.o) (24), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-explicit_bzero.o) (4), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-bzero.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v8-m.main+fp/hard/libgcc.a(_popcountsi2.o) (40), build/bootloader/vendor/trezor-crypto/ed25519-donna/ed25519-donna-32bit-tables.o (280), ...
-initialised data: 67 objects compared, 0 differ
+  build/bootloader/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_pcd.o   1950 bytes unproved  (31.6% proved)
+  build/bootloader/embed/projects/bootloader/workflow/wf_firmware_update.o   1370 bytes unproved  (30.7% proved)
+  build/bootloader/vendor/trezor-crypto/chacha20poly1305/chacha_merged.o   1202 bytes unproved  (15.1% proved)
+  build/bootloader/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_dma.o   1200 bytes unproved  (32.4% proved)
+  build/bootloader/embed/projects/bootloader/protob/protob.o   1000 bytes unproved  (35.3% proved)
+  build/bootloader/vendor/micropython/lib/uzlib/tinflate.o    984 bytes unproved  (38.8% proved)
+  build/bootloader/embed/io/gfx/bitblt/stm32/dma2d_bitblt.o    848 bytes unproved  (60.2% proved)
+no source function (not verified): 14 object(s), 45138 bytes: build/bootloader/embed/sys/startup/stm32u5/vectortable.o (624), build/bootloader/rust/thumbv8m.main-none-eabihf/release/libtrezor_lib.a(trezor_lib-d6d70597c62ec7bf.trezor_lib.db5117c6d3c24460-cgu.0.rcgu.o) (41718), build/bootloader/rust/thumbv8m.main-none-eabihf/release/libtrezor_lib.a(compiler_builtins-9b8e73fd6b25f01a.compiler_builtins.7ecbd9ab823dac41-cgu.0.rcgu.o) (1634), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-errno.o) (12), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-abs.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strncmp.o) (36), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strncpy.o) (38), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-strnlen.o) (24), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-explicit_bzero.o) (4), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v8-m.main+fp/hard/libc_nano.a(libc_a-bzero.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v8-m.main+fp/hard/libgcc.a(_popcountsi2.o) (40), build/bootloader/vendor/trezor-crypto/ed25519-donna/ed25519-donna-32bit-tables.o (280), ...
+initialised data: 124 objects compared, 0 differ
 core:            ARMv8-M Mainline with DSP, FPv5-SP FPU, from build attributes
 compiler:        GCC: (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614; rustc version 1.88.0-nightly (2da29dbe8 2025-04-14)
 declared flags:  GNU C11 13.3.1 20240614 -mthumb -mcpu=cortex-m33 -mfloat-abi=hard -mfpu=fpv5-sp-d16 -mtune=cortex-m33 -mcmse -march=armv8-m.main+dsp+fp -g3 -Os -std=gnu11 -fno-common -fsingle-precision-constant -fdata-sections -ffunction-sections -ffreestanding -fstack-protector-strong -ftrivial-auto-var-init=zero
@@ -530,8 +850,8 @@ declared only:   -mno-unaligned-access off, -fshort-enums on, -ffunction-section
 likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -ffunction-sections -fdata-sections -fstack-protector -g
 source read as:  GCC 13.3.1, v8-M.mainline, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
-linker stubs:    23 (each proved to be a jump to its target; a call to one is a call to the target)
+linker stubs:    13 (each proved to be a jump to its target; a call to one is a call to the target)
 library trusted: __aeabi_ldivmod (20 bytes), __popcountsi2 (40 bytes) (results that rest on these names rest on code that was not verified)
 score:           0.0 / 100
 verdict:         MISMATCH - the binary does not match the source
-not in binary:   212 source functions (2818 statements and branches) have no code in this image: not verified, not counted (-v lists them)
+not in binary:   1737 source functions (20893 statements and branches) have no code in this image: not verified, not counted (-v lists them)

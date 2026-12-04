@@ -27,44 +27,103 @@
    "kind": "scope",
    "severity": "info",
    "title": "About 35% of the bootloader is Rust",
-   "summary": "The bootloader UI is Rust (28 KB of code, 17.5 KB of data), out of cverif's scope, and so are `memcpy`, `memset`, `strlen` and the `__aeabi_mem*` helpers, which come from Rust's `compiler_builtins` in place of newlib's.",
+   "summary": "The bootloader UI is Rust (28 KB of code, 17.5 KB of data), out of cverif's scope, and so are `memcpy`, `memset`, `strlen` and the `__aeabi_mem*` helpers: 12-byte weak C-ABI wrappers that tail-jump to Rust's `compiler_builtins`, in place of newlib's.",
    "confidence": "high"
   },
   {
-   "id": "cmsis-at-sign",
+   "id": "cmse",
    "kind": "coverage",
    "severity": "info",
-   "title": "90 of 166 units skipped: '@' in a CMSIS #if branch",
-   "summary": "cverif rejects the `@` in the `__CSMC__` branch of `cmsis_compiler.h`, which GCC never reads; every unit including the STM32 HAL is skipped. Two more are skipped for a VLA bound in a cast (`rtl/scm_revision.h`).",
-   "cverif_issue": 6,
-   "confidence": "high"
+   "confidence": "high",
+   "title": "Read as secure code (-mcmse)",
+   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases (`FLASH` at `0x50022000`) and the secure-only code on it. `verify.py` passes `-D__ARM_FEATURE_CMSE=3` (from 2026-12-05); before that, 47 functions showed false mismatches on peripheral accesses."
   },
   {
-   "id": "thunk-compiler-builtins",
+   "id": "canary-alias",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Calls through compiler_builtins' memcpy/memset/strlen wrappers",
-   "summary": "`memcpy`, `memset` and `strlen` in this image are 12-byte weak wrappers that tail-jump to Rust's `compiler_builtins`; cverif names a call by the end of the tail-call chain and compares names. The binary calls the symbol the source names, with the source's arguments (checked in `system_exit_fatal`, `display_fade`, `erase_areas`).",
-   "detail_match": "binary calls _ZN17compiler_builtins3mem6(memcpy|memset|strlen)",
-   "cverif_issue": 11,
-   "references": [
-    "findings.md"
-   ]
+   "title": "Counterexample points an argument at __stack_chk_guard",
+   "summary": "In each counterexample a pointer argument (a `pb_istream_t *`, a result buffer) points at `__stack_chk_guard` (`0x30030220`); the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown` → `systask_exit_fatal`, which executes `mrs ipsr`). No caller can pass the address of the guard, an object the compiler introduces (issue 23). Every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
+   "functions": [
+    "pb_read",
+    "pb_decode_tag",
+    "pb_skip_field",
+    "pb_decode_varint",
+    "pb_decode_bool",
+    "pb_decode_svarint",
+    "pb_decode_fixed32",
+    "pb_decode_fixed64",
+    "pb_make_string_substream",
+    "pb_encode_submessage",
+    "decode_basic_field",
+    "recv_msg_initialize",
+    "recv_msg_get_features",
+    "recv_msg_wipe_device",
+    "recv_msg_ping",
+    "recv_msg_firmware_erase",
+    "recv_msg_firmware_upload",
+    "ed25519_cosi_combine_publickeys",
+    "curve25519_contract",
+    "HAL_DMAEx_List_Start_IT"
+   ],
+   "cverif_issue": 23
   },
   {
-   "id": "thunk-c",
+   "id": "weak-callbacks",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Calls through one-instruction C thunks",
-   "summary": "`display_get_backlight` is `b.w backlight_get`, `mpu_restore` is `b.w mpu_reconfig`, `flash_write_block` is `b.w flash_write_quadword`, and newlib's `explicit_bzero` falls into `bzero`: the call is the source's, named by the end of the chain.",
-   "detail_match": "binary calls (backlight_get|mpu_reconfig|flash_write_quadword|bzero) where the source is calling (display_get_backlight|mpu_restore|flash_write_block|explicit_bzero)",
-   "cverif_issue": 11,
-   "references": [
-    "findings.md"
+   "title": "USB callbacks compared with the HAL's __weak defaults",
+   "summary": "`stm32u5xx_hal_pcd.c` defines these callbacks `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link map keeps `usbd_conf.o`'s and discards the HAL's (`.text.HAL_PCD_SetupStageCallback 0x0 0x2 ...hal_pcd.o`). cverif compares the binary with the weak definition (issue 24), hence calls (`USBD_LL_StallEP`, `USBD_LL_OpenEP`, the class callbacks) and stores the empty function lacks.",
+   "functions": [
+    "HAL_PCD_MspInit",
+    "HAL_PCD_MspDeInit",
+    "HAL_PCD_SOFCallback",
+    "HAL_PCD_SetupStageCallback",
+    "HAL_PCD_ResetCallback",
+    "HAL_PCD_SuspendCallback",
+    "HAL_PCD_ResumeCallback",
+    "HAL_PCD_DisconnectCallback",
+    "HAL_PCD_DataOutStageCallback",
+    "HAL_PCD_DataInStageCallback"
+   ],
+   "cverif_issue": 24
+  },
+  {
+   "id": "boot-command-64bit",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "boot_command_t is a 64-bit enumeration",
+   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` (`sys/startup/inc/sys/bootargs.h`) does not fit 32 bits, so GCC makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, `bootargs_init` copies it with `ldrd`/`strd`, `bootargs_set` takes the command in `r0:r1`. cverif reads the type as 32-bit (issue 25), so the upper word differs.",
+   "functions": [
+    "bootargs_init",
+    "bootargs_set"
+   ],
+   "cverif_issue": 25
+  },
+  {
+   "id": "boot-command-enum-width",
+   "kind": "security",
+   "severity": "info",
+   "confidence": "medium",
+   "title": "Vendor note: one boot command makes the enum 64-bit",
+   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, while every other command is a 32-bit constant; it looks like a typo, and it is in every Trezor core tree here (bootloaders 2.1.16 and 2.1.18, firmware 2.13.1). All producers and consumers of the command are C compiled with the same header, and the linker scripts align `.boot_args` to 8 after `.boot_command`, so the RAM layout is the same as with a 32-bit enumeration; code built with a 32-bit `boot_command_t` would leave the upper word unwritten, and a command compared as 64-bit would then not match. No effect was found in the code verified here."
+  },
+  {
+   "id": "fb-queue-index",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "fb_queue_take: counterexample has rix == FRAME_BUFFER_COUNT",
+   "summary": "The counterexample's queue has `rix == 2` with `FRAME_BUFFER_COUNT == 2`, so `queue->entries[queue->rix]` is past the array and lands on `rix` itself (`r0 + 4`): undefined behaviour. `rix` is only ever set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.",
+   "functions": [
+    "fb_queue_take"
    ]
   },
   {
@@ -73,32 +132,27 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
-   "title": "__aeabi_memcpy/memclr: counterexample overlaps the callee's own frame",
+   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's own frame",
    "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
    "functions": [
+    "memcpy",
+    "memset",
     "__aeabi_memcpy",
     "__aeabi_memcpy4",
     "__aeabi_memclr",
     "__aeabi_memclr4"
-   ],
-   "references": [
-    "findings.md"
    ]
   },
   {
-   "id": "erase-areas",
-   "kind": "mismatch-triage",
+   "id": "ct-memzero",
+   "kind": "ct-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "erase_areas specialised for its callers",
-   "summary": "Both callers pass the length of a non-empty constant array, so GCC compiled the `for` loop as a do-while; cverif's counterexample uses `area_count < 1`, which no caller passes.",
+   "title": "memzero calls explicit_bzero on secret memory",
+   "summary": "`memzero` is `explicit_bzero(pnt, len)`. newlib's `explicit_bzero` falls through into `bzero`, which tail-calls `memset` (the `compiler_builtins` one): its branches depend on the pointer's alignment and the length, never on the bytes it overwrites. cverif has no constant-time knowledge of the library function.",
    "functions": [
-    "erase_areas"
-   ],
-   "cverif_issue": 12,
-   "references": [
-    "findings.md"
+    "memzero"
    ]
   },
   {
@@ -107,7 +161,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. Of the constant-time marks that apply, `ECRYPT_keysetup` (key setup of the ChaCha-based random generator) is proved constant time on the published code; `sha256_Transform` and `sha512_Transform` are constant time on every path explored before the time limit; `memzero` is not established."
+   "summary": "The bootloader holds no signing key or PIN. `ECRYPT_keysetup` (key setup of the ChaCha-based random generator) is proved constant time; `sha256_Transform` and `sha512_Transform` are constant time on every path explored before the time limit; the one violation reported (`memzero`) is the library call above."
   }
  ]
 }

@@ -28,9 +28,9 @@ how it is done, and the [results](results/).
 
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); first pass (30-min deadline): 679 functions proved, 56.7% of code bytes, 119 mismatches of which 108 triaged as cverif false alarms or undefined behaviour, 11 still to triage; finishing without deadline (queued) |
-| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); published, cverif 0.1.1: re-run |
-| Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1: re-run |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); published: first pass with cverif 0.1.3 (30-min deadline), 679 functions proved, 56.7% of code bytes, 11 mismatches still to triage; full run with 0.1.4 running |
+| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.4: 491 functions proved, 37.9% of code bytes (62.8% of source statements); 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
+| Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1 and without `-mcmse` read as secure: re-run queued |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
 | Trezor | `trezor/t2b1`, `trezor/t3b1` Safe 3 | core | target written, queued |
 | Trezor | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` bootloaders | C + Rust UI | reproduce (2.1.16, 2.1.18, 2.1.18); verify queued |
@@ -103,7 +103,7 @@ submodules, Nix).
 | `CVERIF` | a cverif binary to use instead of the pinned release | the pin |
 
 cverif is the slow part: about 100 s of CPU per function on average at the default work
-limit with cverif 0.1.3 (docs/cverif-issues.md, 18), so a whole firmware is days of CPU.
+limit with cverif 0.1.3 (docs/cverif-issues.md, 18; 0.1.4 is faster: the T3T1 bootloader took 18 minutes at 64 jobs, 45 with 0.1.3), so a whole firmware is days of CPU.
 Use many cores, a cache, and a deadline that fits; the flag groups of a run go one after
 the other. To finish a run whose groups hit the deadline, run `verify report` again with
 the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
@@ -117,19 +117,18 @@ release other than the pin, which are due to be re-run.
 
 What is to be run (each `bin/hww run <target> <version>`, every step, then triage the
 mismatches and constant-time violations in the result's `findings.json`, see
-[docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`):
+[docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`).
+Every result is being produced again with cverif 0.1.4, in this order (64 jobs, no deadline):
 
-1. `trezor/t1b1 1.14.3`
-2. `trezor/t3t1boot 2.1.16`, `onekey/pro-bootloader 2.8.4` (re-runs; their findings.json
-   name the cverif issues behind each false alarm: check which are gone)
-3. `onekey/classic1s 3.21.0` (findings.json already holds the build and header findings)
-4. `trezor/t3t1 2.13.1`, `trezor/t2t1 2.13.1`, `onekey/pro 4.21.0` (large: kernel and application)
-5. `trezor/t2b1`, `trezor/t3b1` (latest), then the other models' bootloaders, Safe 7
-6. `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3` (fetch to extract done; expect
-   cverif issues 16 and 17, as on Trezor One: docs/vendors/keepkey.md)
+1. `trezor/t3t1boot 2.1.16` (done), `trezor/t1b1 1.14.3`, `onekey/pro-bootloader 2.8.4`
+2. the bootloaders: `trezor/t3w1boot 2.1.16`, `trezor/t2t1boot 2.1.16`,
+   `trezor/t2b1boot 2.1.18`, `trezor/t3b1boot 2.1.18`
+3. `onekey/classic1s 3.21.0`, `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3`
+4. `trezor/t3t1`, `trezor/t3w1`, `trezor/t2t1 2.13.1`, `onekey/pro 4.21.0`, `trezor/t2b1`,
+   `trezor/t3b1 2.13.1` (large: kernel and application)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 23 found with 0.1.3; 17 fixed in 0.1.4, the others to be checked on the 0.1.4 runs).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 27 open; 17 fixed in 0.1.4).
 
 ## Layout
 

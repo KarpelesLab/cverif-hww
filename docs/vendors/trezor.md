@@ -191,6 +191,11 @@ in that image and prints the fingerprints.
   (`HAL_FLASH_Unlock`'s `SECCR` unlock). cverif takes no `-m` options, so `verify.py` passes
   `-D__ARM_FEATURE_CMSE=3` for units built with `-mcmse` (from 2026-12-05; before that, the
   T3T1 bootloader had 47 false mismatches on peripheral accesses and secure flash addresses).
+- **`boot_command_t` is 64-bit**: `BOOT_COMMAND_POWER_OFF = 0x24EEE8828`
+  (`sys/startup/inc/sys/bootargs.h`, every core tree here) has nine hex digits, so GCC makes
+  the enumeration 8 bytes. It looks like a typo; no effect found (same header everywhere, and
+  `.boot_args` is aligned to 8 after `.boot_command` anyway). cverif reads it as 32-bit
+  (issue 25).
 
 ## 5. Reproducibility
 
@@ -244,7 +249,7 @@ data where the source defines it. Out of scope:
 | target | what | status |
 |---|---|---|
 | `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
-| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.1): reproduces; 114 functions proved, 9.3% of code bytes; 102 mismatches, all cverif false alarms; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
+| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.4): reproduces; 491 functions proved, 37.9% of code bytes; 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
 | `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; **kernel verified** (cverif 0.1.1): 15 functions proved, 124 mismatches all cverif false alarms, 3 constant-time violations (AES key expansion's table lookups: a timing leak in cverif's model; the other two a too-broad mark and a false alarm); the coreapp's groups still to run (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | reproduces (fingerprint as published); extract done (split image handled); verify not run yet |
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |

@@ -19,53 +19,61 @@
 
 ## Coverage
 
-9.3% of the code bytes and 27% of the source's statements and branches are proved (114
-functions, cverif 0.1.1). The main limit is cverif issue 6 (`docs/cverif-issues.md`): 90 of the 166
-units include CMSIS's `cmsis_compiler.h`, whose `__CSMC__` branch contains `@`, and are
-skipped: the STM32 HAL, the drivers, the flash and MPU code. Two more are skipped for a VLA
-bound in a cast (`rtl/scm_revision.h`). The Rust UI (35% of the image) is out of scope.
+37.9% of the code bytes and 62.8% of the source's statements and branches are proved (491
+functions, cverif 0.1.4; with 0.1.1 it was 9.3% and 114). The CMSIS units cverif used to
+reject (issue 6) are read now, and units are read as the secure code they are compiled as
+(`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure peripheral aliases, `FLASH_BASE`
+`0x0c000000`). The Rust UI (35% of the image) is out of scope.
 
-## Mismatches (102): all triaged as cverif false alarms
+## Mismatches (39): 38 cverif false alarms, 1 needing undefined behaviour
 
 | count | class | verdict | confidence |
 |---:|---|---|---|
-| 92 | `binary calls _ZN17compiler_builtins3mem6{memcpy,memset,strlen}…` where the source calls `memcpy`, `memset`, `strlen` or `explicit_bzero`, or a `memset` the compiler emits for `T x[1] = {0}` | false alarm, cverif issue 11 | high |
-| 5 | `binary calls backlight_get where the source is calling display_get_backlight` (also `mpu_reconfig`/`mpu_restore`, `flash_write_quadword`/`flash_write_block`) | false alarm, cverif issue 11 | high |
-| 4 | `__aeabi_memcpy`, `__aeabi_memcpy4`, `__aeabi_memclr`, `__aeabi_memclr4`: memory at return differs at `0xffffffff` | false alarm (Rust code compared with cverif's library model) | medium-high |
-| 1 | `erase_areas`: `binary calls flash_sector_size where the source is calling mpu_get_mode` | false alarm: the compiler specialised a static function for its callers (cverif issue 12) | high |
+| 20 | ``binary executes `mrs ipsr` ``: the counterexample points an argument at `__stack_chk_guard` | false alarm, cverif issue 23 | high |
+| 10 | `HAL_PCD_*` USB callbacks compared with the HAL's empty `__weak` definitions | false alarm, cverif issue 24 | high |
+| 6 | `memcpy`, `memset`, `__aeabi_memcpy{,4}`, `__aeabi_memclr{,4}`: memory at return differs at `0xffffffff` | false alarm (Rust code compared with cverif's library model) | medium-high |
+| 2 | `bootargs_init`, `bootargs_set`: the upper word of `g_boot_command` | false alarm, cverif issue 25 (a 64-bit enumeration) | high |
+| 1 | `fb_queue_take`: `rix == FRAME_BUFFER_COUNT` | unspecified behaviour | high |
 
-**Calls through thunks (97).** In this image `memcpy`, `memset` and `strlen` are not newlib's:
-they are the weak symbols of Rust's `compiler_builtins`, 12-byte wrappers
-(`push {r7,lr}; mov r7,sp; pop {r7,lr}; b.w _ZN17compiler_builtins3mem6memcpy17h…E`), which
-take the place of newlib's. newlib's `explicit_bzero` falls through into `bzero`, which
-branches to `memset`. Likewise `display_get_backlight` is the single instruction
-`b.w backlight_get` (its source is `return backlight_get();`), `mpu_restore` is
-`b.w mpu_reconfig`, `flash_write_block` is `b.w flash_write_quadword`. In every case the
-binary calls the very symbol the source names, with the source's arguments (checked in the
-disassembly of `system_exit_fatal`, `display_fade`, `erase_areas`); cverif names the call by
-the end of the chain of tail calls, then compares names. That the C code's memory functions
-are Rust code is itself worth knowing: they are outside what cverif verifies.
+**Canary (20).** In each counterexample a pointer argument (a `pb_istream_t *`, a result
+buffer) is `&__stack_chk_guard`. The source's store through it (`stream->errmsg = ...`)
+overwrites the canary, the binary's epilogue check fails, and `__stack_chk_fail` runs
+(`error_shutdown`, then `systask_exit_fatal`, whose first instruction is `mrs ipsr`). No
+caller can pass the address of an object the compiler introduces.
 
-**`__aeabi_mem*` (4).** These are `compiler_builtins`' (Rust) thunks; the image has no C
-source for them and cverif compares them with its own library model. The counterexample puts
-the destination at `0xffffffff` with the stack pointer such that the thunk's
-`push {r7, lr}` writes the same byte: an object overlapping the callee's own new stack frame,
-which no C caller can produce.
+**Weak callbacks (10).** `stm32u5xx_hal_pcd.c` defines `HAL_PCD_SetupStageCallback` and nine
+others `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link
+map keeps `usbd_conf.o`'s and discards the HAL's (`.text.HAL_PCD_SetupStageCallback 0x0 0x2
+...hal_pcd.o`); cverif compares the binary with the weak definition.
 
-**`erase_areas` (1).** `static secbool erase_areas(areas, area_count, cb)` starts with
-`for (i = 0; i < area_count; i++) total += flash_area_get_size(areas[i].area);`. Its two
-callers (`sys/flash/flash_utils.c:82`, `:102`) pass `ARRAY_LENGTH(areas)` of non-empty
-constant arrays, so GCC compiled the loop as a do-while: the binary calls
-`flash_area_get_size` once even for `area_count < 1`, the case of cverif's counterexample
-(`--dump erase_areas`). The function is correct for every argument it can receive; cverif
-verifies a static function for any input.
+**Memory functions (6).** `memcpy`, `memset` and the `__aeabi_mem*` helpers are 12-byte weak
+C-ABI wrappers that tail-jump to Rust's `compiler_builtins`
+(`push {r7,lr}; mov r7,sp; pop {r7,lr}; b.w _ZN17compiler_builtins3mem6memset…`), with no C
+source. The counterexample puts the destination at `0xffffffff` with the stack pointer such
+that the wrapper's `push` writes the same byte: an object overlapping the callee's own new
+frame, which no C caller can produce.
+
+**`boot_command_t` (2).** `BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, so GCC
+makes the enumeration 64-bit: `g_boot_command` is 8 bytes, `bootargs_init` copies it with
+`ldrd`/`strd`, `bootargs_set` takes the command in `r0:r1`. cverif reads the type as 32-bit.
+The constant looks like a typo (every other command is 32-bit) and is in every Trezor core
+tree verified here. It has no effect found: every producer and consumer of the command is C
+built with the same header, and the linker scripts align `.boot_args` to 8 after
+`.boot_command`, so the RAM layout is the one a 32-bit enumeration gives.
+
+**`fb_queue_take` (1).** The counterexample's queue has `rix == 2` with
+`FRAME_BUFFER_COUNT == 2`: `queue->entries[queue->rix]` is past the array and lands on `rix`
+itself. `rix` is only set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.
 
 ## Other results
 
-- 5 `UNSUPPORTED`: `chacha_drbg_init`, `_generate`, `_reseed` (`__FILE_NAME__`, cverif
-  issue 10), `drbg_random8` (`ldaexb` at `0xc01bc88`, not decoded), and
-  `gfx_color16_gradient_a4` (a static cache it could not locate).
-- 32 `BOUNDED`, 5 `INCONCLUSIVE`: limits, not differences.
-- Constant time (marks from `ct/`): the bootloader handles no long-term secret; of the marked functions present, `ECRYPT_keysetup` (ChaCha key setup of its random generator) is proved constant time, `sha256_Transform` and `sha512_Transform` are constant time on the paths explored (time limit), `memzero` not established. No violation.
-- No stack-protector mismatch here: the bootloader is built with `-fstack-protector-strong`
-  (not `-all`); `__stack_chk_fail` itself is proved.
+- 24 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
+  handlers, `scheduler_pendsv`), `LDAEXB` and `MSR MSPLIM` not decoded (`drbg_random8`,
+  `rdi_handler`, `USBD_StdDevReq`, `reset_handler`; issue 26), `AND R0, R0, #~7`
+  (`ensure_thread_mode`; issue 27), statics it could not locate (`uwTick`, a `cache`).
+- 79 `BOUNDED`, 4 `INCONCLUSIVE`: limits, not differences.
+- Constant time (marks from `ct/`): the bootloader handles no long-term secret.
+  `ECRYPT_keysetup` is proved constant time; `sha256_Transform` and `sha512_Transform` are on
+  the paths explored. The one violation, `memzero` calling `explicit_bzero` on secret memory,
+  is a library call cverif has no constant-time knowledge of: newlib's `explicit_bzero` falls
+  into `bzero`, then `memset`, whose branches depend on alignment and length only.
