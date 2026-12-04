@@ -107,7 +107,16 @@ after linking): the transplant reports those 192 bytes as differing, as expected
 
 ## Results
 
-RESULTS
+Per release in [results/onekey/classic1s/](../../results/onekey/classic1s/); vendor-wide
+findings in [results/onekey/findings.json](../../results/onekey/findings.json).
+
+3.21.0: fetched, tag checked, **build reproduces**, header hashes check, transplant covers
+every published byte. 270 translation units linked, 5 flag groups. cverif skips 37 firmware
+files on two parse limits (cverif issues #1, `config.h`'s `STORAGE_BYTES(...);`, and #13,
+an attribute after a function-pointer typedef in tinycbor's `cbor.h`): `fsm.c`, `config.c`,
+`protect.c`, `se_chip.c`, `signing.c`, `ethereum.c` among them, so their code is counted
+as unverified. Constant-time marks: `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`,
+`ct/onekey-legacy.ct` (the MCU-SE channel, PIN and seed transfers).
 
 ## OneKey Classic and Mini (repository OneKeyHQ/firmware)
 
@@ -127,4 +136,16 @@ their tree.
 
 ## Open questions
 
-OPEN
+- Signatures: the four signatures (4 of 7 keys, `pubkey_v3` in `legacy/fw_signatures.c`)
+  are not checked cryptographically.
+- The bootloader is not published as a release asset, but the firmware **carries one**:
+  `legacy/firmware/bootloader.dat` (64 KiB, a prebuilt binary committed to the tree) is
+  compiled in as `bl_data` and installed by `bl_check.c` when the device's bootloader is
+  an older known one (`bl_check.txt`). For 3.21.0 it is bootloader 2.1.3 (double SHA-256
+  `1374f712...af8e`, the last line of `bl_check.txt`). Whether the tree's `legacy/bootloader`
+  sources build to that blob is not checked yet (the vendor build compiles a bootloader
+  but its output is discarded); that would make it a separate target.
+- `poetry install` stopping under `docker run -it`: not diagnosed.
+- The bitcoin-only variant (`-btc` releases) and the Classic/Mini (OneKeyHQ/firmware)
+  are not run.
+- The SE firmware is encrypted: nothing about it can be checked from the release.
