@@ -78,6 +78,16 @@ def is_ar(tool):
     return os.path.basename(tool).endswith("ar")
 
 
+def is_assembler(tool):
+    b = os.path.basename(tool)
+    return b == "as" or b.endswith("-as")
+
+
+# An archive in a map: name.a, name.rlib, or an archive the build named without an
+# extension (OneKey's SConscript: `$AR rcs libzbar ...`).
+ARCHIVE_RE = r"(.+(?:\.(?:a|rlib)|/lib[^/()]+))\((.+)\)"
+
+
 def output_of(inv):
     a = inv["args"]
     for i, x in enumerate(a):
@@ -112,6 +122,10 @@ def inputs_of(inv):
 
 
 def classify(inv):
+    if is_assembler(inv["tool"]):
+        # a .s file assembled directly (SCons' AS): read as written, like a .s through gcc
+        srcs = [x for x in inputs_of(inv) if x.endswith(ASM_EXT)]
+        return "compile" if len(srcs) == 1 and output_of(inv) else "other"
     if is_ar(inv["tool"]) and not is_compiler(inv["tool"]):
         return "ar"
     if not is_compiler(inv["tool"]):
@@ -227,6 +241,15 @@ def toolchain_info(tool, mflags):
             "fortify_source": m.group(1) if m else None}
 
 
+def is_archive(path):
+    """An ar archive whatever its name (`$AR rcs libzbar ...` makes one without .a)."""
+    try:
+        with open(path, "rb") as f:
+            return f.read(8) == b"!<arch>\n"
+    except OSError:
+        return False
+
+
 def parse_map(text, cwd):
     """Linked inputs from a GNU ld map: objects named on LOAD lines, and the archive members
     listed under "Archive member included to satisfy reference by file"."""
@@ -241,7 +264,9 @@ def parse_map(text, cwd):
                                 "Memory Configuration")):
                 in_members = False
                 continue
-            m = re.match(r"^(\S+\.a)\((.+)\)$", line.strip())
+            # "archive(member)", then on the same line or the next one the input and symbol
+            # that pulled it in: only the first token is the member
+            m = re.match("^" + ARCHIVE_RE + "$", line.split()[0]) if line.strip() else None
             if m and not line.startswith(" "):
                 objs.append(("member", absp(cwd, m.group(1)), m.group(2)))
             continue
@@ -249,7 +274,7 @@ def parse_map(text, cwd):
             path = line[5:].strip()
             if path == "linker stubs":  # ld's pseudo input for veneers
                 continue
-            if not path.endswith(".a"):
+            if not path.endswith(".a") and not is_archive(absp(cwd, path)):
                 objs.append(("object", absp(cwd, path), None))
     return objs
 
@@ -283,7 +308,7 @@ def parse_map_contributions(text, cwd):
         if sect.startswith("*") or int(size, 16) == 0:
             continue
         path = path.strip()
-        am = re.match(r"^(.+\.(?:a|rlib))\((.+)\)$", path)
+        am = re.match("^" + ARCHIVE_RE + "$", path)
         key = (("member", absp(cwd, am.group(1)), am.group(2)) if am
                else ("object", absp(cwd, path), None))
         if key not in seen:

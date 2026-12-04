@@ -74,13 +74,13 @@ def contributions(text):
     return clipped
 
 
-def origin_of(isect, path, sources):
+def origin_of(isect, path, sources, cwd="/"):
     if isect == "*fill*":
         return "linker fill"
     if path == "linker stubs":
         return "linker veneers"
     obj = path
-    am = re.match(r"^(.+\.(?:a|rlib))\((.+)\)$", path)
+    am = re.match(r"^(.+(?:\.(?:a|rlib)|/lib[^/()]+))\((.+)\)$", path)
     if am:
         arc, member = am.groups()
         if arc.endswith(".rlib") or ".rcgu.o" in member:
@@ -89,14 +89,15 @@ def origin_of(isect, path, sources):
             return "Rust"
         if TOOLCHAIN_LIBS.search(arc):
             return "toolchain libraries (newlib, libgcc)"
-        d = os.path.dirname(os.path.normpath(arc)) + "/"
+        d = os.path.dirname(os.path.normpath(os.path.join(cwd, arc))) + "/"
         cands = [s for o, s in sources.items() if os.path.basename(o) == member and o.startswith(d)]
         # several objects of one name (base58.o of two directories): their kind is enough
         src = cands[0] if cands and len({os.path.splitext(c)[1] for c in cands}) == 1 else None
     else:
         if ".rcgu.o" in obj:
             return "Rust"
-        src = sources.get(os.path.normpath(obj))
+        # a map names inputs as the link command did: relative to the link's directory
+        src = sources.get(os.path.normpath(os.path.join(cwd, obj)))
     if src is None:
         if not isect.startswith((".text", ".rodata", ".data")):
             return "embedded binary %s" % isect
@@ -169,6 +170,11 @@ def part_composition(run, part, claimed):
                 for o, i, a, n, p in contribs]
     with open(os.path.join(bundle, "compile_commands.json")) as f:
         sources = {os.path.normpath(e["output"]): e["file"] for e in json.load(f)}
+    try:
+        with open(os.path.join(bundle, "link.json")) as f:
+            cwd = json.load(f).get("directory") or "/"
+    except FileNotFoundError:
+        cwd = "/"
     with open(os.path.join(run, "extract", part["elf"] + ".json")) as f:
         sections = json.load(f)["sections"]
     # address -> load address, per section of the image
@@ -190,7 +196,7 @@ def part_composition(run, part, claimed):
         lma = sec[0][2] + addr - sec[0][1]
         if any(s <= lma and lma + size <= e for s, e in merged):
             continue
-        key = (origin_of(isect, path, sources), kind_of(osect, isect))
+        key = (origin_of(isect, path, sources, cwd), kind_of(osect, isect))
         rows[key] = rows.get(key, 0) + size
         if key[0].startswith("embedded binary"):
             data = elf_bytes(os.path.join(run, "extract", part["elf"]), addr, size)

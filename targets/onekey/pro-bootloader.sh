@@ -17,7 +17,6 @@ ONEKEY_PRO_BIN=core/build/bootloader/bootloader.bin
 ONEKEY_PRO_HEADER_ADDR=08020000
 ONEKEY_PRO_P1_LEN=40000
 ONEKEY_PRO_P2_ADDR=
-ONEKEY_PRO_IMAGE_SECTIONS=".header .flash .data .padding"  # SConscript.bootloader objcopy -j
 
 # shellcheck source=pro.sh
 . "$HWW_ROOT/targets/onekey/pro.sh"
