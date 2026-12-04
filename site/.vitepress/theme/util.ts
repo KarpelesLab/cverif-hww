@@ -13,6 +13,38 @@ export function reproLabel(r: boolean | null | undefined): { text: string; tone:
   return { text: 'not checked', tone: 'muted' }
 }
 export const STATUS_ORDER = ['proved', 'bounded', 'mismatch', 'ct-violation', 'inconclusive', 'unsupported']
+
+// Segments of a status bar: mismatches split by their triage verdict, so that only real
+// differences (and what's not looked at yet) stand out.
+export const BAR_ORDER = ['proved', 'bounded', 'real-difference', 'timing-leak', 'untriaged', 'unspecified-behaviour',
+  'cverif-false-alarm', 'declassified-by-design', 'spec-too-broad', 'inconclusive', 'unsupported']
+export const BAR_LABEL: Record<string, string> = {
+  proved: 'proved', bounded: 'bounded', 'real-difference': 'real difference', 'timing-leak': 'timing leak',
+  untriaged: 'mismatch, untriaged', 'unspecified-behaviour': 'differs where C leaves it open',
+  'cverif-false-alarm': 'mismatch, cverif false alarm', 'declassified-by-design': 'reveals by design',
+  'spec-too-broad': 'mark too broad', inconclusive: 'inconclusive', unsupported: 'unsupported',
+}
+export function barCounts(counts: Record<string, number>, verdicts?: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [k, n] of Object.entries(counts || {})) {
+    if (k === 'mismatch' || k === 'ct-violation') continue
+    out[k] = (out[k] || 0) + n
+  }
+  const mism = (counts?.mismatch || 0) + (counts?.['ct-violation'] || 0)
+  let triaged = 0
+  for (const [v, n] of Object.entries(verdicts || {})) {
+    if (v === 'untriaged') continue
+    out[v] = (out[v] || 0) + n
+    triaged += n
+  }
+  if (mism - triaged > 0) out.untriaged = mism - triaged
+  return out
+}
+export function mismatchTone(verdict: string | null | undefined): string {
+  return verdict === 'real-difference' || verdict === 'timing-leak' ? 'bad'
+    : verdict === 'cverif-false-alarm' || verdict === 'declassified-by-design' || verdict === 'spec-too-broad' ? 'muted'
+    : 'warn'
+}
 export const STATUS_LABEL: Record<string, string> = {
   proved: 'proved',
   bounded: 'bounded',

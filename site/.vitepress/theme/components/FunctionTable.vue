@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { STATUS_ORDER, VERDICT_LABEL, VERDICT_TONE } from '../util'
+import { mismatchTone, STATUS_ORDER, VERDICT_LABEL, VERDICT_TONE } from '../util'
 
 // rows: [address, size, name, status, detail, finding, verdict, constant-time claim]
 const props = defineProps<{ rows: any[][] }>()
@@ -37,7 +37,7 @@ const filtered = computed(() => {
       <tr v-for="r in filtered.slice(0, limit)" :key="r[0] + r[2]">
         <td><code>{{ r[2] }}</code><div class="hww-muted hww-mono" style="font-size: 11px">{{ r[0] }}</div></td>
         <td>
-          <span class="hww-pill" :class="r[3] === 'proved' ? 'good' : r[3] === 'mismatch' ? 'bad' : 'muted'">{{ r[3] }}</span>
+          <span class="hww-pill" :class="r[3] === 'proved' ? 'good' : r[3] === 'mismatch' || r[3] === 'ct-violation' ? mismatchTone(r[6]) : 'muted'">{{ r[3] }}</span>
           <div v-if="r[7]" style="margin-top: 4px">
             <span class="hww-pill" :class="r[7] === 'proved' ? 'good' : r[7] === 'violation' ? 'bad' : 'muted'"
               :title="'constant-time claim: ' + r[7]">{{ r[7] === 'proved' ? 'constant time' : 'CT ' + r[7] }}</span>

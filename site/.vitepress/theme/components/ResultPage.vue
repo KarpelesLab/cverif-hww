@@ -75,7 +75,7 @@ const verdictLine = computed(() =>
     <div class="hww-stat" v-if="r.source_total"><div class="v">{{ pct((100 * (r.source_proved || 0)) / r.source_total) }}</div><div class="l">of source statements and branches proved</div></div>
     <div class="hww-stat"><div class="v">{{ r.mismatches }}</div><div class="l">mismatches reported<template v-if="r.mismatches">: {{ verdictLine }}</template></div></div>
   </div>
-  <StatusBar :counts="r.counts" legend />
+  <StatusBar :counts="r.counts" :verdicts="page.triage.verdicts" :ct-verdicts="page.triage.ct_verdicts" legend />
 
   <template v-if="ct">
     <h2 id="constant-time">Constant time</h2>
@@ -86,7 +86,7 @@ const verdictLine = computed(() =>
       (<a :href="withBase('/docs/constant-time/')">how</a>).
       <span v-if="ct.absent.length" class="hww-muted">{{ ct.absent.length }} spec entries are not in this image.</span>
     </p>
-    <StatusBar :counts="Object.fromEntries(Object.entries(ct.counts).map(([k, n]) => [k === 'violation' ? 'ct-violation' : k, n]))" legend />
+    <StatusBar :counts="Object.fromEntries(Object.entries(ct.counts).map(([k, n]) => [k === 'violation' ? 'ct-violation' : k, n]))" :ct-verdicts="page.triage.ct_verdicts" legend />
     <table class="hww-table" style="margin-top: 12px">
       <thead><tr><th>Function</th><th>Claim</th><th>Detail</th></tr></thead>
       <tbody>

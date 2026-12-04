@@ -40,7 +40,7 @@ const rows = computed(() =>
         <td><a :href="withBase(`/${v.id}/${d.model}/${r.version}/`)">{{ r.version }}</a></td>
         <td><span class="hww-pill" :class="reproLabel(r.reproducible).tone">{{ reproLabel(r.reproducible).text }}</span></td>
         <td style="min-width: 160px">
-          <StatusBar :counts="r.counts" />
+          <StatusBar :counts="r.counts" :verdicts="r.verdicts" :ct-verdicts="r.ct_verdicts" />
           <div class="hww-muted" style="font-size: 12px">{{ r.proved }} of {{ r.functions }} proved</div>
         </td>
         <td class="num">{{ pct(r.binary_coverage) }}</td>

@@ -29,7 +29,7 @@ const d = p.d
       <tr v-for="r in d.releases" :key="r.version">
         <td><a :href="withBase(`/${p.vendor}/${d.model}/${r.version}/`)"><strong>{{ r.version }}</strong></a></td>
         <td><span class="hww-pill" :class="reproLabel(r.reproducible).tone">{{ reproLabel(r.reproducible).text }}</span></td>
-        <td style="min-width: 160px"><StatusBar :counts="r.counts" /><div class="hww-muted" style="font-size: 12px">{{ r.proved }} of {{ r.functions }} proved</div></td>
+        <td style="min-width: 160px"><StatusBar :counts="r.counts" :verdicts="r.verdicts" :ct-verdicts="r.ct_verdicts" /><div class="hww-muted" style="font-size: 12px">{{ r.proved }} of {{ r.functions }} proved</div></td>
         <td class="num">{{ pct(r.binary_coverage) }}</td>
         <td class="num">{{ r.source_total ? pct((100 * (r.source_proved || 0)) / r.source_total) : 'n/a' }}</td>
         <td class="num">{{ r.mismatches }}<div v-if="r.verdicts.untriaged" style="font-size: 12px; color: var(--hww-warn)">{{ r.verdicts.untriaged }} untriaged</div></td>
