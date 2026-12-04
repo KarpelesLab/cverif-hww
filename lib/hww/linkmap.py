@@ -91,6 +91,9 @@ def origin_of(isect, path, sources, cwd="/"):
             return "toolchain libraries (newlib, libgcc)"
         d = os.path.dirname(os.path.normpath(os.path.join(cwd, arc))) + "/"
         cands = [s for o, s in sources.items() if os.path.basename(o) == member and o.startswith(d)]
+        if not cands:
+            # CMake: archives in <build>/lib, their objects in each target's CMakeFiles/
+            cands = [s for o, s in sources.items() if os.path.basename(o) == member]
         # several objects of one name (base58.o of two directories): their kind is enough
         src = cands[0] if cands and len({os.path.splitext(c)[1] for c in cands}) == 1 else None
     else:

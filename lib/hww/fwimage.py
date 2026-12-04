@@ -6,6 +6,7 @@
     fwimage.py trezor-boot   IMAGE --out DIR --header-addr HEX --chunk-size N --hash H
     fwimage.py onekey-legacy IMAGE --out DIR --header-addr HEX
     fwimage.py onekey-core   IMAGE --out DIR --header-addr HEX [--p1-len HEX --p2-addr HEX]
+    fwimage.py keepkey       IMAGE --out DIR --header-addr HEX [--pubkeys pubkeys.h]
     fwimage.py transplant    ELF CODE --code-addr HEX [--segment OFFSET@ADDR]... --out FILE
 
 transplant writes a copy of ELF (the local build) in which every loadable section holds
@@ -364,6 +365,139 @@ def onekey_core(img, header_addr, p1_len=None, p2_addr=None):
     return info, bytes(unsigned), code_out, bytes(unhashed)
 
 
+# secp256k1 (SEC 2), for the KeepKey firmware signatures.
+SECP_P = 2**256 - 2**32 - 977
+SECP_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+SECP_G = (0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798,
+          0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8)
+
+
+def secp_add(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    if a[0] == b[0]:
+        if (a[1] + b[1]) % SECP_P == 0:
+            return None
+        lam = 3 * a[0] * a[0] * pow(2 * a[1], -1, SECP_P) % SECP_P
+    else:
+        lam = (b[1] - a[1]) * pow(b[0] - a[0], -1, SECP_P) % SECP_P
+    x = (lam * lam - a[0] - b[0]) % SECP_P
+    return x, (lam * (a[0] - x) - a[1]) % SECP_P
+
+
+def secp_mul(k, pt):
+    r = None
+    while k:
+        if k & 1:
+            r = secp_add(r, pt)
+        pt = secp_add(pt, pt)
+        k >>= 1
+    return r
+
+
+def secp_pubkey(b):
+    """An uncompressed (04 x y) or compressed (02/03 x) secp256k1 public key, checked to be
+    on the curve."""
+    if len(b) == 65 and b[0] == 4:
+        x, y = int.from_bytes(b[1:33], "big"), int.from_bytes(b[33:], "big")
+    elif len(b) == 33 and b[0] in (2, 3):
+        x = int.from_bytes(b[1:], "big")
+        y = pow((x ** 3 + 7) % SECP_P, (SECP_P + 1) // 4, SECP_P)
+        if y & 1 != b[0] & 1:
+            y = SECP_P - y
+    else:
+        raise ValueError("not a secp256k1 public key")
+    if (y * y - x ** 3 - 7) % SECP_P:
+        raise ValueError("public key not on secp256k1")
+    return x, y
+
+
+def ecdsa_verify_digest(pub, sig, digest):
+    """ECDSA over secp256k1 on a 32-byte digest, signature r||s (64 bytes), as trezor-crypto's
+    ecdsa_verify_digest: the digest taken as a big-endian number mod n, r and s in 1..n-1."""
+    r, s = int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:64], "big")
+    if not (0 < r < SECP_N and 0 < s < SECP_N):
+        return False
+    z = int.from_bytes(digest, "big") % SECP_N
+    w = pow(s, -1, SECP_N)
+    pt = secp_add(secp_mul(z * w % SECP_N, SECP_G), secp_mul(r * w % SECP_N, pub))
+    return pt is not None and pt[0] % SECP_N == r
+
+
+def keepkey_pubkeys(path):
+    """The firmware signing keys from KeepKey's include/keepkey/board/pubkeys.h: the byte
+    values of the `pubkey[PUBKEYS][PUBKEY_LENGTH]` initializer, in order."""
+    import re
+    with open(path) as f:
+        text = f.read()
+    m = re.search(r"pubkey\s*\[\s*PUBKEYS\s*\]\s*\[\s*PUBKEY_LENGTH\s*\]\s*=\s*\{(.*?)\};", text, re.S)
+    if not m:
+        raise SystemExit("%s: no pubkey[PUBKEYS][PUBKEY_LENGTH] table" % path)
+    body = re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
+    keys = [bytes(int(x, 16) for x in re.findall(r"0x([0-9a-fA-F]{2})", k))
+            for k in re.findall(r"\{([^{}]*)\}", body)]
+    return keys
+
+
+def keepkey(img, header_addr, pubkeys=None):
+    """KeepKey firmware: a 256-byte metadata header (tools/firmware/header.s, app_meta_td in
+    include/keepkey/board/memory.h), then the code from FLASH_APP_START (header + 0x100).
+
+      0x00 magic KPKY, 0x04 codelen (the linker's _codelen, the code after the header),
+      0x08..0x0A the indices (1..5) of the three signing keys, 0x0B sig_flag, 0x0C meta_flags,
+      0x10 48 reserved bytes, 0x40 sig1, 0x80 sig2, 0xC0 sig3 (64 bytes each, r||s).
+
+    What is signed (lib/board/signatures.c, signatures_ok(), which the bootloader runs):
+    sha256 of the codelen bytes from FLASH_APP_START, each signature checked with
+    ecdsa_verify_digest against pubkey[index - 1] (include/keepkey/board/pubkeys.h). The
+    header itself is not signed. The local build leaves the indices and signatures zero."""
+    if img[:4] != b"KPKY":
+        raise SystemExit("not a KeepKey firmware image (no KPKY magic)")
+    hdrlen = 0x100
+    codelen = u32(img, 4)
+    if len(img) != hdrlen + codelen:
+        raise SystemExit("codelen %d, but the file holds %d bytes after the header" % (codelen, len(img) - hdrlen))
+    code = img[hdrlen:]
+    sigindex = list(img[8:11])
+    sigs = [img[0x40 + 64 * i:0x80 + 64 * i] for i in range(3)]
+    unsigned = bytearray(img)
+    unsigned[8:11] = bytes(3)
+    unsigned[0x40:0x100] = bytes(0xC0)
+    digest = hashlib.sha256(code).digest()
+    info = {
+        "format": "keepkey",
+        "header_len": hdrlen,
+        "code_len": codelen,
+        "sigindex": sigindex,
+        "sig_flag": img[0x0B],
+        "meta_flags": u32(img, 0x0C),
+        "reserved_nonzero": [o for o in range(0x10, 0x40) if img[o]],
+        "signed": any(img[0x40:0x100]),
+        "header_addr": header_addr,
+        "code_addr": header_addr + hdrlen,
+        "reset_handler": u32(code, 4),
+        "code_digest": digest.hex(),
+        "sigindex_ok": all(1 <= i <= 5 for i in sigindex) and len(set(sigindex)) == 3,
+    }
+    checks = []
+    if pubkeys is not None:
+        keys = keepkey_pubkeys(pubkeys)
+        info["pubkeys"] = [k.hex() for k in keys]
+        for n, (i, sig) in enumerate(zip(sigindex, sigs), 1):
+            ok = False
+            if 1 <= i <= len(keys):
+                try:
+                    ok = ecdsa_verify_digest(secp_pubkey(keys[i - 1]), sig, digest)
+                except ValueError:
+                    ok = False
+            checks.append({"signature": n, "key_index": i, "ok": ok})
+        info["signatures"] = checks
+        info["signatures_ok"] = info["sigindex_ok"] and len(checks) == 3 and all(c["ok"] for c in checks)
+    return info, bytes(unsigned), code
+
+
 
 def transplant(elf, code, code_addr, segments=None, outside_ok=False):
     """Replace the contents of the loadable sections of a little-endian ELF32 file.
@@ -453,7 +587,7 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "trezor-boot", "onekey-legacy",
-                                       "onekey-core", "transplant"])
+                                       "onekey-core", "keepkey", "transplant"])
     ap.add_argument("image")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--out", required=True)
@@ -464,6 +598,7 @@ def main():
     ap.add_argument("--hash", choices=sorted(HASHES), help="code hash function (trezor-core, trezor-boot)")
     ap.add_argument("--p1-len", type=lambda s: int(s, 16), help="onekey-core: length of the first piece (hex)")
     ap.add_argument("--p2-addr", type=lambda s: int(s, 16), help="onekey-core: load address of the rest (hex)")
+    ap.add_argument("--pubkeys", help="keepkey: include/keepkey/board/pubkeys.h, to check the signatures")
     ap.add_argument("--outside-ok", action="store_true",
                     help="transplant: list sections wholly outside CODE instead of failing")
     ap.add_argument("--segment", action="append", default=[],
@@ -496,6 +631,11 @@ def main():
         for p in info["pieces"][1:]:
             with open(os.path.join(a.out, p["file"]), "wb") as f:
                 f.write(img[p["offset"]:p["offset"] + p["size"]])
+    elif a.format == "keepkey":
+        info, unsigned, code = keepkey(img, a.header_addr, a.pubkeys)
+        if a.pubkeys:
+            with open(a.pubkeys, "rb") as f:
+                info["pubkeys_file_sha256"] = hashlib.sha256(f.read()).hexdigest()
     elif a.format == "trezor-boot":
         info, unsigned, code = trezor_boot(img, a.header_addr, a.chunk_size, a.hash)
     else:
@@ -513,6 +653,9 @@ def main():
     bad = [c for c in info.get("chunk_hashes", []) if not c["ok"]]
     if bad:
         print("fwimage: %d code chunk hash(es) do not match the header" % len(bad), file=sys.stderr)
+        sys.exit(1)
+    if info.get("signatures_ok") is False:
+        print("fwimage: the header's signatures do not verify: %s" % info["signatures"], file=sys.stderr)
         sys.exit(1)
 
 

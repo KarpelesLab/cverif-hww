@@ -3,7 +3,7 @@
 Repository: <https://github.com/keepkey/keepkey-firmware> (LGPLv3). Facts below were checked
 against the repository at tag `v7.16.0` (commit `4f94a63b`, 2026-10-15, the head of `master`
 when this was written), the tags `v7.14.2` and `v7.14.3`, and the published release files.
-Research date: 2026-12-04.
+Research date: 2026-12-04; targets written and run (to extract) 2026-12-05, section 6.
 
 **Verdict: the most feasible of the four, and close to the Trezor One pipeline.** The firmware
 is C only, for a Cortex-M3, built in a Docker image pinned by digest, and the vendor publishes
@@ -95,8 +95,11 @@ and `lib/board/signatures.c`:
 - To get the local build from the release: zero bytes `0x08`–`0x0A` and `0x40`–`0xFF`.
   The vendor's own check skips the whole header (`tail -c +257`), which is the same thing
   plus the unsigned header fields.
-- Header checks for `t_extract`: magic, `codelen == len − 256`, indices distinct in 1..5,
-  and optionally the three ECDSA signatures against `pubkeys.h` (cheap to add here: one hash).
+- Header checks (`fwimage.py keepkey`): magic, `codelen == len − 256`, indices distinct in
+  1..5, and the three ECDSA signatures (secp256k1, over `sha256(code)`, the digest taken as is,
+  as trezor-crypto's `ecdsa_verify_digest`) against the keys in the tag's `pubkeys.h`.
+  `unsigned.bin` zeroes the indices and signatures; `code.bin` is the payload, at `0x08060100`.
+  (`memory.h`'s comment on `FLASH_APP_START` says `0x0806_0200`; it is `0x08060100`.)
 
 Checked on v7.14.3: magic `KPKY`, `codelen` `0x0005869c` = 362396 − 256, indices 1/2/3,
 `sig_flag` 1; the vector table at file offset `0x100` has reset handler `0x0806049f`.
@@ -149,36 +152,81 @@ The bootloader (`tools/bootloader/`, plus `lib/board`, trezor-crypto, libopencm3
 C only and a good second target, but its image is published only as the payload of
 `blupdater.bin` (see the plan).
 
-## 6. Plan for `targets/keepkey/keepkey.sh` (and `keepkey-btc.sh`)
+## 6. Targets: `keepkey/keepkey` and `keepkey/keepkey-btconly`
 
-| step | what to do |
+`targets/keepkey/common.sh` holds the steps; `keepkey.sh` (multi-coin, `firmware.keepkey.bin`)
+and `keepkey-btconly.sh` (`firmware.keepkey.bitcoin-only.bin`, from v7.14.3) set the asset and
+the extra cmake option. Run on 2026-12-05: `keepkey/keepkey 7.14.2` and
+`keepkey/keepkey-btconly 7.14.3`, steps fetch, source, build, extract. **Both reproduce.**
+
+| step | what it does |
 |---|---|
-| `t_releases` | GitHub releases API, tags `v*` with a `firmware.keepkey.bin` (or `firmware.keepkey.bitcoin-only.bin` for the BTC target) asset |
-| `t_fetch` | download the asset; record its sha256 and GitHub's digest; when present, parse `Source commit:` and `Expected hash:` from the release body and `HASHES.txt`, and check the payload hash against them |
-| `t_source` | clone the tag with submodules; fail if the tag does not resolve to the named commit |
-| `t_build` | run `scripts/build/docker/device/release.sh` unmodified (with `-DKK_BITCOIN_ONLY=ON` for the BTC image) and check `tail -c +257` against the vendor's expected hash; then the instrumented rebuild in the same pinned image with the ccwrap wrappers on `PATH` **before** `cmake` runs (CMake records the compiler's absolute path at configure time); alternatively add `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and pass `--compdb` |
-| `t_extract` | new `fwimage.py keepkey` parser: header facts and checks from section 3, `unsigned.bin` with indices and signatures zeroed (must equal `bin/firmware.keepkey.bin`), `code.bin` at `0x08060100`; transplant at `0x08060000`; `cpu` = `cortex-m3` |
-| `t_verify`, `t_report` | as for Trezor One |
+| `t_releases` | GitHub releases API: the releases with the target's asset |
+| `t_fetch` | the asset (checked against GitHub's digest) and `HASHES.txt`; `Source commit:` and `Expected hash:` from the release body; fails unless the file's full and payload (`tail -c +257`) sha256 agree with `HASHES.txt` and the body, and the two name the same commit |
+| `t_source` | shallow clone of the tag, which must resolve to that commit; `git submodule update --init --recursive` as the vendor says (it pulls the whole trezor-firmware fork with micropython and its submodules, ~1.5 GB, though only `crypto/` is built); submodule commits in `source.json` |
+| `t_build` | multi-coin: `scripts/build/docker/device/release.sh` unmodified; Bitcoin-only: the release notes' command (release.sh's `docker run` with `-DKK_BITCOIN_ONLY=ON`). The payload must equal the published one (`official.json`). The container release.sh leaves (no `--rm`) is removed. Then the instrumented rebuild (below) |
+| `t_extract` | `fwimage.py keepkey`, with the keys from the tag's `pubkeys.h`; transplant at `0x08060000` (the header is the ELF's `.header` section) |
 
-Expected difficulties:
+The instrumented rebuild runs in the same pinned image, at the same paths (`/root/keepkey-firmware`,
+read-only, and `/root/build`), with wrappers for `arm-none-eabi-{gcc,g++,cc,c++,ar}` first on
+`PATH` before `cmake` runs, so that cmake records the wrapper as the compiler (no compile
+database is needed), and `make -j`. Before that it rebuilds the image's prebuilt **libopencm3**
+(`/root/libopencm3`: `make clean && make`, as the Dockerfile did) with the wrappers on. The
+rebuilt `libopencm3_stm32f2.a` has the same members, byte for byte, as the image's (the
+archive file differs: ar timestamps), and the firmware linked from it is identical, so
+libopencm3's 21 linked units come with their sources. The image's libopencm3 is a clean
+checkout of `keepkey/libopencm3` branch `docker-v9` at `bcfdcc09` (the branch's current head).
+`.s` files are assembled with `-x assembler-with-cpp` (cmake's `CMAKE_ASM_FLAGS`; `isr.s` has
+`#ifdef`s), so the target adds their preprocessed text to the bundle as `export_bundle.py` does
+for `.S`.
 
-- **libopencm3 is prebuilt in the image** and linked with `-lopencm3_stm32f2`; its compile
-  calls are not seen by the wrappers, so `export_bundle.py` would list its members without
-  source. Fix: in the instrumented run, rebuild `/root/libopencm3` with the wrappers on
-  `PATH` (`make clean; make` for the stm32/f2 target), check the archive is identical to the
-  image's (or at least the linked members), and log those calls too. Otherwise those
-  functions (RCC, GPIO, flash, USB driver) stay unverified.
-- `affine_aes.S`: hand-written assembly, verified (if at all) as cverif reads assembly; to be
-  seen in practice.
-- The KeepKey fork of trezor-crypto is pinned to a branch (`review/715-redpallas-nonce-ct`
-  in `.gitmodules`, commit fixed by the submodule pointer); fine for the pipeline, but
-  results are not interchangeable with upstream trezor-crypto file by file.
-- Releases before v7.14.0 carry no source commit in their metadata (tag only), and v7.10.0
-  and older use the mutable `kktech/firmware:v15` image: older releases may need extra care.
-- Bootloader as a separate target: build `blupdater.elf` and `bootloader.elf` at
-  `v7.3.2`, check the release's `blupdater.bin` (a `KPKY` image) against the build, locate
-  the payload (`payload.bin` = `objcopy -O binary bootloader.elf`) inside it, and verify the
-  payload at `0x08020000` against the bootloader's bundle. Building a 2022 tag with the
-  `v15` image may or may not still reproduce; not tried.
+Two fixes outside the target came with it: `export_bundle.py` now maps the members of archives
+made with `ar q` (CMake's `ar qc`; before, every CMake archive member was "without source"), and
+`linkmap.py` finds an archive member's object outside the archive's directory (CMake keeps the
+archives in `build/lib`, the objects under each target's `CMakeFiles/`).
 
-**Priority: high.** First of the four to implement.
+Results of the run:
+
+| | 7.14.2 multi-coin | 7.14.3 Bitcoin-only |
+|---|---|---|
+| published sha256 | `caa53bd4…19d68df` | `74b6b2d0…5ecbec` |
+| payload sha256 (= vendor build) | `45fe90c1…f533e9fa` | `4cf84bfe…87488f64` |
+| codelen | 593876 | 362140 |
+| key indices; signatures | 1, 2, 3; all three verify | 1, 2, 3; all three verify |
+| `unsigned.bin` = vendor build, transplant | identical, 0 bytes differ, nothing uncovered | identical, 0 bytes differ, nothing uncovered |
+| units in the bundle | 166: 145 from the KeepKey tree (14 of them generated `.pb.c`, 5 assembly), 21 libopencm3 | 129 |
+| functions (distinct FUNC addresses in flash, newlib/libgcc included) | 1348 | 1085 |
+| image by origin (`composition.txt`) | C 92.5 %, toolchain libraries 6.3 %, assembly 1.1 % | C 88.8 %, toolchain 9.2 %, assembly 1.9 % |
+
+Every linked input from the build tree has its source in the bundle; only newlib, libnosys and
+libgcc members have none (toolchain libraries, as for the other targets).
+
+Notes for the verify step and the findings:
+
+- **Prebuilt code**: libopencm3 is built inside the vendor's image, not from the release's
+  source tree (see above: rebuilt and identical). The `.pb.c` files are generated by the
+  image's nanopb 0.3.9.8 generator; the generated sources are in the bundle. The trezor-firmware
+  submodule also vendors libopencm3 and secp256k1-zkp, which are not built.
+- `-fstack-protector-all` with a plain global `__stack_chk_guard` (`lib/board/keepkey_board.c`,
+  set from `random32()` in `keepkey_main.c`): expect cverif issue 16 (false `MISMATCH` on
+  every function with a canary), as on Trezor One. The firmware's linker script also defines
+  `__stack_chk_guard = _ram_end - 8`, which overrides the C variable's address: the canary
+  lives at `0x2001f7f8`, the same address as `_stack`, the initial process stack pointer
+  (the stack grows down from there, so the word is just above the stack, not in it).
+- `include/keepkey/board/winusb_defs.h` uses `u"..."` literals: expect issue 17 on `winusb.c`.
+- `affine_aes.S` (SecAESSTM32, ANSSI's masked AES) and `memcmp_cst.S` (`lib/board`) are
+  hand-written assembly.
+- `CT_SPECS`: `trezor-crypto`. KeepKey's storage is its own (`lib/firmware/storage.c`), so
+  `trezor-storage` doesn't apply, and secp256k1-zkp isn't linked.
+
+Not done: verify and report (days of CPU, to be scheduled); releases before v7.14.0 (no source
+commit in the metadata, mutable `kktech/firmware:v15` image); the bootloader (only inside
+`blupdater.bin`, see section 4 and below).
+
+Bootloader as a separate target, still to do: build `blupdater.elf` and `bootloader.elf` at
+`v7.3.2`, check the release's `blupdater.bin` (a `KPKY` image) against the build, locate the
+payload (`payload.bin` = `objcopy -O binary bootloader.elf`) inside it, and verify the payload
+at `0x08020000` against the bootloader's bundle. Building a 2022 tag with the `v15` image may
+or may not still reproduce; not tried.
+
+**Priority: high.** First of the four to implement (done up to extract).

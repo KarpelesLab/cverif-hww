@@ -374,7 +374,8 @@ def main():
             compiles[os.path.realpath(compile_output(inv))] = inv
         elif k == "ar":
             a = inv["args"]
-            if len(a) >= 2 and "r" in a[0].lstrip("-"):
+            # r (replace) or q (quick append: CMake's `ar qc`, then `ar q` for more members)
+            if len(a) >= 2 and ("r" in a[0].lstrip("-") or "q" in a[0].lstrip("-")):
                 arc = os.path.realpath(absp(inv["directory"], a[1]))
                 for m in a[2:]:
                     archives.setdefault(arc, {})[os.path.basename(m)] = os.path.realpath(absp(inv["directory"], m))

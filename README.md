@@ -36,7 +36,9 @@ how it is done, and the [results](results/).
 | OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); published, cverif 0.1.1: re-run |
 | OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
 | OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork | reproduces (3.21.0); verify to run |
-| Coldcard, BitBox, Keystone, KeepKey | | | documented in docs/vendors/, no target yet |
+| KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); verify to run |
+| KeepKey | `keepkey/keepkey-btconly` KeepKey Bitcoin-only | C, Cortex-M3 | reproduces (7.14.3); verify to run |
+| Coldcard, BitBox, Keystone | | | documented in docs/vendors/, no target yet |
 
 See [docs/vendors/](docs/vendors/) for what is known about each vendor's release
 channel, image format and build, and [results/](results/) for the verification reports.
@@ -119,7 +121,9 @@ mismatches and constant-time violations in the result's `findings.json`, see
    name the cverif issues behind each false alarm: check which are gone)
 3. `onekey/classic1s 3.21.0` (findings.json already holds the build and header findings)
 4. `trezor/t3t1 2.13.1`, `trezor/t2t1 2.13.1`, `onekey/pro 4.21.0` (large: kernel and application)
-5. `trezor/t2b1`, `trezor/t3b1` (latest), then the other models' bootloaders, Safe 7, KeepKey
+5. `trezor/t2b1`, `trezor/t3b1` (latest), then the other models' bootloaders, Safe 7
+6. `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3` (fetch to extract done; expect
+   cverif issues 16 and 17, as on Trezor One: docs/vendors/keepkey.md)
 
 Known cverif problems that still cost coverage or give false alarms are in
 [docs/cverif-issues.md](docs/cverif-issues.md) (16, 17, 18 open in 0.1.3).
