@@ -252,6 +252,27 @@ print(json.dumps({"len_a": len(a), "len_b": len(b), "bytes": nbytes, "ranges_tot
                   "ranges": [{"offset": s, "size": e - s} for s, e in out[:200]]}))' "$1" "$2"
 }
 
+# The offset of the firmware (or bootloader) header: after the vendor header, if any.
+onekey_pro_hdr_off() {
+    python3 -I -c 'import struct,sys
+b = open(sys.argv[1], "rb").read(8)
+print(struct.unpack_from("<I", b, 4)[0] if b[:4] == b"OKTV" else 0)' "$1"
+}
+onekey_pro_hdrlen() {
+    python3 -I -c 'import struct,sys
+o = int(sys.argv[2]); b = open(sys.argv[1], "rb").read(o + 8)
+print(struct.unpack_from("<I", b, o + 4)[0])' "$1" "$(onekey_pro_hdr_off "$1")"
+}
+# onekey_pro_normalise IN OUT: IN with hdrlen, hash_block, hashes, sigmask, signature zeroed.
+onekey_pro_normalise() {
+    python3 -I -c 'import sys
+b = bytearray(open(sys.argv[1], "rb").read()); o = int(sys.argv[3])
+b[o + 4:o + 8] = bytes(4)
+b[o + 0x1C:o + 0x220] = bytes(0x220 - 0x1C)
+b[o + 0x3BF:o + 0x400] = bytes(65)
+open(sys.argv[2], "wb").write(b)' "$1" "$2" "$(onekey_pro_hdr_off "$1")"
+}
+
 t_extract() {
     local ex=$RUN/extract official=$RUN/build/official.bin same=false
     rm -rf "$ex"
@@ -259,15 +280,26 @@ t_extract() {
     hwwpy fwimage "$ONEKEY_PRO_FORMAT" "$RUN/published/image.bin" --out "$ex" --header-addr "$ONEKEY_PRO_HEADER_ADDR" \
         --p1-len "$ONEKEY_PRO_P1_LEN" ${ONEKEY_PRO_P2_ADDR:+--p2-addr "$ONEKEY_PRO_P2_ADDR"} || die "image check failed"
     log "header: $(jq '[.chunk_hashes[] | select(.ok)] | length' "$ex/image.json") of $(jq '.chunk_hashes | length' "$ex/image.json") code hashes match"
-    # The build leaves the hashes empty (CI's headertool -h fills them): compare without them.
-    cmp -s "$ex/unhashed.bin" "$official" && same=true
-    onekey_pro_diff "$ex/unhashed.bin" "$official" >"$ex/rebuild-diff.json"
+    # CI's last step before signing, headertool.py -h, writes into the header the code
+    # hashes, hash_block and (trezorlib rebuilds it from the header's structure) hdrlen; the
+    # signing writes sigmask and signature. Those fields are zeroed on both sides before
+    # comparing; their values in the build and in the image are recorded.
+    onekey_pro_normalise "$ex/unhashed.bin" "$ex/published.cmp"
+    onekey_pro_normalise "$official" "$ex/build.cmp"
+    cmp -s "$ex/published.cmp" "$ex/build.cmp" && same=true
+    onekey_pro_diff "$ex/published.cmp" "$ex/build.cmp" >"$ex/rebuild-diff.json"
     jq --argjson same "$same" --arg built "$(sha256 "$official")" --arg cpu "$CVERIF_CPU" --arg fpu "$CVERIF_FPU" \
-        --slurpfile d "$ex/rebuild-diff.json" \
-        '. + {rebuild_identical: $same, rebuild_sha256: $built, rebuild_compared: "unhashed.bin", rebuild_diff: $d[0], cpu: $cpu, fpu: $fpu}' \
+        --slurpfile d "$ex/rebuild-diff.json" --argjson bh "$(onekey_pro_hdrlen "$official")" \
+        --argjson ph "$(onekey_pro_hdrlen "$RUN/published/image.bin")" \
+        '. + {rebuild_identical: $same, rebuild_sha256: $built, rebuild_diff: $d[0], cpu: $cpu, fpu: $fpu,
+              rebuild_compared: "signature, sigmask, code hashes, hash_block and hdrlen zeroed on both sides (CI headertool -h and signing)",
+              hdrlen_build: $bh, hdrlen_published: $ph}' \
         "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    if [ "$(onekey_pro_hdrlen "$official")" != "$(onekey_pro_hdrlen "$RUN/published/image.bin")" ]; then
+        log "hdrlen: the build writes $(onekey_pro_hdrlen "$official"), the image has $(onekey_pro_hdrlen "$RUN/published/image.bin") (headertool rewrites it)"
+    fi
     if $same; then
-        log "published image (signature and code hashes zeroed) is byte-identical to the reproducible build"
+        log "published image (fields of the signing step zeroed) is byte-identical to the reproducible build"
     else
         warn "published image differs from the reproducible build: $(jq .bytes "$ex/rebuild-diff.json") bytes in $(jq .ranges_total "$ex/rebuild-diff.json") ranges"
     fi
