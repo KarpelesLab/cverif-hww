@@ -318,8 +318,9 @@ trezor_boot_source() {
 
 trezor_boot_official_bin() { echo "$RUN/src/trezor-firmware/build/core-$TREZOR_MODEL/bootloader/bootloader.bin"; }
 
-# The bootloader of the SCons build (bootloader tags up to early 2026): gcc links it, so
-# the link is replayed with a map as for Trezor One.
+# The bootloader of the SCons build (bootloader tags up to early 2026, e.g. bl2.1.16): gcc
+# links it, so the link is replayed with a map as for Trezor One. From bl2.1.18 xtask builds
+# it as it does the firmware (build/artifacts/<MODEL>/bootloader.{elf,map,cc.json}).
 trezor_boot_instrumented_build() {
     if [ -f "$RUN/build/bundle/manifest.tsv" ]; then
         log "instrumented build already done"
@@ -338,8 +339,15 @@ for t in arm-none-eabi-gcc arm-none-eabi-ar; do ln -s /hww-lib/ccwrap.sh /hww/cc
 export HWW_CCLOG=/hww/cclog PATH=/hww/ccwrap:$PATH
 uv run make clean vendor build_bootloader QUIET_MODE=1 >/hww/build.log 2>&1
 unset HWW_CCLOG
-cp build/bootloader/bootloader.bin /hww/bootloader.bin
-uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --elf build/bootloader/bootloader.elf --out /hww/bundle
+if [ -f SConscript.bootloader ]; then
+    cp build/bootloader/bootloader.bin /hww/bootloader.bin
+    uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --elf build/bootloader/bootloader.elf --out /hww/bundle
+else
+    A=build/artifacts/$TREZOR_MODEL
+    cp $A/bootloader.bin /hww/bootloader.bin
+    uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --compdb $A/bootloader.cc.json \
+        --elf $A/bootloader.elf --map $A/bootloader.map --out /hww/bundle
+fi
 EOS
     TREZOR_SNAPSHOT_NETWORK=${TREZOR_SNAPSHOT_NETWORK:-host} trezor_in_snapshot "$RUN/build/.script"
     cmp -s "$RUN/build/bootloader.bin" "$(trezor_boot_official_bin)" ||
@@ -358,16 +366,24 @@ trezor_boot_extract() {
     # The build leaves the header's code hashes zero (the signing tool fills them; the
     # fingerprint build-docker.sh prints recomputes them): compare with them zeroed on both
     # sides, the published hashes being checked against the code above.
-    python3 -I -c 'import sys
+    # TRZQ (Safe 7): the build signs with development keys; the header and the code are
+    # compared with the signatures zeroed on both sides (the published root being computed
+    # from them above).
+    python3 -I -c 'import json, sys
 a = bytearray(open(sys.argv[1], "rb").read()); b = bytearray(open(sys.argv[2], "rb").read())
-a[0x20:0x220] = bytes(0x200); b[0x20:0x220] = bytes(0x200)
-sys.exit(a != b)' "$ex/unsigned.bin" "$official" && same=true
+info = json.load(open(sys.argv[3]))
+if info["format"] == "trezor-boot-trzq":
+    s, e = info["signatures_range"]
+    b[s:e] = bytes(e - s)
+else:
+    a[0x20:0x220] = bytes(0x200); b[0x20:0x220] = bytes(0x200)
+sys.exit(a != b)' "$ex/unsigned.bin" "$official" "$ex/image.json" && same=true
     jq --argjson same "$same" --arg built "$(sha256 "$official")" --arg cpu "$CVERIF_CPU" \
-        '. + {rebuild_identical: $same, rebuild_compared: "signature and code hashes zeroed",
+        '. + {rebuild_identical: $same, rebuild_compared: (if .format == "trezor-boot-trzq" then "signatures zeroed" else "signature and code hashes zeroed" end),
               rebuild_sha256: $built, cpu: $cpu}' \
         "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
     if $same; then
-        log "published image (signature and code hashes zeroed) is byte-identical to the reproducible build"
+        log "published image (signatures, and code hashes of TRZB headers, zeroed) is byte-identical to the reproducible build"
     else
         warn "published image differs from the reproducible build"
     fi

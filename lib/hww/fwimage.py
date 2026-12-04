@@ -202,9 +202,52 @@ def trezor_core(img, header_addr, vhdr_len, chunk_size=None, hash_name=None):
     return info, bytes(unsigned), code
 
 
+TRZQ_PQ_SIG_LEN, TRZQ_EC_SIG_LEN, TRZQ_SIGS = 7856, 64, 2
+
+
+def trezor_boot_q(img, header_addr):
+    """Trezor Safe 7 bootloader: boot header TRZQ (core/embed/sec/image/inc/sec/boot_header.h),
+    then the code at header_addr + header_size. The header's authenticated part (auth_size
+    bytes) and the code are the leaf of a Merkle tree, sha256(0x00 || auth || sha256(code));
+    the proof nodes that follow (count, then 32-byte nodes) give the root, which two SLH-DSA
+    and two EC signatures sign (checked by the boardloader; not here)."""
+    hdrlen, auth, codelen = u32(img, 0x1C), u32(img, 0x20), u32(img, 0x24)
+    if len(img) != hdrlen + codelen:
+        raise SystemExit("header size %d + code size %d != file size %d" % (hdrlen, codelen, len(img)))
+    nodes = u32(img, auth)
+    sig_start = auth + 4 + 32 * nodes
+    sig_end = sig_start + TRZQ_SIGS * (TRZQ_PQ_SIG_LEN + TRZQ_EC_SIG_LEN)
+    if sig_end + 4 > hdrlen:
+        raise SystemExit("Merkle proof and signatures overrun the header")
+    code = img[hdrlen:]
+    root = hashlib.sha256(b"\x00" + img[:auth] + hashlib.sha256(code).digest()).digest()
+    leaf = root
+    for i in range(nodes):
+        n = img[auth + 4 + 32 * i:auth + 36 + 32 * i]
+        root = hashlib.sha256(b"\x01" + min(n, root) + max(n, root)).digest()
+    unsigned = bytearray(img)
+    unsigned[sig_start:sig_end] = bytes(sig_end - sig_start)
+    v = img[0x0C:0x10]
+    info = {"format": "trezor-boot-trzq", "hw_model": img[4:8].decode("ascii", "replace"),
+            "hw_revision": u32(img, 8), "version": "%d.%d.%d" % tuple(v[:3]),
+            "fix_version": "%d.%d.%d" % tuple(img[0x10:0x13]),
+            "min_prev_version": "%d.%d.%d" % tuple(img[0x14:0x17]),
+            "monotonic_version": img[0x18], "sigmask": img[0x19],
+            "header_len": hdrlen, "auth_len": auth, "code_len": codelen,
+            "storage_address": u32(img, 0x28), "firmware_root": img[0x2C:0x4C].hex(),
+            "merkle_proof_nodes": nodes, "merkle_leaf": leaf.hex(), "merkle_root": root.hex(),
+            "signatures_range": [sig_start, sig_end], "firmware_type": img[sig_end],
+            "header_addr": header_addr, "code_addr": header_addr + hdrlen,
+            "signed": any(img[sig_start:sig_end]),
+            "signatures_checked": False}
+    return info, bytes(unsigned), code
+
+
 def trezor_boot(img, header_addr, chunk_size, hash_name):
     """Trezor T / Safe bootloader: header (TRZB, the firmware header's layout), code. Signed
     by SatoshiLabs' keys (sigmask, signature), checked by the boardloader."""
+    if img[:4] == b"TRZQ":
+        return trezor_boot_q(img, header_addr)
     if img[:4] != b"TRZB":
         raise SystemExit("not a core bootloader image (no TRZB magic)")
     hdrlen = u32(img, 4)
