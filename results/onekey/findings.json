@@ -1,0 +1,51 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "onekey",
+ "version": null,
+ "findings": [
+  {
+   "id": "legacy-build-script-fails",
+   "kind": "reproducibility",
+   "severity": "low",
+   "title": "Classic 1S: the published build-docker.sh fails before saving the firmware",
+   "summary": "In `OneKeyHQ/firmware-classic1s`, the script `build-docker.sh` generates for the legacy firmware ends with `cp bootloader/*.bin build/bootloader/bootloader.bin` and `cp intermediate_fw/*.bin build/intermediate_fw/inter.bin`. Both globs match two files, so `cp` fails after the firmware is built, and the container (`--rm`, building in `/tmp`) is discarded with the firmware in it. The script also insists on `docker run -it`, under which `poetry install` stopped without a message in our run. We build the image with `build-docker.sh --skip-core --skip-legacy` unmodified, then run its legacy script line for line without `-it` and without the two `cp` lines. With that, the build reproduces the published image (see each release).",
+   "confidence": "high",
+   "references": ["../../docs/vendors/onekey-legacy.md#build"]
+  },
+  {
+   "id": "no-published-hashes",
+   "kind": "supply-chain",
+   "severity": "low",
+   "title": "OneKey publishes no firmware hashes or fingerprints",
+   "summary": "The GitHub release notes of `OneKeyHQ/firmware-classic1s` give no hash, and the `fingerprint` fields of the OneKey app's update channel (`https://data.onekey.so/config.json`) are empty. What ties a download to the release is GitHub's own sha256 digest of the asset, checked here, and the commit in the file name, which the release tag resolves to.",
+   "confidence": "high",
+   "references": ["../../docs/vendors/onekey-legacy.md#release-channel"]
+  },
+  {
+   "id": "app-installs-combined-image",
+   "kind": "integrity",
+   "severity": "info",
+   "title": "The OneKey app installs the GitHub MCU image followed by the encrypted SE firmware",
+   "summary": "For the Classic 1S the app's update channel serves `classic1s.<version>-Stable-<commit>_thd89_....signed.bin` from `web.onekey-asset.com`. For 3.21.0 it is byte-for-byte the GitHub MCU image followed by the GitHub `thd89_..._0x10.enc.signed.bin` (secure-element firmware, encrypted, out of scope), and equals the combined asset of the GitHub release. So the MCU code verified here is the code the app installs.",
+   "confidence": "high"
+  },
+  {
+   "id": "reproducible-build-doc-unadapted",
+   "kind": "documentation",
+   "severity": "info",
+   "title": "The reproducible-build document is Trezor's, unedited",
+   "summary": "`docs/common/reproducible-build.md` in the OneKey trees still describes Trezor's tags, file names and the Trezor One legacy header; nothing documents OneKey's header (four signatures, 256 KiB chunk hashes) or how to compare a local build with a published OneKey image. The procedure used here is in the vendor document.",
+   "confidence": "high",
+   "references": ["../../docs/vendors/onekey-legacy.md"]
+  },
+  {
+   "id": "classic-mini-build-date",
+   "kind": "reproducibility",
+   "severity": "low",
+   "title": "Classic and Mini (OneKeyHQ/firmware): the build date is compiled into the firmware",
+   "summary": "In `OneKeyHQ/firmware` (tags `classic/v*`, `mini/v*`), `legacy/firmware/Makefile` names the firmware `classic.<version>-Stable-$(date +%m%d)-<commit>` and compiles that name in (`-DBUILD_ID`). A rebuild on another day differs in that string unless the date is faked; the date is in the published file name. Not run here. The Classic 1S tree no longer does this.",
+   "confidence": "medium",
+   "references": ["../../docs/vendors/onekey-legacy.md#onekey-classic-and-mini-repository-onekeyhqfirmware"]
+  }
+ ]
+}
