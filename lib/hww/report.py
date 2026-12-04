@@ -214,6 +214,17 @@ def readme(s, has_findings):
             L.append("| %s | %s | %d | %s |" % (o, " | ".join(str(v.get(k, 0)) for k in kinds), t, pct(t, tot)))
         L.append("| total | %s | %d | |" % (" | ".join("" for _ in kinds), tot))
         L.append("")
+        if comp.get("embedded"):
+            L.append("Binaries embedded in the image (the published bytes):")
+            L.append("")
+            for e in comp["embedded"]:
+                d = e.get("deflated") or e
+                L.append("- `%s` at %#x, %d bytes, sha256 `%s`%s%s" % (
+                    e["section"], e["addr"], e["size"], e["sha256"],
+                    "; raw deflate of %d bytes, sha256 `%s`" % (d["size"], d["sha256"]) if e.get("deflated") else "",
+                    "; a `%s` image%s" % (d["magic"], " version " + d["version"] if d.get("version") else "")
+                    if d.get("magic") else ""))
+            L.append("")
     return "\n".join(L)
 
 

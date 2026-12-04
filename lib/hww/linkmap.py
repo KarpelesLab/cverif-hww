@@ -19,10 +19,13 @@ Only the Python standard library is used.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import struct
 import sys
+import zlib
 
 TOOLCHAIN_LIBS = re.compile(r"(^|/)(libgcc|libc|libc_nano|libm|libnosys|libg|libg_nano|libstdc\+\+)\.a$")
 
@@ -120,6 +123,41 @@ def kind_of(osect, isect):
     return "other"
 
 
+EMBEDDED = []  # binaries embedded in the image (published bytes), see identify()
+
+
+def elf_bytes(path, addr, size):
+    """SIZE bytes at virtual address ADDR of the ELF32 file PATH (a PROGBITS section)."""
+    with open(path, "rb") as f:
+        b = f.read()
+    shoff, = struct.unpack_from("<I", b, 0x20)
+    shentsize, shnum = struct.unpack_from("<HH", b, 0x2E)
+    for i in range(shnum):
+        _, sh_type, _, sh_addr, sh_offset, sh_size = struct.unpack_from("<IIIIII", b, shoff + i * shentsize)
+        if sh_type == 1 and sh_addr <= addr and addr + size <= sh_addr + sh_size:
+            return b[sh_offset + addr - sh_addr:sh_offset + addr - sh_addr + size]
+    return None
+
+
+def identify(data):
+    """What an embedded binary is: its sha256, and if it is a raw-deflate stream (xbuild's
+    embed_compressed_binary), the same of its content; with the Trezor header it starts
+    with (magic, version), when it has one."""
+    out = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    try:
+        d = zlib.decompress(data, -15)
+        out["deflated"] = {"size": len(d), "sha256": hashlib.sha256(d).hexdigest()}
+        data = d
+        where = out["deflated"]
+    except zlib.error:
+        where = out
+    if data[:3] == b"TRZ":
+        where["magic"] = data[:4].decode("ascii", "replace")
+        if data[:4] in (b"TRZB", b"TRZF"):
+            where["version"] = "%d.%d.%d" % tuple(data[0x10:0x13])
+    return out
+
+
 def part_composition(run, part, claimed):
     bundle = os.path.join(run, "build", part.get("bundle", "bundle"))
     with open(os.path.join(bundle, "link.map")) as f:
@@ -131,6 +169,7 @@ def part_composition(run, part, claimed):
     # address -> load address, per section of the image
     secs = [(s["name"], s["addr"], s["load_addr"], s["size"]) for s in sections]
     rows = {}
+    embedded = EMBEDDED
     ranges = [(s[2], s[2] + s[3]) for s in secs]
     merged = []
     for a, b in sorted(claimed):
@@ -147,6 +186,10 @@ def part_composition(run, part, claimed):
             continue
         key = (origin_of(isect, path, sources), kind_of(osect, isect))
         rows[key] = rows.get(key, 0) + size
+        if key[0].startswith("embedded binary"):
+            data = elf_bytes(os.path.join(run, "extract", part["elf"]), addr, size)
+            if data is not None:
+                embedded.append(dict(identify(data), section=isect, addr=lma, part=part.get("name")))
     return rows, ranges
 
 
@@ -168,7 +211,7 @@ def main():
             table.setdefault(o, {}).setdefault(k, 0)
             table[o][k] += n
     total = sum(sum(v.values()) for v in table.values())
-    out = {"total_bytes": total, "image_code_len": img.get("code_len"), "per_part": per_part,
+    out = {"total_bytes": total, "image_code_len": img.get("code_len"), "per_part": per_part, "embedded": EMBEDDED,
            "by_origin": {o: dict(sorted(v.items())) for o, v in sorted(table.items())}}
     with open(os.path.join(a.run, "extract", "composition.json"), "w") as f:
         json.dump(out, f, indent=1)
