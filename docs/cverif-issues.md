@@ -4,6 +4,10 @@ Limits of cverif met while verifying vendor firmware. Each one costs coverage (a
 file, an unproved function) or produces a false `MISMATCH`. They are reported to cverif;
 this list says which results they affect and whether this repository works around them.
 
+**cverif 0.1.2** (changelog of 2026-12-04) addresses 1, 2, 3, 5 (`--compile-commands`),
+6, 7, 8, 9, 10 and 11, and 12 for callers passing array lengths. 13, 14 and 15 are not
+in it. Each entry stays here until a rerun of the result it names confirms the fix.
+
 | # | Issue | Seen in | Effect | Workaround here |
 |---|---|---|---|---|
 | 1 | An empty declaration inside a struct (`;;`, e.g. a macro that ends in `;` used as `M(x);`) is a parse error: `type expected, found ';'`. GCC accepts it (a pedantic warning). Still in cverif 0.1.1 (OneKey Classic 1S). | Trezor One `legacy/firmware/config.h:57` (`STORAGE_BYTES(private_key, 32);`); OneKey Classic 1S, same line (`legacy/firmware/config.h:61`) | 11 firmware files skipped (`fsm.c`, `config.c`, `signing.c`, `u2f.c`, ...), their code counted as unverified; Classic 1S: 21 files skipped (`fsm.c`, `config.c`, `protect.c`, `se_chip.c`, `layout2.c`, ...) | none (would mean editing vendor source) |
