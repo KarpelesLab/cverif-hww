@@ -26,15 +26,17 @@ how it is done, and the [results](results/).
 
 ## Status
 
-| Vendor | Device | Firmware | Status |
+| Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | Model One (`trezor/t1b1`) | legacy, C, Cortex-M3 | pipeline working |
-| Trezor | Model T, Safe 3/5/7 | core: C + MicroPython + Rust | planned (C parts only) |
-| OneKey | Pro, Classic 1S, Touch, Classic, Mini | Trezor forks | planned |
-| Coldcard | Mk4, Q | MicroPython + C | planned |
-| BitBox | BitBox02 | C + Rust | planned |
-| Keystone | 3 Pro | C | planned |
-| KeepKey | KeepKey | C | planned |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); verify to run |
+| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); published, cverif 0.1.1: re-run |
+| Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1: re-run |
+| Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
+| Trezor | `trezor/t2b1`, `trezor/t3b1` Safe 3 | core | target written, not run |
+| OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); published, cverif 0.1.1: re-run |
+| OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
+| OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork | reproduces (3.21.0); verify to run |
+| Coldcard, BitBox, Keystone, KeepKey | | | documented in docs/vendors/, no target yet |
 
 See [docs/vendors/](docs/vendors/) for what is known about each vendor's release
 channel, image format and build, and [results/](results/) for the verification reports.
@@ -80,12 +82,47 @@ bin/hww run trezor/t1b1 1.14.3        # every step
 bin/hww run trezor/t1b1 1.14.3 verify report   # some steps
 ```
 
-Everything downloaded or built goes to `work/` (ignored by git; override with
-`HWW_WORK`). Vendor builds take from minutes to an hour the first time (their Docker
-environments are large); cverif uses `HWW_JOBS` cores (default: all).
+Everything downloaded or built goes to `work/` (ignored by git). Vendor builds take from
+minutes to an hour the first time (their Docker environments are large, tens of GB of
+images in all). The build step of Trezor core and OneKey needs the network (Rust crates,
+submodules, Nix).
+
+| variable | meaning | default |
+|---|---|---|
+| `HWW_WORK` | where downloads, checkouts, builds and runs go | `work/` |
+| `HWW_JOBS` | cverif's parallel jobs (and build jobs) | all cores |
+| `HWW_TIMEOUT` | deadline of each cverif flag group, seconds; functions unfinished at it are `BOUNDED`; 0: none | 1800 |
+| `HWW_WORK_LIMIT` | cverif's effort budget per function (`--work-limit`); lower: faster, more `BOUNDED` | cverif's (500000) |
+| `HWW_CACHE` | cverif `--cache` directory: an interrupted or extended run keeps what finished | none |
+| `HWW_CT_SPECS` | constant-time specs to apply instead of the target's `CT_SPECS` (empty: none) | the target's |
+| `CVERIF` | a cverif binary to use instead of the pinned release | the pin |
+
+cverif is the slow part: about 100 s of CPU per function on average at the default work
+limit with cverif 0.1.3 (docs/cverif-issues.md, 18), so a whole firmware is days of CPU.
+Use many cores, a cache, and a deadline that fits; the flag groups of a run go one after
+the other. To finish a run whose groups hit the deadline, run `verify report` again with
+the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
 
 The cverif release is pinned in [tools/cverif.pin](tools/cverif.pin) and installed from
-crates.io, so a given result can be reproduced exactly; each result names the release.
+crates.io (`bin/hww setup`), so a given result can be reproduced exactly. Each result
+records the cverif that verified it; `bin/hww stale` lists the results verified with a
+release other than the pin, which are due to be re-run.
+
+### Queue
+
+What is to be run (each `bin/hww run <target> <version>`, every step, then triage the
+mismatches and constant-time violations in the result's `findings.json`, see
+[docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`):
+
+1. `trezor/t1b1 1.14.3`
+2. `trezor/t3t1boot 2.1.16`, `onekey/pro-bootloader 2.8.4` (re-runs; their findings.json
+   name the cverif issues behind each false alarm: check which are gone)
+3. `onekey/classic1s 3.21.0` (findings.json already holds the build and header findings)
+4. `trezor/t3t1 2.13.1`, `trezor/t2t1 2.13.1`, `onekey/pro 4.21.0` (large: kernel and application)
+5. `trezor/t2b1`, `trezor/t3b1` (latest), then the other models' bootloaders, Safe 7, KeepKey
+
+Known cverif problems that still cost coverage or give false alarms are in
+[docs/cverif-issues.md](docs/cverif-issues.md) (16, 17, 18 open in 0.1.3).
 
 ## Layout
 
