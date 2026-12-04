@@ -1,12 +1,12 @@
 # trezor/t3t1boot 2.1.16
 
-Verified on 2026-12-04 with cverif 0.1.0.
+Verified on 2026-12-04 with cverif 0.1.1.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 113 proved, 33 bounded, 102 mismatch, 5 inconclusive, 5 unsupported |
+| functions | 114 proved, 32 bounded, 102 mismatch, 5 inconclusive, 5 unsupported |
 | code bytes proved | 11568 of 124928 (9.3%) |
 | source statements and branches proved | 1211 of 4509 (26.9%) |
 | initialised data | 67 objects compared, 0 differ |
@@ -119,6 +119,13 @@ Verdicts: 102 cverif-false-alarm.
 - `__aeabi_memcpy4` at 0xc029b32: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
 - `__aeabi_memclr` at 0xc029b70: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10 (**cverif-false-alarm**, aeabi-mem)
 - `__aeabi_memclr4` at 0xc029b8a: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10 (**cverif-false-alarm**, aeabi-mem)
+
+## Constant time
+
+Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 59 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+
+Claims: 2 bounded, 1 inconclusive, 1 proved.
+
 
 ## Chain of evidence
 

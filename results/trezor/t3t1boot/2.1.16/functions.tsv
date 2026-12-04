@@ -1,259 +1,259 @@
-address	size	name	status	group	detail
-0xc01066c	72	display_fade	mismatch	0	binary calls backlight_get where the source is calling display_get_backlight
-0xc0106b4	4	gfx_bitblt_init	proved	0	
-0xc0106b8	4	gfx_bitblt_deinit	proved	0	
-0xc0106bc	4	gfx_bitblt_wait	proved	0	
-0xc0106c0	70	gfx_color16_blend_a8	proved	0	
-0xc010706	124	gfx_rgb565_fill	bounded	0	work limit; 9 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0xc01074e 0xc010762); joins no-join
-0xc010782	96	gfx_rgb565_copy_mono4	bounded	0	work limit; 15 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv1.c5.32 + hv1.c2.32): source gives 0x8d1c, binary gives 0xd1c for r0=0x141601c ret1:gfx_color16_gradient_a4=0x3f5dff88 mem[0x1416028]=0x0e mem[0x1416029]=0xba mem[0x1416032]=0x1c mem[0x1416033]=0xfc mem[0x30030028]=0xe8 mem[0x30030029]=0x7d mem[0x3003002a]=0x0c mem[0x3003002b]=0x57 (step, cut at 0xc0107a4 0xc0107ca); joins no-join
-0xc0107e2	80	gfx_rgb565_copy_rgb565	proved	0	
-0xc010832	124	gfx_rgb565_blend_mono4	bounded	0	work limit; 7 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc010856 0xc010866); joins no-join
-0xc0108ae	96	gfx_rgb565_blend_mono8	bounded	0	work limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0108ce 0xc0108e0); joins no-join
-0xc010910	116	gfx_color16_gradient_a4	unsupported	0	return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)
-0xc010acc	8	error_shutdown_ex	proved	0	
-0xc010ad4	14	error_shutdown	proved	0	
-0xc010ae4	12	__stack_chk_fail	proved	0	
-0xc010af0	8	__fatal_error	proved	0	
-0xc010af8	50	cstr_append	bounded	0	time limit; 323 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc010af8 0xc010b06); joins no-join
-0xc010b2c	124	cstr_append_int32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc010ba8	76	cstr_append_uint32_hex	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc010bf4	160	compute_pubkey	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-0xc010c94	56	read_image_header	proved	0	
-0xc010ccc	40	check_image_model	proved	0	
-0xc010cf4	92	get_image_fingerprint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc010d50	112	check_image_header_sig	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc010dc0	296	read_vendor_header	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-0xc010ee8	20	check_vendor_header_model	proved	0	
-0xc010efc	164	check_vendor_header_sig	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc010fa0	16	check_vendor_header_keys	proved	0	
-0xc010fb0	84	vendor_header_hash	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc011004	88	check_single_hash	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling hash_processor_sha256_calc
-0xc01105c	240	check_image_contents	bounded	0	time limit; 442 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc011076); joins no-join
-0xc01114c	24	show_install_restricted_screen	proved	0	
-0xc011164	168	erase_areas	mismatch	0	binary calls flash_sector_size where the source is calling mpu_get_mode
-0xc01120c	16	erase_storage	proved	0	
-0xc01121c	16	erase_device	proved	0	
-0xc01122c	140	tinf_build_tree	inconclusive	0	an internal function the compiler may call in its own way: on its own it differs (binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point), and followed from its callers (uzlib_uncompress) not all of them are proved
-0xc0112b8	50	uzlib_get_byte	proved	0	
-0xc0112ea	68	tinf_read_bits	proved	0	
-0xc01132e	92	tinf_decode_symbol	bounded	0	work limit; 17 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc011344); joins events
-0xc01138c	276	tinf_decode_trees	bounded	0	work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join
-0xc0114a0	28	uzlib_uncompress_init	proved	0	
-0xc0114bc	756	uzlib_uncompress	bounded	0	work limit; 16 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join
-0xc0117b0	120	chacha_drbg_update	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc011828	60	chacha_drbg_generate	unsupported	0	undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:108)
-0xc011864	236	chacha_drbg_reseed	unsupported	0	calls derivation_function: undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:44)
-0xc011950	96	chacha_drbg_init	unsupported	0	calls derivation_function: undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:44)
-0xc0119b0	76	ECRYPT_keysetup	proved	0	
-0xc0119fc	16	ECRYPT_ivsetup	proved	0	
-0xc011a0c	10	ECRYPT_ctrsetup	proved	0	
-0xc011a18	1272	ECRYPT_encrypt_bytes	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc011f10	28	ECRYPT_keystream_bytes	proved	0	
-0xc011f2c	42	curve25519_copy	proved	0	
-0xc011f56	84	curve25519_add	proved	0	
-0xc011faa	170	curve25519_add_after_basic	proved	0	
-0xc012054	4	curve25519_add_reduce	proved	0	
-0xc012058	176	curve25519_sub	proved	0	
-0xc012108	230	curve25519_sub_after_basic	proved	0	
-0xc0121ee	4	curve25519_sub_reduce	proved	0	
-0xc0121f4	168	curve25519_neg	proved	0	
-0xc01229c	1142	curve25519_mul	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-0xc012712	722	curve25519_square	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-0xc0129e4	738	curve25519_square_times	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-0xc012cc6	122	curve25519_expand	proved	0	
-0xc012d40	668	curve25519_contract	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc012fdc	186	curve25519_swap_conditional	proved	0	
-0xc013098	216	curve25519_pow_two5mtwo0_two250mtwo0	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc013170	180	curve25519_recip	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc013224	180	curve25519_pow_two252m3	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc0132d8	104	ed25519_hram	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-0xc013340	240	ed25519_sign_open	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc013430	200	ed25519_cosi_combine_publickeys	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0134f8	32	ed25519_verify	proved	0	
-0xc013518	50	ge25519_p1p1_to_partial	proved	0	
-0xc01354a	66	ge25519_p1p1_to_full	proved	0	
-0xc01358c	64	ge25519_full_to_pniels	proved	0	
-0xc0135cc	184	ge25519_double_p1p1	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc013684	288	ge25519_pnielsadd_p1p1	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0137a4	72	ge25519_double	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0137ec	332	ge25519_pnielsadd	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc013938	144	ge25519_pack	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc0139c8	416	ge25519_unpack_negative_vartime	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc013b68	18	ge25519_set_neutral	proved	0	
-0xc013b7c	456	ge25519_double_scalarmult_vartime	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc013d44	4	U8TO32_LE	proved	0	
-0xc013d48	288	reduce256_modm	proved	0	
-0xc013e68	1372	barrett_reduce256_modm	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
-0xc0143c4	484	expand256_modm	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling memcpy
-0xc0145a8	184	expand_raw256_modm	proved	0	
-0xc014660	60	is_reduced256_modm	bounded	0	time limit; 652 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc01466c); joins no-join
-0xc01469c	202	contract256_slidingwindow_modm	bounded	0	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-0xc014766	4	memzero	mismatch	0	binary calls bzero where the source is calling explicit_bzero
-0xc0147b8	8	sha256_Init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-0xc0147c0	488	sha256_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc0149a8	238	sha256_Update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-0xc014a96	160	sha256_Final	mismatch	0	binary calls bzero where the source is calling explicit_bzero
-0xc014b36	8	sha512_Init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-0xc014b40	1248	sha512_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-0xc015020	346	sha512_Update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-0xc01517a	186	sha512_Final	mismatch	0	binary calls bzero where the source is calling explicit_bzero
-0xc015234	96	format_ver	proved	0	
-0xc015294	12	ui_set_initial_setup	proved	0	
-0xc0152a0	12	ui_get_initial_setup	proved	0	
-0xc0152ac	56	ui_screen_boot	proved	0	
-0xc0152e4	84	ui_screen_intro	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc015338	116	ui_screen_install_confirm	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0153ac	20	ui_screen_install_start	proved	0	
-0xc0153c0	20	ui_screen_install_progress_upload	proved	0	
-0xc0153d4	10	ui_screen_wipe_confirm	proved	0	
-0xc0153de	8	ui_screen_wipe	proved	0	
-0xc0153e6	30	ui_screen_wipe_progress	inconclusive	0	argument 1 of call #1 to screen_wipe_progress: prover gave up
-0xc015404	20	ui_screen_done	proved	0	
-0xc015418	4	ui_screen_boot_stage_1	proved	0	
-0xc01541c	4	ui_screen_fail	proved	0	
-0xc015420	4	ui_screen_unlock_bootloader_confirm	proved	0	
-0xc015424	12	ui_fadein	proved	0	
-0xc015430	12	ui_fadeout	proved	0	
-0xc01543c	12	failed_jump_to_firmware	proved	0	
-0xc015448	452	real_jump_to_firmware	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-0xc01560c	18	reboot_with_fade	mismatch	0	binary calls backlight_get where the source is calling display_get_backlight
-0xc015620	604	main	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-0xc01587c	104	ui_click	bounded	0	time limit; 0 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0xc01589a 0xc0158a0); joins no-join
-0xc0158e4	44	fw_data_received	proved	0	
-0xc015910	44	version_compare	proved	0	
-0xc01593c	0	process_msg_FirmwareUpload	inconclusive	0	internal error in cverif 0.1.0 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.0/src/sym.rs:1128, called from verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-0xc015f08	0	workflow_firmware_update	inconclusive	0	internal error in cverif 0.1.0 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.0/src/sym.rs:1128, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-0xc01609c	172	workflow_wipe_device	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc016148	64	workflow_get_features	bounded	0	time limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join
-0xc016188	64	workflow_initialize	bounded	0	time limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join
-0xc0161c8	0	workflow_ping	inconclusive	0	internal error in cverif 0.1.0 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.0/src/sym.rs:1128, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-0xc016218	176	workflow_menu	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0162c8	152	handle_wait_for_host	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-0xc016360	148	workflow_bootloader	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0163f4	180	workflow_empty_device	mismatch	0	binary calls mpu_reconfig where the source is calling mpu_restore
-0xc0164a8	128	workflow_auto_update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-0xc016528	192	bootloader_process_comm	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0165e8	14	bootloader_process_usb	proved	0	
-0xc0165f6	40	workflow_ifaces_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc01661e	16	workflow_ifaces_deinit	proved	0	
-0xc01662e	8	workflow_ifaces_pause	proved	0	
-0xc016636	12	workflow_ifaces_resume	proved	0	
-0xc016642	42	read_retry	proved	0	
-0xc01666c	90	read	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-0xc0166c8	120	write	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-0xc016740	44	codec_parse_header	proved	0	
-0xc01676c	216	codec_send_msg	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-0xc016844	92	codec_recv_message	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0168a0	46	codec_flush	proved	0	
-0xc0168d0	20	usb_error	proved	0	
-0xc0168e4	24	usb_read	proved	0	
-0xc0168fc	34	usb_write	proved	0	
-0xc016920	156	usb_iface_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_start
-0xc0169bc	32	usb_iface_deinit	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_stop
-0xc0169dc	16	usb_iface_get	proved	0	
-0xc0169ec	68	read_payload	proved	0	
-0xc016a30	116	send_user_abort	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-0xc016aa4	116	send_msg_failure	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-0xc016b18	112	send_msg_success	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-0xc016b88	416	send_msg_features	bounded	0	time limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join
-0xc016d28	84	recv_msg_initialize	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016d7c	84	recv_msg_get_features	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016dd0	84	recv_msg_wipe_device	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016e24	100	recv_msg_ping	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016e88	88	recv_msg_firmware_erase	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016ee0	60	send_msg_request_firmware	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-0xc016f1c	128	recv_msg_firmware_upload	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016f9c	36	recv_msg_unknown	proved	0	
-0xc016fc0	20	protob_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc016fd4	6	protob_get_iface_flag	proved	0	
-0xc016fda	36	protob_get_msg_header	proved	0	
-0xc017000	120	check_vendor_header_lock	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-0xc017078	260	fw_check	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc01717c	104	ensure_bootloader_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-0xc0171e4	92	check_firmware_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-0xc017240	104	ensure_firmware_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-0xc0172a8	88	workflow_unlock_bootloader	mismatch	0	binary calls mpu_reconfig where the source is calling mpu_restore
-0xc017300	214	load_descriptor_values	proved	0	
-0xc0173d6	80	advance_iterator	proved	0	
-0xc017426	30	pb_field_iter_begin	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc017444	38	pb_field_iter_begin_extension	proved	0	
-0xc01746a	22	pb_field_iter_next	bounded	0	time limit; 31 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-join
-0xc017480	98	pb_field_iter_find	bounded	0	step limit; 3 paths proved; induction budget: step limit while looking for a path through the loop; joins no-join
-0xc0174e2	68	pb_field_iter_find_extension	bounded	0	step limit; 4 paths proved; induction budget: step limit while looking for a path through the loop; joins no-join
-0xc017526	4	pb_field_iter_begin_const	proved	0	
-0xc01752a	4	pb_field_iter_begin_extension_const	proved	0	
-0xc01752e	52	pb_default_field_callback	proved	0	
-0xc017562	186	pb_validate_utf8	proved	0	
-0xc01761c	30	buf_read	proved	0	
-0xc01763c	56	pb_readbyte	proved	0	
-0xc017674	196	pb_decode_varint32_eof	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017738	152	pb_read	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0177d0	6	pb_decode_varint32	proved	0	
-0xc0177d8	140	pb_decode_varint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017864	72	pb_decode_tag	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0178ac	172	pb_skip_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017958	96	pb_make_string_substream	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0179b8	36	pb_close_string_substream	proved	0	
-0xc0179dc	60	pb_decode_bool	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017a18	76	pb_decode_svarint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017a64	56	pb_decode_fixed32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017a9c	60	pb_decode_fixed64	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017ad8	900	decode_basic_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc017e5c	592	decode_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0180ac	320	pb_message_set_to_defaults	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0181ec	600	pb_decode_inner	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc018444	120	pb_decode_ex	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0184bc	244	pb_check_proto3_default_value	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc0185b0	68	pb_write	proved	0	
-0xc0185f4	164	pb_encode_varint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc018698	18	pb_encode_svarint	proved	0	
-0xc0186ac	52	pb_encode_fixed32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc0186e0	76	pb_encode_fixed64	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc01872c	12	pb_encode_tag	proved	0	
-0xc018738	68	pb_encode_tag_for_field	proved	0	
-0xc01877c	32	pb_encode_string	proved	0	
-0xc01879c	192	pb_encode_submessage	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc01885c	456	encode_basic_field	proved	0	
-0xc018a24	336	encode_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc018b74	152	pb_encode	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-0xc01b8f8	2	notify_send	proved	0	
-0xc01bb6c	128	monoctr_read	bounded	0	path limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01bb9a); joins no-cut-pair
-0xc01bbec	136	monoctr_write	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc01bc74	212	drbg_random8	unsupported	0	instruction `.unsupported 0xe8d63fcf` at 0xc01bc88
-0xc01bd48	140	rdi_handler	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-0xc01bdd8	140	random_delays_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-0xc01be64	68	wait_random	proved	0	
-0xc01e5dc	8	system_exit	proved	0	
-0xc01e5e4	28	system_exit_error_ex	proved	0	
-0xc01e600	24	system_exit_fatal_ex	proved	0	
-0xc01e618	66	system_exit_error	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-0xc01e65a	50	system_exit_fatal	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-0xc021fb0	24	on_check_read_ready	proved	0	
-0xc021fc8	32	on_task_created	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systick_ms
-0xc021fe8	56	on_event_poll	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc022020	16	touch_poll_init	proved	0	
-0xc022030	6	touch_poll_deinit	proved	0	
-0xc022038	192	touch_fsm_get_event	proved	0	
-0xc0220f8	40	touch_get_event	proved	0	
-0xc022120	38	lx154a2422cpt23_touch_correction	proved	0	
-0xc022146	48	gfx_color16_to_color32	proved	0	
-0xc022176	70	gfx_color16_blend_a8	proved	0	
-0xc0221bc	24	gfx_bitblt_check_src_x	proved	0	
-0xc0221d4	24	gfx_bitblt_check_dst_x	proved	0	
-0xc0229a0	88	get_sector_and_offset	proved	0	
-0xc0229f8	40	erase_sector	proved	0	
-0xc022a20	38	flash_area_get_size	proved	0	
-0xc022a46	72	flash_area_get_address	proved	0	
-0xc022a90	88	flash_area_write_quadword	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_quadword
-0xc022ae8	88	flash_area_write_burst	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_burst
-0xc022b40	96	flash_area_write_block	mismatch	0	binary calls flash_write_quadword where the source is calling flash_write_block
-0xc022ba0	256	flash_area_write_data_padded	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-0xc022ca0	16	flash_area_write_data	proved	0	
-0xc022cb0	150	flash_area_erase_bulk	bounded	0	path limit; 221 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc022cc0 0xc022cea 0xc022cc4 0xc022cca 0xc022d18); joins no-cut-pair
-0xc022d46	8	flash_area_erase	proved	0	
-0xc022d4e	110	flash_area_erase_partial	proved	0	
-0xc0297de	12	__aeabi_llsl	proved	0	
-0xc029b0e	12	__aeabi_memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00
-0xc029b32	12	__aeabi_memcpy4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00
-0xc029b70	12	__aeabi_memclr	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10
-0xc029b8a	12	__aeabi_memclr4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10
+address	size	name	status	group	detail	ct
+0xc01066c	72	display_fade	mismatch	0	binary calls backlight_get where the source is calling display_get_backlight	
+0xc0106b4	4	gfx_bitblt_init	proved	0		
+0xc0106b8	4	gfx_bitblt_deinit	proved	0		
+0xc0106bc	4	gfx_bitblt_wait	proved	0		
+0xc0106c0	70	gfx_color16_blend_a8	proved	0		
+0xc010706	124	gfx_rgb565_fill	bounded	0	work limit; 9 paths proved; induction budget: work limit (step, cut at 0xc01074e 0xc010772); joins no-cut-pair	
+0xc010782	96	gfx_rgb565_copy_mono4	bounded	0	work limit; 15 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv1.c5.32 + hv1.c2.32): source gives 0x8d1c, binary gives 0xd1c for r0=0x141601c ret1:gfx_color16_gradient_a4=0x3f5dff88 mem[0x1416028]=0x0e mem[0x1416029]=0xba mem[0x1416032]=0x1c mem[0x1416033]=0xfc mem[0x30030028]=0x64 mem[0x30030029]=0x52 mem[0x3003002a]=0x6a mem[0x3003002b]=0x00 (step, cut at 0xc0107a4 0xc0107ca); joins budget	
+0xc0107e2	80	gfx_rgb565_copy_rgb565	proved	0		
+0xc010832	124	gfx_rgb565_blend_mono4	bounded	0	work limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc010856); joins no-cut-pair	
+0xc0108ae	96	gfx_rgb565_blend_mono8	bounded	0	work limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0108ce); joins no-cut-pair	
+0xc010910	116	gfx_color16_gradient_a4	unsupported	0	return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)	
+0xc010acc	8	error_shutdown_ex	proved	0		
+0xc010ad4	14	error_shutdown	proved	0		
+0xc010ae4	12	__stack_chk_fail	proved	0		
+0xc010af0	8	__fatal_error	proved	0		
+0xc010af8	50	cstr_append	proved	0		
+0xc010b2c	124	cstr_append_int32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc010ba8	76	cstr_append_uint32_hex	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc010bf4	160	compute_pubkey	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point	
+0xc010c94	56	read_image_header	proved	0		
+0xc010ccc	40	check_image_model	proved	0		
+0xc010cf4	92	get_image_fingerprint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc010d50	112	check_image_header_sig	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc010dc0	296	read_vendor_header	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point	
+0xc010ee8	20	check_vendor_header_model	proved	0		
+0xc010efc	164	check_vendor_header_sig	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc010fa0	16	check_vendor_header_keys	proved	0		
+0xc010fb0	84	vendor_header_hash	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc011004	88	check_single_hash	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling hash_processor_sha256_calc	
+0xc01105c	240	check_image_contents	bounded	0	path limit; 1075 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0xc011076 0xc01110a 0xc011128 0xc011128); joins no-cut-pair	
+0xc01114c	24	show_install_restricted_screen	proved	0		
+0xc011164	168	erase_areas	mismatch	0	binary calls flash_sector_size where the source is calling mpu_get_mode	
+0xc01120c	16	erase_storage	proved	0		
+0xc01121c	16	erase_device	proved	0		
+0xc01122c	140	tinf_build_tree	inconclusive	0	an internal function the compiler may call in its own way: on its own it differs (binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point), and followed from its callers (uzlib_uncompress) not all of them are proved	
+0xc0112b8	50	uzlib_get_byte	proved	0		
+0xc0112ea	68	tinf_read_bits	proved	0		
+0xc01132e	92	tinf_decode_symbol	bounded	0	work limit; 5 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc011344); joins events	
+0xc01138c	276	tinf_decode_trees	bounded	0	work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair	
+0xc0114a0	28	uzlib_uncompress_init	proved	0		
+0xc0114bc	756	uzlib_uncompress	bounded	0	work limit; 16 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join	
+0xc0117b0	120	chacha_drbg_update	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc011828	60	chacha_drbg_generate	unsupported	0	undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:108)	
+0xc011864	236	chacha_drbg_reseed	unsupported	0	calls derivation_function: undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:44)	
+0xc011950	96	chacha_drbg_init	unsupported	0	calls derivation_function: undeclared identifier __FILE_NAME__ (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a715f9b7a73b4ed74/work/runs/trezor/t3t1boot/2.1.16/build/bundle/root/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha_drbg.c:44)	
+0xc0119b0	76	ECRYPT_keysetup	proved	0		proved
+0xc0119fc	16	ECRYPT_ivsetup	proved	0		
+0xc011a0c	10	ECRYPT_ctrsetup	proved	0		
+0xc011a18	1272	ECRYPT_encrypt_bytes	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc011f10	28	ECRYPT_keystream_bytes	proved	0		
+0xc011f2c	42	curve25519_copy	proved	0		
+0xc011f56	84	curve25519_add	proved	0		
+0xc011faa	170	curve25519_add_after_basic	proved	0		
+0xc012054	4	curve25519_add_reduce	proved	0		
+0xc012058	176	curve25519_sub	proved	0		
+0xc012108	230	curve25519_sub_after_basic	proved	0		
+0xc0121ee	4	curve25519_sub_reduce	proved	0		
+0xc0121f4	168	curve25519_neg	proved	0		
+0xc01229c	1142	curve25519_mul	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0xc012712	722	curve25519_square	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0xc0129e4	738	curve25519_square_times	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0xc012cc6	122	curve25519_expand	proved	0		
+0xc012d40	668	curve25519_contract	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc012fdc	186	curve25519_swap_conditional	proved	0		
+0xc013098	216	curve25519_pow_two5mtwo0_two250mtwo0	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc013170	180	curve25519_recip	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc013224	180	curve25519_pow_two252m3	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc0132d8	104	ed25519_hram	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero	
+0xc013340	240	ed25519_sign_open	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc013430	200	ed25519_cosi_combine_publickeys	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0134f8	32	ed25519_verify	proved	0		
+0xc013518	50	ge25519_p1p1_to_partial	proved	0		
+0xc01354a	66	ge25519_p1p1_to_full	proved	0		
+0xc01358c	64	ge25519_full_to_pniels	proved	0		
+0xc0135cc	184	ge25519_double_p1p1	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc013684	288	ge25519_pnielsadd_p1p1	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0137a4	72	ge25519_double	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0137ec	332	ge25519_pnielsadd	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc013938	144	ge25519_pack	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc0139c8	416	ge25519_unpack_negative_vartime	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc013b68	18	ge25519_set_neutral	proved	0		
+0xc013b7c	456	ge25519_double_scalarmult_vartime	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc013d44	4	U8TO32_LE	proved	0		
+0xc013d48	288	reduce256_modm	proved	0		
+0xc013e68	1372	barrett_reduce256_modm	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
+0xc0143c4	484	expand256_modm	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling memcpy	
+0xc0145a8	184	expand_raw256_modm	proved	0		
+0xc014660	60	is_reduced256_modm	bounded	0	path limit; 1149 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc01466c); joins events	
+0xc01469c	202	contract256_slidingwindow_modm	bounded	0	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
+0xc014766	4	memzero	mismatch	0	binary calls bzero where the source is calling explicit_bzero	inconclusive
+0xc0147b8	8	sha256_Init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero	
+0xc0147c0	488	sha256_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0xc0149a8	238	sha256_Update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy	
+0xc014a96	160	sha256_Final	mismatch	0	binary calls bzero where the source is calling explicit_bzero	
+0xc014b36	8	sha512_Init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero	
+0xc014b40	1248	sha512_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0xc015020	346	sha512_Update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy	
+0xc01517a	186	sha512_Final	mismatch	0	binary calls bzero where the source is calling explicit_bzero	
+0xc015234	96	format_ver	proved	0		
+0xc015294	12	ui_set_initial_setup	proved	0		
+0xc0152a0	12	ui_get_initial_setup	proved	0		
+0xc0152ac	56	ui_screen_boot	proved	0		
+0xc0152e4	84	ui_screen_intro	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc015338	116	ui_screen_install_confirm	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0153ac	20	ui_screen_install_start	proved	0		
+0xc0153c0	20	ui_screen_install_progress_upload	proved	0		
+0xc0153d4	10	ui_screen_wipe_confirm	proved	0		
+0xc0153de	8	ui_screen_wipe	proved	0		
+0xc0153e6	30	ui_screen_wipe_progress	inconclusive	0	argument 1 of call #1 to screen_wipe_progress: prover gave up	
+0xc015404	20	ui_screen_done	proved	0		
+0xc015418	4	ui_screen_boot_stage_1	proved	0		
+0xc01541c	4	ui_screen_fail	proved	0		
+0xc015420	4	ui_screen_unlock_bootloader_confirm	proved	0		
+0xc015424	12	ui_fadein	proved	0		
+0xc015430	12	ui_fadeout	proved	0		
+0xc01543c	12	failed_jump_to_firmware	proved	0		
+0xc015448	452	real_jump_to_firmware	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal	
+0xc01560c	18	reboot_with_fade	mismatch	0	binary calls backlight_get where the source is calling display_get_backlight	
+0xc015620	604	main	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer	
+0xc01587c	104	ui_click	bounded	0	path limit; 0 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0xc01589a 0xc0158a0); joins no-cut-pair	
+0xc0158e4	44	fw_data_received	proved	0		
+0xc015910	44	version_compare	proved	0		
+0xc01593c	0	process_msg_FirmwareUpload	inconclusive	0	internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it	
+0xc015f08	0	workflow_firmware_update	inconclusive	0	internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it	
+0xc01609c	172	workflow_wipe_device	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc016148	64	workflow_get_features	bounded	0	work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join	
+0xc016188	64	workflow_initialize	bounded	0	work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join	
+0xc0161c8	0	workflow_ping	inconclusive	0	internal error in cverif 0.1.1 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.1/src/sym.rs:1369, called from verify::run_seg < verify::loops::explore < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it	
+0xc016218	176	workflow_menu	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0162c8	152	handle_wait_for_host	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect	
+0xc016360	148	workflow_bootloader	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0163f4	180	workflow_empty_device	mismatch	0	binary calls mpu_reconfig where the source is calling mpu_restore	
+0xc0164a8	128	workflow_auto_update	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect	
+0xc016528	192	bootloader_process_comm	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0165e8	14	bootloader_process_usb	proved	0		
+0xc0165f6	40	workflow_ifaces_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc01661e	16	workflow_ifaces_deinit	proved	0		
+0xc01662e	8	workflow_ifaces_pause	proved	0		
+0xc016636	12	workflow_ifaces_resume	proved	0		
+0xc016642	42	read_retry	proved	0		
+0xc01666c	90	read	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy	
+0xc0166c8	120	write	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy	
+0xc016740	44	codec_parse_header	proved	0		
+0xc01676c	216	codec_send_msg	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero	
+0xc016844	92	codec_recv_message	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0168a0	46	codec_flush	proved	0		
+0xc0168d0	20	usb_error	proved	0		
+0xc0168e4	24	usb_read	proved	0		
+0xc0168fc	34	usb_write	proved	0		
+0xc016920	156	usb_iface_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_start	
+0xc0169bc	32	usb_iface_deinit	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_stop	
+0xc0169dc	16	usb_iface_get	proved	0		
+0xc0169ec	68	read_payload	proved	0		
+0xc016a30	116	send_user_abort	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero	
+0xc016aa4	116	send_msg_failure	mismatch	0	binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero	
+0xc016b18	112	send_msg_success	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero	
+0xc016b88	416	send_msg_features	bounded	0	work limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join	
+0xc016d28	84	recv_msg_initialize	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016d7c	84	recv_msg_get_features	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016dd0	84	recv_msg_wipe_device	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016e24	100	recv_msg_ping	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016e88	88	recv_msg_firmware_erase	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016ee0	60	send_msg_request_firmware	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal	
+0xc016f1c	128	recv_msg_firmware_upload	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016f9c	36	recv_msg_unknown	proved	0		
+0xc016fc0	20	protob_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc016fd4	6	protob_get_iface_flag	proved	0		
+0xc016fda	36	protob_get_msg_header	proved	0		
+0xc017000	120	check_vendor_header_lock	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal	
+0xc017078	260	fw_check	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc01717c	104	ensure_bootloader_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal	
+0xc0171e4	92	check_firmware_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal	
+0xc017240	104	ensure_firmware_min_version	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal	
+0xc0172a8	88	workflow_unlock_bootloader	mismatch	0	binary calls mpu_reconfig where the source is calling mpu_restore	
+0xc017300	214	load_descriptor_values	proved	0		
+0xc0173d6	80	advance_iterator	proved	0		
+0xc017426	30	pb_field_iter_begin	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc017444	38	pb_field_iter_begin_extension	proved	0		
+0xc01746a	22	pb_field_iter_next	bounded	0	work limit; 48 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins budget	
+0xc017480	98	pb_field_iter_find	bounded	0	step limit; 4 paths proved; induction budget: step limit while looking for a path through the loop; joins no-join	
+0xc0174e2	68	pb_field_iter_find_extension	bounded	0	step limit; 14 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0174f2); joins no-join	
+0xc017526	4	pb_field_iter_begin_const	proved	0		
+0xc01752a	4	pb_field_iter_begin_extension_const	proved	0		
+0xc01752e	52	pb_default_field_callback	proved	0		
+0xc017562	186	pb_validate_utf8	proved	0		
+0xc01761c	30	buf_read	proved	0		
+0xc01763c	56	pb_readbyte	proved	0		
+0xc017674	196	pb_decode_varint32_eof	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017738	152	pb_read	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0177d0	6	pb_decode_varint32	proved	0		
+0xc0177d8	140	pb_decode_varint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017864	72	pb_decode_tag	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0178ac	172	pb_skip_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017958	96	pb_make_string_substream	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0179b8	36	pb_close_string_substream	proved	0		
+0xc0179dc	60	pb_decode_bool	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017a18	76	pb_decode_svarint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017a64	56	pb_decode_fixed32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017a9c	60	pb_decode_fixed64	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017ad8	900	decode_basic_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc017e5c	592	decode_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0180ac	320	pb_message_set_to_defaults	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0181ec	600	pb_decode_inner	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc018444	120	pb_decode_ex	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0184bc	244	pb_check_proto3_default_value	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc0185b0	68	pb_write	proved	0		
+0xc0185f4	164	pb_encode_varint	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc018698	18	pb_encode_svarint	proved	0		
+0xc0186ac	52	pb_encode_fixed32	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc0186e0	76	pb_encode_fixed64	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc01872c	12	pb_encode_tag	proved	0		
+0xc018738	68	pb_encode_tag_for_field	proved	0		
+0xc01877c	32	pb_encode_string	proved	0		
+0xc01879c	192	pb_encode_submessage	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc01885c	456	encode_basic_field	proved	0		
+0xc018a24	336	encode_field	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc018b74	152	pb_encode	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point	
+0xc01b8f8	2	notify_send	proved	0		
+0xc01bb6c	128	monoctr_read	bounded	0	path limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc01bb9a 0xc01bb9e); joins no-cut-pair	
+0xc01bbec	136	monoctr_write	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc01bc74	212	drbg_random8	unsupported	0	instruction `.unsupported 0xe8d63fcf` at 0xc01bc88	
+0xc01bd48	140	rdi_handler	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal	
+0xc01bdd8	140	random_delays_init	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer	
+0xc01be64	68	wait_random	proved	0		
+0xc01e5dc	8	system_exit	proved	0		
+0xc01e5e4	28	system_exit_error_ex	proved	0		
+0xc01e600	24	system_exit_fatal_ex	proved	0		
+0xc01e618	66	system_exit_error	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen	
+0xc01e65a	50	system_exit_fatal	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen	
+0xc021fb0	24	on_check_read_ready	proved	0		
+0xc021fc8	32	on_task_created	mismatch	0	binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systick_ms	
+0xc021fe8	56	on_event_poll	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc022020	16	touch_poll_init	proved	0		
+0xc022030	6	touch_poll_deinit	proved	0		
+0xc022038	192	touch_fsm_get_event	proved	0		
+0xc0220f8	40	touch_get_event	proved	0		
+0xc022120	38	lx154a2422cpt23_touch_correction	proved	0		
+0xc022146	48	gfx_color16_to_color32	proved	0		
+0xc022176	70	gfx_color16_blend_a8	proved	0		
+0xc0221bc	24	gfx_bitblt_check_src_x	proved	0		
+0xc0221d4	24	gfx_bitblt_check_dst_x	proved	0		
+0xc0229a0	88	get_sector_and_offset	proved	0		
+0xc0229f8	40	erase_sector	proved	0		
+0xc022a20	38	flash_area_get_size	proved	0		
+0xc022a46	72	flash_area_get_address	proved	0		
+0xc022a90	88	flash_area_write_quadword	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_quadword	
+0xc022ae8	88	flash_area_write_burst	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_burst	
+0xc022b40	96	flash_area_write_block	mismatch	0	binary calls flash_write_quadword where the source is calling flash_write_block	
+0xc022ba0	256	flash_area_write_data_padded	mismatch	0	binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point	
+0xc022ca0	16	flash_area_write_data	proved	0		
+0xc022cb0	150	flash_area_erase_bulk	bounded	0	path limit; 221 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc022cc0 0xc022cea 0xc022cc4 0xc022cca 0xc022d18); joins body-too-large	
+0xc022d46	8	flash_area_erase	proved	0		
+0xc022d4e	110	flash_area_erase_partial	proved	0		
+0xc0297de	12	__aeabi_llsl	proved	0		
+0xc029b0e	12	__aeabi_memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00	
+0xc029b32	12	__aeabi_memcpy4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00	
+0xc029b70	12	__aeabi_memclr	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10	
+0xc029b8a	12	__aeabi_memclr4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10	

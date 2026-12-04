@@ -107,16 +107,16 @@
   ]
  },
  "cverif": {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "work_limit": "default"
  },
  "verify": {
   "groups": 1,
   "function_counts": {
    "mismatch": 102,
-   "proved": 113,
+   "proved": 114,
    "unsupported": 5,
-   "bounded": 33,
+   "bounded": 32,
    "inconclusive": 5
   },
   "functions": 258,
@@ -638,16 +638,150 @@
     "address": "0xc029b8a",
     "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10"
    }
-  ]
+  ],
+  "constant_time": {
+   "specs": [
+    "trezor-crypto",
+    "secp256k1-zkp",
+    "trezor-storage"
+   ],
+   "marked": [
+    {
+     "name": "sha256_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data: the compression function hashes secrets"
+    },
+    {
+     "name": "sha512_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data"
+    },
+    {
+     "name": "ECRYPT_keysetup",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "k: ChaCha20 key"
+    },
+    {
+     "name": "memzero",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "pnt: wiping must not depend on what is wiped"
+    }
+   ],
+   "absent": [
+    "aes_cbc_decrypt",
+    "aes_cbc_encrypt",
+    "aes_decrypt",
+    "aes_decrypt_key256",
+    "aes_encrypt",
+    "aes_encrypt_key128",
+    "aes_encrypt_key256",
+    "consteq",
+    "curve25519_scalarmult",
+    "curve25519_scalarmult_basepoint",
+    "derive_kek",
+    "derive_kek_v4",
+    "ecdh_multiply",
+    "ecdsa_get_public_key33",
+    "ecdsa_get_public_key65",
+    "ecdsa_sign_digest",
+    "ed25519_cosi_sign",
+    "ed25519_publickey",
+    "ed25519_publickey_keccak",
+    "ed25519_scalarmult",
+    "ed25519_sign",
+    "ed25519_sign_ext",
+    "ed25519_sign_keccak",
+    "generate_k_rfc6979",
+    "hmac_drbg_generate",
+    "hmac_drbg_init",
+    "hmac_sha256",
+    "hmac_sha256_Init",
+    "hmac_sha512",
+    "hmac_sha512_Init",
+    "init_rfc6979",
+    "is_not_wipe_code",
+    "mcu_pin_stretch",
+    "pbkdf2_hmac_sha256",
+    "pbkdf2_hmac_sha512",
+    "point_multiply",
+    "poly1305_auth",
+    "poly1305_verify",
+    "rfc7539_init",
+    "scalar_multiply",
+    "secequal",
+    "secequal32",
+    "secp256k1_ec_pubkey_create",
+    "secp256k1_ec_seckey_tweak_add",
+    "secp256k1_ec_seckey_verify",
+    "secp256k1_ecdh",
+    "secp256k1_ecdsa_sign",
+    "secp256k1_ecdsa_sign_recoverable",
+    "secp256k1_keypair_create",
+    "secp256k1_keypair_xonly_tweak_add",
+    "secp256k1_schnorrsig_sign32",
+    "xchacha20poly1305_init",
+    "zkp_bip340_get_public_key",
+    "zkp_bip340_sign_digest",
+    "zkp_bip340_tweak_private_key",
+    "zkp_ecdh_multiply",
+    "zkp_ecdsa_get_public_key33",
+    "zkp_ecdsa_get_public_key65",
+    "zkp_ecdsa_sign_digest"
+   ],
+   "dropped": [],
+   "counts": {
+    "bounded": 2,
+    "inconclusive": 1,
+    "proved": 1
+   },
+   "functions": [
+    {
+     "name": "sha256_Transform",
+     "address": "0xc0147c0",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "sha512_Transform",
+     "address": "0xc014b40",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "memzero",
+     "address": "0xc014766",
+     "claim": "inconclusive",
+     "note": "constant time not checked: the binary differs from the source",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "ECRYPT_keysetup",
+     "address": "0xc0119b0",
+     "claim": "proved",
+     "note": "constant time",
+     "checked_for": null,
+     "violation": null
+    }
+   ]
+  }
  },
  "findings": {
   "verdicts": {
    "cverif-false-alarm": 102
   },
   "ct_verdicts": {},
-  "findings": 8,
+  "findings": 9,
   "by_severity": {
-   "info": 8
+   "info": 9
   }
  }
 }

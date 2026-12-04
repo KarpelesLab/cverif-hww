@@ -19,8 +19,8 @@
 
 ## Coverage
 
-9.3% of the code bytes and 27% of the source's statements and branches are proved (113
-functions). The main limit is cverif issue 6 (`docs/cverif-issues.md`): 90 of the 166
+9.3% of the code bytes and 27% of the source's statements and branches are proved (114
+functions, cverif 0.1.1). The main limit is cverif issue 6 (`docs/cverif-issues.md`): 90 of the 166
 units include CMSIS's `cmsis_compiler.h`, whose `__CSMC__` branch contains `@`, and are
 skipped: the STM32 HAL, the drivers, the flash and MPU code. Two more are skipped for a VLA
 bound in a cast (`rtl/scm_revision.h`). The Rust UI (35% of the image) is out of scope.
@@ -65,6 +65,7 @@ verifies a static function for any input.
 - 5 `UNSUPPORTED`: `chacha_drbg_init`, `_generate`, `_reseed` (`__FILE_NAME__`, cverif
   issue 10), `drbg_random8` (`ldaexb` at `0xc01bc88`, not decoded), and
   `gfx_color16_gradient_a4` (a static cache it could not locate).
-- 33 `BOUNDED`, 5 `INCONCLUSIVE`: limits, not differences.
+- 32 `BOUNDED`, 5 `INCONCLUSIVE`: limits, not differences.
+- Constant time (marks from `ct/`): the bootloader handles no long-term secret; of the marked functions present, `ECRYPT_keysetup` (ChaCha key setup of its random generator) is proved constant time, `sha256_Transform` and `sha512_Transform` are constant time on the paths explored (time limit), `memzero` not established. No violation.
 - No stack-protector mismatch here: the bootloader is built with `-fstack-protector-strong`
   (not `-all`); `__stack_chk_fail` itself is proved.
