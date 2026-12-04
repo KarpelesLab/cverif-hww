@@ -1,0 +1,242 @@
+"""Write the published result of one run, and refresh the results index.
+
+    report.py --run RUN --out RESULTS/<target>/<version> --target T --version V
+
+Writes into the output directory:
+  summary.json    the facts of every step, machine-readable
+  README.md       the same for people
+  functions.tsv   every binary function cverif looked at: address, size, name, status, detail
+  sources.tsv     sha256 and path of every file of the source bundle (paths as in the build)
+  cverif/         cverif's text report of each flag group, and the flags of each group
+A hand-written findings.md in that directory (triage of mismatches, notes) is kept and linked.
+Then rewrites RESULTS/README.md, the index of all results.
+"""
+
+import argparse
+import datetime
+import glob
+import json
+import os
+import re
+import shutil
+
+
+def load(path, default=None):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def pin(root):
+    out = {}
+    with open(os.path.join(root, "tools", "cverif.pin")) as f:
+        for line in f:
+            m = re.match(r"^(\w+)=(\S+)", line)
+            if m:
+                out[m.group(1)] = m.group(2)
+    return out
+
+
+def strip_root(p):
+    return re.sub(r"^/reproducible-build/[^/]+/", "", p)
+
+
+def pct(a, b):
+    return "%.1f%%" % (100.0 * a / b) if b else "n/a"
+
+
+def summarise(a, root):
+    run = a.run
+    pub = load(os.path.join(run, "published", "published.json"), {})
+    src = load(os.path.join(run, "source.json"), {})
+    img = load(os.path.join(run, "extract", "image.json"), {})
+    link = load(os.path.join(run, "build", "bundle", "link.json"), {})
+    tools = load(os.path.join(run, "build", "bundle", "toolchain.json"), [])
+    tus = load(os.path.join(run, "build", "bundle", "compile_commands.json"), [])
+    merged = load(os.path.join(run, "verify", "merged.json"), {})
+    groups = load(os.path.join(run, "verify", "groups.json"), [])
+    p = pin(root)
+
+    src_proved = src_total = 0
+    for g in merged.get("groups", []):
+        s = g.get("source") or {}
+        src_proved += s.get("proved", 0)
+        src_total += s.get("total", 0)
+    fns = merged.get("functions", [])
+    mism = [f for f in fns if f["status"] == "mismatch"]
+    transplant = img.get("transplant", {})
+    return {
+        "target": a.target,
+        "version": a.version,
+        "date": datetime.date.today().isoformat(),
+        "published": pub,
+        "source": src,
+        "image": {k: img.get(k) for k in ("format", "version", "header_addr", "code_addr", "code_len",
+                                          "signed", "image_sha256", "unsigned_sha256", "code_sha256",
+                                          "rebuild_identical", "rebuild_sha256", "cpu")},
+        "header_hashes_ok": all(c["ok"] for c in img.get("chunk_hashes", [])) if img.get("chunk_hashes") else None,
+        "transplant": {
+            "sections": transplant.get("sections", []),
+            "uncovered": transplant.get("uncovered", []),
+        },
+        "build": {
+            "relink_identical": link.get("relink_identical"),
+            "translation_units": len(tus),
+            "inputs_without_source": len(link.get("inputs_without_source", [])),
+            "toolchains": [t.get("version") for t in tools],
+        },
+        "cverif": {"repo": p.get("CVERIF_REPO"), "rev": p.get("CVERIF_REV"),
+                   "work_limit": os.environ.get("HWW_WORK_LIMIT") or "default"},
+        "verify": {
+            "groups": len(groups),
+            "function_counts": merged.get("function_counts", {}),
+            "functions": len(fns),
+            "binary_proved_bytes": merged.get("binary_proved_bytes"),
+            "binary_counted_bytes": merged.get("binary_counted_bytes"),
+            "binary_coverage": merged.get("binary_coverage"),
+            "source_proved": src_proved,
+            "source_total": src_total,
+            "data_compared": merged.get("data_compared"),
+            "data_issues": len(merged.get("data_issues", [])),
+            "mismatches": [{"name": f["name"], "address": "%#x" % f["address"], "detail": f.get("detail", "")}
+                           for f in mism],
+        },
+    }
+
+
+def readme(s, has_findings):
+    v = s["verify"]
+    pub = s["published"]
+    src = s["source"]
+    img = s["image"]
+    c = v["function_counts"]
+    L = []
+    L.append("# %s %s" % (s["target"], s["version"]))
+    L.append("")
+    L.append("Verified on %s with cverif `%s`." % (s["date"], (s["cverif"]["rev"] or "?")[:12]))
+    L.append("")
+    L.append("## Result")
+    L.append("")
+    L.append("| | |")
+    L.append("|---|---|")
+    L.append("| functions | %s |" % ", ".join("%d %s" % (c[k], k) for k in
+                                                ("proved", "bounded", "mismatch", "inconclusive", "unsupported") if c.get(k)))
+    if v["binary_counted_bytes"]:
+        L.append("| code bytes proved | %d of %d (%s) |" % (v["binary_proved_bytes"], v["binary_counted_bytes"],
+                                                           pct(v["binary_proved_bytes"], v["binary_counted_bytes"])))
+    if v["source_total"]:
+        L.append("| source statements and branches proved | %d of %d (%s) |" % (
+            v["source_proved"], v["source_total"], pct(v["source_proved"], v["source_total"])))
+    L.append("| initialised data | %s objects compared, %d differ |" % (v["data_compared"], v["data_issues"]))
+    L.append("")
+    if v["mismatches"]:
+        L.append("### Mismatches")
+        L.append("")
+        L.append("Each needs triage: a real difference, a construct C leaves open, or a cverif false alarm."
+                 + (" See [findings.md](findings.md)." if has_findings else ""))
+        L.append("")
+        for m in v["mismatches"]:
+            L.append("- `%s` at %s: %s" % (m["name"], m["address"], m["detail"]))
+        L.append("")
+    elif has_findings:
+        L.append("See [findings.md](findings.md).")
+        L.append("")
+    L.append("## Chain of evidence")
+    L.append("")
+    L.append("| step | fact |")
+    L.append("|---|---|")
+    L.append("| fetch | `%s`, sha256 `%s` |" % (pub.get("url", "?"), pub.get("sha256", "?")))
+    if s["header_hashes_ok"] is not None:
+        L.append("| header | the signed header's code hashes %s the code |" % (
+            "match" if s["header_hashes_ok"] else "**do not match**"))
+    L.append("| source | %s, tag `%s`, commit `%s`%s |" % (
+        src.get("repo", "?"), src.get("tag", "?"), src.get("commit", "?"),
+        " (the commit the vendor's release metadata names)" if pub.get("source_commit") == src.get("commit") else ""))
+    if img.get("rebuild_identical") is not None:
+        L.append("| build | the vendor's reproducible build %s the published image, signatures zeroed (sha256 `%s`) |" % (
+            "**reproduces**" if img["rebuild_identical"] else "**does not reproduce**", img.get("rebuild_sha256")))
+    b = s["build"]
+    L.append("| bundle | %d translation units linked into the firmware; relink with a map %s; %d linked inputs without source (toolchain libraries) |" % (
+        b["translation_units"], "identical" if b["relink_identical"] else "**not identical**", b["inputs_without_source"]))
+    L.append("| toolchain | %s |" % "; ".join(b["toolchains"]))
+    gaps = [g for g in s["transplant"]["uncovered"]]
+    L.append("| extract | code at %s, %s bytes; every published byte is in a section of the ELF verified%s |" % (
+        "%#x" % img["code_addr"] if img.get("code_addr") is not None else "?", img.get("code_len"),
+        "" if not gaps else " (except %d bytes of erased flash)" % sum(g["size"] for g in gaps)))
+    L.append("| verify | cverif on the published bytes, %d flag group(s); see [functions.tsv](functions.tsv) and [cverif/](cverif/) |" % v["groups"])
+    L.append("")
+    L.append("Source files verified against: [sources.tsv](sources.tsv) (sha256 of each file the compiler read).")
+    L.append("")
+    return "\n".join(L)
+
+
+def index(results_root):
+    rows = []
+    for f in sorted(glob.glob(os.path.join(results_root, "*", "*", "*", "summary.json"))):
+        s = load(f)
+        v = s["verify"]
+        c = v["function_counts"]
+        rel = os.path.relpath(os.path.dirname(f), results_root)
+        rows.append("| [%s](%s/) | %s | %s | %s | %d / %d | %s | %d | %s |" % (
+            s["target"], rel, s["version"],
+            {True: "yes", False: "**no**", None: "n/a"}[s["image"].get("rebuild_identical")],
+            "yes" if s.get("header_hashes_ok") else "n/a" if s.get("header_hashes_ok") is None else "**no**",
+            c.get("proved", 0), v["functions"],
+            pct(v["binary_proved_bytes"] or 0, v["binary_counted_bytes"] or 0),
+            len(v["mismatches"]), s["date"]))
+    text = ["# Results", "",
+            "One directory per target and published version. Mismatches are listed as cverif reports them; "
+            "each result's `findings.md` holds their triage.", "",
+            "| target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | date |",
+            "|---|---|---|---|---|---|---|---|"] + rows + [""]
+    with open(os.path.join(results_root, "README.md"), "w") as f:
+        f.write("\n".join(text))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--target", required=True)
+    ap.add_argument("--version", required=True)
+    a = ap.parse_args()
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    out = a.out
+    os.makedirs(out, exist_ok=True)
+    s = summarise(a, root)
+    with open(os.path.join(out, "summary.json"), "w") as f:
+        json.dump(s, f, indent=1)
+    with open(os.path.join(out, "README.md"), "w") as f:
+        f.write(readme(s, os.path.exists(os.path.join(out, "findings.md"))))
+
+    merged = load(os.path.join(a.run, "verify", "merged.json"), {})
+    with open(os.path.join(out, "functions.tsv"), "w") as f:
+        f.write("address\tsize\tname\tstatus\tgroup\tdetail\n")
+        for fn in merged.get("functions", []):
+            f.write("%#x\t%d\t%s\t%s\t%s\t%s\n" % (fn["address"], fn.get("size", 0), fn["name"], fn["status"],
+                                                 fn.get("group", ""), (fn.get("detail") or "").replace("\t", " ")))
+    with open(os.path.join(a.run, "build", "bundle", "manifest.tsv")) as fi, \
+            open(os.path.join(out, "sources.tsv"), "w") as fo:
+        for line in fi:
+            h, p = line.rstrip("\n").split("\t", 1)
+            fo.write("%s\t%s\n" % (h, strip_root(p)))
+    cv = os.path.join(out, "cverif")
+    shutil.rmtree(cv, ignore_errors=True)
+    os.makedirs(cv)
+    groups = load(os.path.join(a.run, "verify", "groups.json"), [])
+    for i, g in enumerate(groups):
+        txt = os.path.join(a.run, "verify", "group%d.txt" % i)
+        if os.path.exists(txt):
+            with open(txt) as fi, open(os.path.join(cv, "group%d.txt" % i), "w") as fo:
+                fo.write(re.sub(r"/\S*/bundle/root/reproducible-build/[^/]+/", "", fi.read()))
+        with open(os.path.join(cv, "group%d.flags" % i), "w") as fo:
+            fo.write("\n".join(re.sub(r"^-I/\S*/bundle/root", "-I", x) for x in g["flags"]) + "\n")
+            fo.write("\n# sources\n" + "\n".join(strip_root(re.sub(r"^/\S*/bundle/root", "", x))
+                                                 for x in g["sources"]) + "\n")
+    index(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(out)))))
+
+
+if __name__ == "__main__":
+    main()
