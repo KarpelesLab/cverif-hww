@@ -110,9 +110,9 @@ onekey_pro_env_image() {
     cp -r "$ci/pyright" "$ctx/pyright"
     # tools/version.sh (the boardloader and bootloader version in their BUILD_ID and file
     # names) runs /usr/bin/cpp: the CI runner's, outside the Nix environment. Here: the C
-    # preprocessor of shell.nix's gcc11, at that path.
+    # preprocessor of shell.nix's gcc11 (GCC's, as on Ubuntu; not clang's, first on PATH).
     printf '%s\n' "FROM $ONEKEY_PRO_NIX_IMAGE" "COPY . /env" "RUN nix-shell /env/shell.nix --run true" \
-        "RUN mkdir -p /usr/bin && ln -s \"\$(nix-shell /env/shell.nix --run 'command -v cpp')\" /usr/bin/cpp && /usr/bin/cpp --version" \
+        "RUN mkdir -p /usr/bin && ln -s \"\$(nix-shell /env/shell.nix --run 'echo \$(dirname \$(type -P gcc))/cpp')\" /usr/bin/cpp && /usr/bin/cpp --version" \
         >"$ctx/Dockerfile"
     h=$(cd "$ctx" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
     img=onekey-pro-env:$h
@@ -191,6 +191,10 @@ ONEKEY_PRO_HEADER_ADDR=${ONEKEY_PRO_HEADER_ADDR:-08060000}
 ONEKEY_PRO_P1_LEN=${ONEKEY_PRO_P1_LEN:-180000}
 ONEKEY_PRO_P2_ADDR=${ONEKEY_PRO_P2_ADDR-90000000}  # empty: one piece
 ONEKEY_PRO_FORMAT=${ONEKEY_PRO_FORMAT:-onekey-core}
+# The sections the image is made of (SConscript.firmware: objcopy -O binary -j ...). Other
+# allocated sections with contents (.sram1, .sram3, .exram: buffers in RAM that the source
+# initialises, which the image does not carry) are kept as built in the transplant.
+ONEKEY_PRO_IMAGE_SECTIONS=${ONEKEY_PRO_IMAGE_SECTIONS:-.vendorheader .header .flash .data .flash2}
 CVERIF_CPU=cortex-m7
 CVERIF_FPU=fpv5-d16
 
@@ -238,8 +242,13 @@ onekey_pro_transplant() {
     local ex=$RUN/extract p1len=$((16#$ONEKEY_PRO_P1_LEN)) loads=()
     head -c "$p1len" "$ex/unsigned.bin" >"$ex/p1.bin"
     if [ -f "$ex/code2.bin" ]; then loads=(--load "$ex/code2.bin@$ONEKEY_PRO_P2_ADDR"); fi
+    local s
+    for s in $(readelf -SW "$RUN/build/bundle/firmware.elf" | sed -n 's/^ *\[ *[0-9]*\] \([^ ]*\) *PROGBITS .* \([A-Z]*A[A-Z]*\) .*/\1/p'); do
+        case " $ONEKEY_PRO_IMAGE_SECTIONS " in *" $s "*) ;; *) loads+=(--not-in-image "$s") ;; esac
+    done
     hwwpy fwimage transplant "$RUN/build/bundle/firmware.elf" "$ex/p1.bin" --code-addr "$ONEKEY_PRO_HEADER_ADDR" \
         "${loads[@]}" --out "$ex/firmware.elf"
+    log "kept as built (not in the image): $(jq -r '[.not_in_image[].name] | join(" ")' "$ex/firmware.elf.json")"
     jq --slurpfile t "$ex/firmware.elf.json" '. + {elf: "firmware.elf", transplant: $t[0]}' \
         "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
     # objcopy --pad-to and the 512-byte alignment of .flash2 fill with zeros: only zero
