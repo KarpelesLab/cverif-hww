@@ -5,6 +5,7 @@
                              [--chunk-size N --hash sha256|blake2s]
     fwimage.py trezor-boot   IMAGE --out DIR --header-addr HEX --chunk-size N --hash H
     fwimage.py onekey-legacy IMAGE --out DIR --header-addr HEX
+    fwimage.py onekey-core   IMAGE --out DIR --header-addr HEX [--p1-len HEX --p2-addr HEX]
     fwimage.py transplant    ELF CODE --code-addr HEX [--segment OFFSET@ADDR]... --out FILE
 
 transplant writes a copy of ELF (the local build) in which every loadable section holds
@@ -220,6 +221,106 @@ def trezor_boot(img, header_addr, chunk_size, hash_name):
     return info, bytes(unsigned), code
 
 
+def onekey_core(img, header_addr, p1_len=None, p2_addr=None):
+    """OneKey Pro / Touch (Trezor core fork): vendor header (OKTV), firmware header (TC2F),
+    code. The header layout is OneKey's (core/embed/trezorhal/image.h, header.S and
+    trezorlib/firmware.py of their tree): 32-byte BLAKE2s hashes of 256 KiB chunks (512 KiB
+    when the code is over 4 MiB; then hash_block says so), the chunk grid starting at the
+    vendor header, sigmask and signature in the last 65 bytes of the 1 KiB header.
+
+    On the Pro the file is two pieces (SConscript.firmware: objcopy --pad-to 0x081E0000,
+    then .flash2): the first P1_LEN bytes go to internal flash at HEADER_ADDR, the rest to
+    the QSPI flash at P2_ADDR. Both are code as far as the header is concerned (codelen and
+    the hashes cover them)."""
+    info = {"format": "onekey-core"}
+    if img[:4] == b"TC2B":
+        # A bootloader image: the same header, no vendor header.
+        vlen = 0
+        vhdr = None
+        magic = b"TC2B"
+    elif img[:4] == b"OKTV":
+        magic = b"TC2F"
+        vlen = u32(img, 4)
+        if vlen % 512 or vlen > 64 * 1024:
+            raise SystemExit("vendor header length %d" % vlen)
+        vsig_m, vsig_n = img[14], img[15]
+        vstr_len = img[32 + 32 * vsig_n]
+        vhdr = {"vsig_m": vsig_m, "vsig_n": vsig_n, "vtrust": "%#06x" % struct.unpack_from("<H", img, 16),
+                "vendor": img[33 + 32 * vsig_n:33 + 32 * vsig_n + vstr_len].decode("utf-8", "replace"),
+                "pubkeys": [img[32 + 32 * i:64 + 32 * i].hex() for i in range(vsig_n)],
+                "sigmask": img[vlen - 65], "version": "%d.%d" % (img[12], img[13])}
+    else:
+        raise SystemExit("neither a vendor header (OKTV) nor a bootloader header (TC2B) at the start")
+    fw = img[vlen:]
+    if fw[:4] != magic:
+        raise SystemExit("no %s header after the vendor header" % magic.decode())
+    hdrlen = u32(fw, 4)
+    if hdrlen != 1024:
+        raise SystemExit("firmware header length %d, expected 1024" % hdrlen)
+    expiry = u32(fw, 8)
+    codelen = u32(fw, 0x0C)
+    if vlen + hdrlen + codelen > len(img):
+        raise SystemExit("vendor header %d + header %d + codelen %d is past the end of the file (%d)"
+                         % (vlen, hdrlen, codelen, len(img)))
+    info["trailing_bytes"] = len(img) - (vlen + hdrlen + codelen)
+    info["trailing_all_ff"] = all(b == 0xFF for b in img[vlen + hdrlen + codelen:])
+    ver = struct.unpack_from("4B", fw, 0x10)
+    fix = struct.unpack_from("4B", fw, 0x14)
+    okver = struct.unpack_from("4B", fw, 0x18)
+    hash_block = u32(fw, 0x1C)
+    hashes = [fw[0x20 + 32 * i:0x40 + 32 * i] for i in range(16)]
+    # trezorlib firmware.calculate_code_hashes: hash_block 0 means 256 KiB.
+    chunk = hash_block or 256 * 1024
+    want_chunk = 256 * 1024 if codelen <= 256 * 1024 * 16 else 512 * 1024
+    sig_off = vlen + 0x3BF
+    code = fw[hdrlen:hdrlen + codelen]
+    unsigned = bytearray(img)
+    unsigned[sig_off:sig_off + 65] = bytes(65)  # sigmask and signature
+    # What the build leaves (headertool -h fills in the hashes and hash_block afterwards).
+    unhashed = bytearray(unsigned)
+    unhashed[vlen + 0x1C:vlen + 0x220] = bytes(0x220 - 0x1C)
+    info.update({
+        "magic": magic.decode(),
+        "vendor_header_len": vlen,
+        "vendor_header": vhdr,
+        "header_len": hdrlen,
+        "expiry": expiry,
+        "code_len": codelen,
+        "version": "%d.%d.%d" % okver[:3],
+        "trezor_version": "%d.%d.%d.%d" % ver,
+        "fix_version": "%d.%d.%d.%d" % fix,
+        "hash_block": hash_block,
+        "hash_chunk_ok": chunk == want_chunk,
+        "purpose": u32(fw, 0x220),
+        "se_minimum_version": "%d.%d.%d" % tuple(fw[0x224:0x227]),
+        "build_id": fw[0x3AF:0x3BF].hex(),
+        "reserved_nonzero": [i for i in range(0x228, 0x3AF) if fw[i]],
+        "sigmask": fw[0x3BF],
+        "signed": any(img[sig_off:sig_off + 65]),
+        "header_addr": header_addr,
+        "code_addr": header_addr + vlen + hdrlen,
+        "chunk_hashes": check_chunk_hashes(code, hashes, chunk, vlen + hdrlen, hashfn=hashlib.blake2s),
+    })
+    if not info["hash_chunk_ok"]:
+        info["chunk_hashes"].append({"chunk": "hash_block", "ok": False,
+                                     "detail": "hash_block %d for a code length of %d" % (hash_block, codelen)})
+    pieces = [{"file": "code.bin", "addr": header_addr + vlen + hdrlen, "offset": vlen + hdrlen}]
+    if p1_len is not None:
+        if p1_len > len(img):
+            raise SystemExit("image shorter than its first piece")
+        p1_code = img[vlen + hdrlen:p1_len]
+        pieces[0]["size"] = len(p1_code)
+        if p2_addr is not None and len(img) > p1_len:
+            pieces.append({"file": "code2.bin", "addr": p2_addr, "offset": p1_len, "size": len(img) - p1_len})
+        code_out = p1_code
+    else:
+        code_out = code
+        pieces[0]["size"] = len(code)
+    info["pieces"] = pieces
+    return info, bytes(unsigned), code_out, bytes(unhashed)
+
+
+
 def transplant(elf, code, code_addr, segments=None, outside_ok=False):
     """Replace the contents of the loadable sections of a little-endian ELF32 file.
     CODE is loaded at code_addr; or, with segments [(offset, addr), ...], the bytes from
@@ -308,7 +409,7 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "trezor-boot", "onekey-legacy",
-                                       "transplant"])
+                                       "onekey-core", "transplant"])
     ap.add_argument("image")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--out", required=True)
@@ -317,6 +418,8 @@ def main():
     ap.add_argument("--vendor-header-len", type=int)
     ap.add_argument("--chunk-size", type=int, help="code hash chunk size (trezor-core, trezor-boot)")
     ap.add_argument("--hash", choices=sorted(HASHES), help="code hash function (trezor-core, trezor-boot)")
+    ap.add_argument("--p1-len", type=lambda s: int(s, 16), help="onekey-core: length of the first piece (hex)")
+    ap.add_argument("--p2-addr", type=lambda s: int(s, 16), help="onekey-core: load address of the rest (hex)")
     ap.add_argument("--outside-ok", action="store_true",
                     help="transplant: list sections wholly outside CODE instead of failing")
     ap.add_argument("--segment", action="append", default=[],
@@ -340,6 +443,15 @@ def main():
         info, unsigned, code = trezor_legacy(img, a.header_addr)
     elif a.format == "onekey-legacy":
         info, unsigned, code = onekey_legacy(img, a.header_addr)
+    elif a.format == "onekey-core":
+        os.makedirs(a.out, exist_ok=True)
+        info, unsigned, code, unhashed = onekey_core(img, a.header_addr, a.p1_len, a.p2_addr)
+        with open(os.path.join(a.out, "unhashed.bin"), "wb") as f:
+            f.write(unhashed)
+        info["unhashed_sha256"] = hashlib.sha256(unhashed).hexdigest()
+        for p in info["pieces"][1:]:
+            with open(os.path.join(a.out, p["file"]), "wb") as f:
+                f.write(img[p["offset"]:p["offset"] + p["size"]])
     elif a.format == "trezor-boot":
         info, unsigned, code = trezor_boot(img, a.header_addr, a.chunk_size, a.hash)
     else:
