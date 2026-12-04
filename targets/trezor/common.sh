@@ -1,13 +1,19 @@
 # Trezor: shared steps for every model. Sourced by targets/trezor/<model>.sh, which sets
 #   TREZOR_MODEL   internal model name (T1B1, T2T1, T2B1, T3B1, T3T1, T3W1)
-#   TREZOR_TAG     tag prefix: legacy (T1B1) or core (the others)
-# and defines t_instrumented_build, t_extract.
+#   TREZOR_TAG     tag prefix: legacy (T1B1) or core (the others); the source tag is
+#                  $TREZOR_TAG/v$VERSION
+# and defines t_instrumented_build, t_extract (core models: the trezor_core_* steps below).
+# Optional: TREZOR_BUILD_OPTS (array) extra build-docker.sh options; CONTAINER_NAME in the
+# environment, build-docker.sh's (concurrent builds must use different names).
 # shellcheck shell=bash
+
+declare -p TREZOR_BUILD_OPTS >/dev/null 2>&1 || TREZOR_BUILD_OPTS=()
 
 TREZOR_REPO=https://github.com/trezor/trezor-firmware.git
 TREZOR_DATA=https://data.trezor.io
 
 trezor_model_lc() { echo "$TREZOR_MODEL" | tr 'A-Z' 'a-z'; }
+trezor_tag() { echo "$TREZOR_TAG/v$VERSION"; }
 
 t_releases() {
     curl -fsSL "$TREZOR_DATA/firmware/$(trezor_model_lc)/releases.json" |
@@ -49,7 +55,8 @@ t_fetch() {
 }
 
 t_source() {
-    local rev tag=$TREZOR_TAG/v$VERSION
+    local rev tag
+    tag=$(trezor_tag)
     rev=$(jq -r .source_commit "$RUN/published/published.json")
     SRC=$RUN/src/trezor-firmware
     git_checkout "$TREZOR_REPO" "$tag" "$SRC" "$rev" >/dev/null
@@ -87,7 +94,8 @@ trezor_container() { echo "${CONTAINER_NAME:-trezor-firmware-env.nix}"; }
 
 # The docker image build-docker.sh leaves behind, with the checkout and toolchain inside.
 trezor_snapshot() {
-    local tag=$TREZOR_TAG/v$VERSION
+    local tag
+    tag=$(trezor_tag)
     echo "$(trezor_container)-${tag//[^a-zA-Z0-9.]/_}-x86_64"
 }
 
@@ -97,9 +105,10 @@ trezor_in_snapshot() {
     local script=$1 out=$RUN/build
     mkdir -p "$out"
     cp "$script" "$out/.instrumented.sh"
-    $DOCKER run --rm --init --network=none \
+    $DOCKER run --rm --init --network="${TREZOR_SNAPSHOT_NETWORK:-none}" \
         -v "$out:/hww" -v "$HWW_ROOT/lib/container:/hww-lib:ro" \
         --env BITCOIN_ONLY=0 --env PRODUCTION=1 --env TREZOR_MODEL="$TREZOR_MODEL" \
+        --env VENDOR_HEADER= --env XTASK_BUILD_OPTS= \
         --env HOST_UID="$(id -u)" --env HOST_GID="$(id -g)" \
         "$(trezor_snapshot)" \
         /nix/var/nix/profiles/default/bin/nix-shell --run "bash /hww/.instrumented.sh"
@@ -123,10 +132,220 @@ t_build() {
     t_instrumented_build
 }
 
+# ---- core models (T2T1, T2B1, T3B1, T3T1, T3W1) ----------------------------------------
+# A core model's script sets, besides TREZOR_MODEL and TREZOR_TAG=core:
+#   TREZOR_VHDR_LEN   vendor header length (docs/common/reproducible-build.md)
+#   TREZOR_HASH       code hash function, TREZOR_CHUNK chunk size (trezorlib _modeldata)
+#   TREZOR_PARTS      the ELF files the firmware image is linked from, the firmware's last:
+#                     (kernel firmware), the kernel being embedded in the firmware image
+#   TREZOR_BUILD_OPTS the targets build-docker.sh builds (its default includes secmon,
+#                     which only secmon models have)
+# The image is xtask's: build/artifacts/<MODEL>/{firmware,kernel}.{elf,map,cc.json}, the
+# kernel built first and embedded (objcopy'd binary) in the firmware's .flash section.
+
+# Rebuild in the vendor's environment exactly as build-docker.sh does (make clean vendor
+# build_firmware), with compiler and archiver calls recorded, then one bundle per ELF.
+trezor_core_instrumented_build() {
+    if [ -f "$RUN/build/bundle/manifest.tsv" ]; then
+        log "instrumented build already done"
+        return
+    fi
+    rm -rf "$RUN/build"
+    mkdir -p "$RUN/build"
+    {
+        echo "set -e -o pipefail"
+        echo "PARTS='${TREZOR_PARTS[*]}'"
+        cat <<'EOF'
+trap 'chown -R "$HOST_UID:$HOST_GID" /hww' EXIT
+cd /reproducible-build/trezor-firmware/core
+git clean -dfx -e .venv
+rm -rf /hww/cclog /hww/ccwrap /hww/bundle*
+mkdir -p /hww/cclog /hww/ccwrap
+for t in arm-none-eabi-gcc arm-none-eabi-ar; do ln -s /hww-lib/ccwrap.sh /hww/ccwrap/$t; done
+export HWW_CCLOG=/hww/cclog PATH=/hww/ccwrap:$PATH
+uv run make clean vendor build_firmware QUIET_MODE=1 >/hww/build.log 2>&1
+unset HWW_CCLOG
+A=build/artifacts/$TREZOR_MODEL
+cp $A/firmware.bin /hww/firmware.bin
+for p in $PARTS; do
+    out=/hww/bundle-$p
+    [ $p = firmware ] && out=/hww/bundle
+    uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --compdb $A/$p.cc.json \
+        --elf $A/$p.elf --map $A/$p.map --out $out
+done
+chown -R "$HOST_UID:$HOST_GID" /hww
+EOF
+    } >"$RUN/build/.script"
+    # The build needs the network, as build-docker.sh's does: cargo -Zbuild-std fetches the
+    # crates of Rust's core library, which the environment's init does not.
+    TREZOR_SNAPSHOT_NETWORK=${TREZOR_SNAPSHOT_NETWORK:-host} trezor_in_snapshot "$RUN/build/.script"
+    cmp -s "$RUN/build/firmware.bin" "$(trezor_core_official_bin)" ||
+        die "the instrumented rebuild differs from the official build"
+    log "instrumented rebuild is identical to the official build"
+}
+
+trezor_core_official_bin() { echo "$RUN/src/trezor-firmware/build/core-$TREZOR_MODEL/firmware/firmware.bin"; }
+
+# A symbol of the model's memory layout (core/embed/models/<MODEL>/memory.ld), in hex.
+trezor_layout() {
+    sed -n "s/^$1 = 0x\([0-9a-fA-F]*\);/\1/p" \
+        "$RUN/src/trezor-firmware/core/embed/models/$TREZOR_MODEL/memory.ld"
+}
+
+trezor_core_extract() {
+    local ex=$RUN/extract start official same=false fp_ok=false
+    start=$(trezor_layout FIRMWARE_START)
+    [ -n "$start" ] || die "no FIRMWARE_START in the model's memory.ld"
+    hwwpy fwimage trezor-core "$RUN/published/image.bin" --out "$ex" --header-addr "$start" \
+        --vendor-header-len "$TREZOR_VHDR_LEN" --chunk-size "$TREZOR_CHUNK" --hash "$TREZOR_HASH" ||
+        die "the published image's header does not commit to its code"
+    official=$(trezor_core_official_bin)
+    cmp -s "$ex/unsigned.bin" "$official" && same=true
+    [ "$(jq -r .fingerprint "$ex/image.json")" = "$(jq -r .vendor_fingerprint "$RUN/published/published.json")" ] &&
+        fp_ok=true
+    jq --argjson same "$same" --arg built "$(sha256 "$official")" --argjson fp "$fp_ok" \
+        --arg cpu "$CVERIF_CPU" \
+        '. + {rebuild_identical: $same, rebuild_sha256: $built, fingerprint_matches_vendor: $fp, cpu: $cpu}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    $fp_ok || die "the header's fingerprint is not the one releases.json gives"
+    log "header fingerprint $(jq -r .fingerprint "$ex/image.json") is the one releases.json gives"
+    if $same; then
+        log "published image (signature zeroed) is byte-identical to the reproducible build"
+    else
+        warn "published image differs from the reproducible build"
+    fi
+    # Every part's ELF gets the published bytes; the firmware's ELF covers the whole image
+    # (the kernel as an embedded binary), so the gap check is on it.
+    # STM32F4 models (T2T1, T2B1): the firmware spans two flash areas. xtask's elf_to_bin
+    # pads the first part to the end of FIRMWARE_P1 and appends the second (.flash2), which
+    # the device holds at FIRMWARE_P2_START.
+    local segs=() p parts='[]' elf bundle p2
+    p2=$(trezor_layout FIRMWARE_P2_START)
+    if [ -n "$p2" ]; then
+        segs=(--segment "0@$start" --segment "$(trezor_layout FIRMWARE_P1_MAXSIZE)@$p2")
+        log "image split over two flash areas: ${segs[*]}"
+    fi
+    for p in "${TREZOR_PARTS[@]}"; do
+        bundle=bundle-$p
+        [ "$p" = firmware ] && bundle=bundle
+        elf=$p.elf
+        hwwpy fwimage transplant "$RUN/build/$bundle/firmware.elf" "$ex/unsigned.bin" \
+            --code-addr "$start" "${segs[@]}" --out "$ex/$elf"
+        log "transplanted $p: $(jq '[.sections[].bytes_changed] | add' "$ex/$elf.json") bytes differ from the rebuild"
+        parts=$(jq -c --arg n "$p" --arg e "$elf" --arg b "$bundle" --slurpfile t "$ex/$elf.json" \
+            '. + [{name: $n, elf: $e, bundle: $b, sections: $t[0].sections}]' <<<"$parts")
+    done
+    local gaps
+    gaps=$(jq '[.uncovered[] | select(.all_ff | not)] | length' "$ex/firmware.elf.json")
+    [ "$gaps" = 0 ] || die "$gaps range(s) of the published image are in no section of the firmware ELF"
+    jq --argjson parts "$parts" --slurpfile t "$ex/firmware.elf.json" \
+        '. + {elf: "firmware.elf", transplant: $t[0], parts: $parts}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    # What the image is made of, from each part's link map: C, Rust, toolchain, data.
+    hwwpy linkmap --run "$RUN" >"$ex/composition.txt"
+}
+
 t_verify() {
     hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS"
 }
 
 t_report() {
     hwwpy report --run "$RUN" --out "$RESULTS" --target "$TARGET" --version "$VERSION"
+}
+
+# ---- core bootloaders ------------------------------------------------------------------
+# SatoshiLabs publishes the signed bootloader images of the core models in their data
+# repository (github.com/trezor/data, bootloader/<model>/bootloader-<model>-<version>.bin,
+# served at data.trezor.io), and tags their source core/bl<version>. The same image is
+# committed in trezor-firmware (core/embed/models/<MODEL>/bootloaders/) and embedded in
+# the firmware, which installs it. No release metadata names the source commit: the tag is
+# the only link. A bootloader target's script sets what a core model's does (TREZOR_HASH,
+# TREZOR_CHUNK), TREZOR_BUILD_OPTS=(--targets bootloader), overrides trezor_tag with
+# trezor_boot_tag and uses the trezor_boot_* steps; VERSION is the bootloader's version.
+
+trezor_boot_tag() { echo "core/bl$VERSION"; }
+
+trezor_boot_releases() {
+    curl -fsSL "https://api.github.com/repos/trezor/data/contents/bootloader/$(trezor_model_lc)" |
+        python3 -I -c 'import json,re,sys
+for e in json.load(sys.stdin):
+    m = re.match(r"bootloader-[a-z0-9]+-(\d+\.\d+\.\d+)\.bin$", e["name"])
+    if m:
+        print(m.group(1), e["name"])'
+}
+
+trezor_boot_fetch() {
+    local name url
+    name=bootloader-$(trezor_model_lc)-$VERSION.bin
+    url=$TREZOR_DATA/bootloader/$(trezor_model_lc)/$name
+    fetch "$url" "$RUN/published/$name"
+    ln -sf "$name" "$RUN/published/image.bin"
+    jq -n --arg url "$url" --arg sha "$(sha256 "$RUN/published/$name")" --arg file "$name" \
+        '{url: $url, file: $file, sha256: $sha, source_commit: null,
+          note: "no release metadata names the source commit; the source is the tag core/bl<version>"}' \
+        >"$RUN/published/published.json"
+    log "published image $name sha256 $(sha256 "$RUN/published/$name")"
+}
+
+trezor_boot_source() {
+    local tag rev
+    tag=$(trezor_boot_tag)
+    SRC=$RUN/src/trezor-firmware
+    rev=$(git_checkout "$TREZOR_REPO" "$tag" "$SRC")
+    jq -n --arg repo "$TREZOR_REPO" --arg tag "$tag" --arg commit "$rev" \
+        --arg tagobj "$(git -C "$SRC" rev-parse "refs/tags/$tag" 2>/dev/null || true)" \
+        '{repo: $repo, tag: $tag, commit: $commit, tag_object: $tagobj}' >"$RUN/source.json"
+    log "source $tag at $rev (the vendor names no commit for bootloader releases)"
+}
+
+trezor_boot_official_bin() { echo "$RUN/src/trezor-firmware/build/core-$TREZOR_MODEL/bootloader/bootloader.bin"; }
+
+# The bootloader of the SCons build (bootloader tags up to early 2026): gcc links it, so
+# the link is replayed with a map as for Trezor One.
+trezor_boot_instrumented_build() {
+    if [ -f "$RUN/build/bundle/manifest.tsv" ]; then
+        log "instrumented build already done"
+        return
+    fi
+    rm -rf "$RUN/build"
+    mkdir -p "$RUN/build"
+    cat >"$RUN/build/.script" <<'EOS'
+set -e -o pipefail
+trap 'chown -R "$HOST_UID:$HOST_GID" /hww' EXIT
+cd /reproducible-build/trezor-firmware/core
+git clean -dfx -e .venv
+rm -rf /hww/cclog /hww/ccwrap /hww/bundle
+mkdir -p /hww/cclog /hww/ccwrap
+for t in arm-none-eabi-gcc arm-none-eabi-ar; do ln -s /hww-lib/ccwrap.sh /hww/ccwrap/$t; done
+export HWW_CCLOG=/hww/cclog PATH=/hww/ccwrap:$PATH
+uv run make clean vendor build_bootloader QUIET_MODE=1 >/hww/build.log 2>&1
+unset HWW_CCLOG
+cp build/bootloader/bootloader.bin /hww/bootloader.bin
+uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --elf build/bootloader/bootloader.elf --out /hww/bundle
+EOS
+    TREZOR_SNAPSHOT_NETWORK=${TREZOR_SNAPSHOT_NETWORK:-host} trezor_in_snapshot "$RUN/build/.script"
+    cmp -s "$RUN/build/bootloader.bin" "$(trezor_boot_official_bin)" ||
+        die "the instrumented rebuild differs from the official build"
+    log "instrumented rebuild is identical to the official build"
+}
+
+trezor_boot_extract() {
+    local ex=$RUN/extract start official same=false
+    start=$(trezor_layout BOOTLOADER_START)
+    [ -n "$start" ] || die "no BOOTLOADER_START in the model's memory.ld"
+    hwwpy fwimage trezor-boot "$RUN/published/image.bin" --out "$ex" --header-addr "$start" \
+        --chunk-size "$TREZOR_CHUNK" --hash "$TREZOR_HASH" ||
+        die "the published image's header does not commit to its code"
+    official=$(trezor_boot_official_bin)
+    cmp -s "$ex/unsigned.bin" "$official" && same=true
+    jq --argjson same "$same" --arg built "$(sha256 "$official")" --arg cpu "$CVERIF_CPU" \
+        '. + {rebuild_identical: $same, rebuild_sha256: $built, cpu: $cpu}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    if $same; then
+        log "published image (signature zeroed) is byte-identical to the reproducible build"
+    else
+        warn "published image differs from the reproducible build"
+    fi
+    trezor_transplant "$ex/unsigned.bin" "$start"
+    hwwpy linkmap --run "$RUN" >"$ex/composition.txt"
 }

@@ -7,6 +7,12 @@ Inputs (written by the earlier steps):
   RUN/extract/code.bin       the published code, headers stripped
   RUN/build/bundle/          compile_commands.json, toolchain.json, link.map, root/
 
+An image built from several ELF files (a kernel and an application linked separately, the
+kernel embedded in the application's image) lists them in image.json as
+  "parts": [{"name": N, "elf": FILE in RUN/extract, "bundle": DIR in RUN/build}, ...]
+and each part's units are verified against its own ELF and map; the results of all the
+parts' groups are merged as one (their code does not overlap).
+
 cverif takes one set of -I/-D for all its sources, while a firmware build gives some
 translation units flags of their own. The units are therefore grouped by the flags that
 change how a source reads (-I, -D, -U, -include, and the few -f options cverif knows), and
@@ -103,12 +109,12 @@ def groups_of(bundle):
 
 def run_group(i, g, a, image, outdir):
     jsonf = os.path.join(outdir, "group%d.json" % i)
-    if image.get("elf"):
+    if g.get("elf") or image.get("elf"):
         # The rebuilt ELF with the published bytes transplanted in (fwimage.py transplant).
-        cmd = [a.cverif, image["elf"]]
+        cmd = [a.cverif, g.get("elf") or image["elf"]]
     else:
         cmd = [a.cverif, image["code"], "--base", "%x" % image["code_addr"]]
-    cmd += ["--symbols", os.path.join(a.run, "build", "bundle", "link.map"),
+    cmd += ["--symbols", os.path.join(g.get("bundle") or os.path.join(a.run, "build", "bundle"), "link.map"),
            "--json", jsonf, "-j", str(a.jobs)]
     if image.get("cpu"):
         cmd += ["--cpu", image["cpu"]]
@@ -129,7 +135,7 @@ def run_group(i, g, a, image, outdir):
     print("verify: group %d (%d sources): exit %d in %.0f s" % (i, len(g["sources"]), rc, dt),
           file=sys.stderr)
     return {"group": i, "exit": rc, "seconds": round(dt, 1), "sources": len(g["sources"]),
-            "json": jsonf if os.path.exists(jsonf) else None}
+            "json": jsonf if os.path.exists(jsonf) else None, "part": g.get("part")}
 
 
 def merge_ranges(ranges):
@@ -221,8 +227,13 @@ def main():
              "elf": os.path.join(a.run, "extract", img["elf"]) if img.get("elf") else None}
     if image["elf"]:
         image["cpu"] = image["fpu"] = None  # the ELF's build attributes say
-    bundle = os.path.join(a.run, "build", "bundle")
-    groups = groups_of(bundle)
+    groups = []
+    for p in img.get("parts") or [{"bundle": "bundle"}]:
+        bundle = os.path.join(a.run, "build", p["bundle"])
+        for g in groups_of(bundle):
+            if p.get("name"):
+                g.update(part=p["name"], bundle=bundle, elf=os.path.join(a.run, "extract", p["elf"]))
+            groups.append(g)
     outdir = os.path.join(a.run, "verify")
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "groups.json"), "w") as f:

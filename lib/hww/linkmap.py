@@ -1,0 +1,174 @@
+"""What a published image is made of, from the link map(s) of its rebuild.
+
+    linkmap.py --run RUN
+
+Reads, for each part of the run (RUN/extract/image.json "parts", or the single bundle):
+  RUN/build/<bundle>/link.map, compile_commands.json   which input gave which bytes
+  RUN/extract/<elf>.json                                 the ELF's sections in the image
+and writes RUN/extract/composition.json, with a table on stdout: the bytes of the image by
+origin (C, assembly, Rust, toolchain libraries, embedded binaries, linker fill) and kind
+(code, read-only data, initialised data, header). cverif verifies C and assembly code only;
+this says how much of the image that is.
+
+Only input sections inside the sections the image holds are counted (at their load
+address). Parts are listed with the firmware last: bytes of a later part that lie in an
+earlier part's sections (the kernel, embedded as a binary in the firmware) are counted
+once, as the earlier part's.
+
+Only the Python standard library is used.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+
+TOOLCHAIN_LIBS = re.compile(r"(^|/)(libgcc|libc|libc_nano|libm|libnosys|libg|libg_nano|libstdc\+\+)\.a$")
+
+
+def contributions(text):
+    """(output section, input section, address, size, input file) for every input section
+    line of the memory map part of a GNU ld map, *fill* included."""
+    out = []
+    on = False
+    osect = None
+    pending = None
+    for line in text.splitlines():
+        if not on:
+            on = line.startswith("Linker script and memory map")
+            continue
+        m = re.match(r"^(\.\S+|/DISCARD/)(?:\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+).*)?$", line)
+        if m:
+            osect = m.group(1)
+            pending = None
+            continue
+        m = re.match(r"^ (\S+)\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)(?:\s+(\S.*))?$", line)
+        if m is None and pending is not None:
+            m2 = re.match(r"^\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*)$", line)
+            if m2:
+                m = (pending,) + m2.groups()
+        pending = None
+        if m is None:
+            m1 = re.match(r"^ (\.\S+|COMMON)$", line)
+            if m1:
+                pending = m1.group(1)
+            continue
+        isect, addr, size, path = m if isinstance(m, tuple) else m.groups()
+        size = int(size, 16)
+        if not size or osect is None:
+            continue
+        out.append((osect, isect, int(addr, 16), size, (path or "").strip()))
+    return out
+
+
+def origin_of(isect, path, sources):
+    if isect == "*fill*":
+        return "linker fill"
+    if path == "linker stubs":
+        return "linker veneers"
+    obj = path
+    am = re.match(r"^(.+\.(?:a|rlib))\((.+)\)$", path)
+    if am:
+        arc, member = am.groups()
+        if arc.endswith(".rlib") or ".rcgu.o" in member:
+            if "compiler_builtins" in os.path.basename(arc):
+                return "Rust compiler_builtins (toolchain)"
+            return "Rust"
+        if TOOLCHAIN_LIBS.search(arc):
+            return "toolchain libraries (newlib, libgcc)"
+        cands = [s for o, s in sources.items()
+                 if os.path.basename(o) == member and o.startswith(os.path.dirname(arc) + "/")]
+        src = cands[0] if len(cands) == 1 else None
+    else:
+        if ".rcgu.o" in obj:
+            return "Rust"
+        src = sources.get(os.path.normpath(obj))
+    if src is None:
+        if not isect.startswith((".text", ".rodata", ".data")):
+            return "embedded binary %s" % isect
+        return "no source (%s)" % os.path.basename(obj)
+    if src.endswith((".s", ".S")):
+        return "assembly"
+    if os.path.basename(src).startswith("frozen_mpy"):
+        return "MicroPython frozen bytecode (generated C)"
+    return "C"
+
+
+def kind_of(osect, isect):
+    if isect == "*fill*":
+        return "fill"
+    s = osect if isect == "COMMON" else isect
+    if s.startswith((".text", ".vector_table")):
+        return "code"
+    if s.startswith(".rodata"):
+        return "read-only data"
+    if s.startswith(".data"):
+        return "initialised data"
+    if s.startswith((".vendorheader", ".header", ".coreapp_header")):
+        return "header"
+    return "other"
+
+
+def part_composition(run, part, claimed):
+    bundle = os.path.join(run, "build", part.get("bundle", "bundle"))
+    with open(os.path.join(bundle, "link.map")) as f:
+        contribs = contributions(f.read())
+    with open(os.path.join(bundle, "compile_commands.json")) as f:
+        sources = {os.path.normpath(e["output"]): e["file"] for e in json.load(f)}
+    with open(os.path.join(run, "extract", part["elf"] + ".json")) as f:
+        sections = json.load(f)["sections"]
+    # address -> load address, per section of the image
+    secs = [(s["name"], s["addr"], s["load_addr"], s["size"]) for s in sections]
+    rows = {}
+    ranges = []
+    for osect, isect, addr, size, path in contribs:
+        sec = [s for s in secs if s[0] == osect and s[1] <= addr and addr + size <= s[1] + s[3]]
+        if not sec:
+            continue  # not in the image (.bss, RAM-only, discarded)
+        lma = sec[0][2] + addr - sec[0][1]
+        ranges.append((lma, lma + size))
+        if any(s <= lma and lma + size <= e for s, e in claimed):
+            continue
+        key = (origin_of(isect, path, sources), kind_of(osect, isect))
+        rows[key] = rows.get(key, 0) + size
+    return rows, ranges
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    a = ap.parse_args()
+    with open(os.path.join(a.run, "extract", "image.json")) as f:
+        img = json.load(f)
+    parts = img.get("parts") or [{"name": None, "elf": img["elf"], "bundle": "bundle"}]
+    claimed = []
+    table = {}
+    per_part = {}
+    for p in parts:
+        rows, ranges = part_composition(a.run, p, claimed)
+        claimed += ranges
+        per_part[p.get("name") or "firmware"] = sum(rows.values())
+        for (o, k), n in rows.items():
+            table.setdefault(o, {}).setdefault(k, 0)
+            table[o][k] += n
+    total = sum(sum(v.values()) for v in table.values())
+    out = {"total_bytes": total, "image_code_len": img.get("code_len"), "per_part": per_part,
+           "by_origin": {o: dict(sorted(v.items())) for o, v in sorted(table.items())}}
+    with open(os.path.join(a.run, "extract", "composition.json"), "w") as f:
+        json.dump(out, f, indent=1)
+    kinds = sorted({k for v in table.values() for k in v})
+    w = max(len(o) for o in table) if table else 10
+    print("%-*s %s %10s %6s" % (w, "origin", " ".join("%16s" % k[:16] for k in kinds), "total", "%"))
+    for o, v in sorted(table.items(), key=lambda x: -sum(x[1].values())):
+        t = sum(v.values())
+        print("%-*s %s %10d %5.1f%%" % (w, o, " ".join("%16d" % v.get(k, 0) for k in kinds), t,
+                                       100.0 * t / total if total else 0))
+    print("%-*s %s %10d" % (w, "total", " " * (17 * len(kinds) - 1), total))
+    if img.get("code_len"):
+        print("(the image header's code length: %d; the sections also hold the headers)" % img["code_len"],
+              file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

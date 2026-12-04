@@ -47,14 +47,26 @@ def pct(a, b):
     return "%.1f%%" % (100.0 * a / b) if b else "n/a"
 
 
+def bundles_of(run):
+    img = load(os.path.join(run, "extract", "image.json"), {})
+    return [os.path.join(run, "build", p.get("bundle", "bundle")) for p in img.get("parts") or [{}]]
+
+
 def summarise(a, root):
     run = a.run
     pub = load(os.path.join(run, "published", "published.json"), {})
     src = load(os.path.join(run, "source.json"), {})
     img = load(os.path.join(run, "extract", "image.json"), {})
-    link = load(os.path.join(run, "build", "bundle", "link.json"), {})
-    tools = load(os.path.join(run, "build", "bundle", "toolchain.json"), [])
-    tus = load(os.path.join(run, "build", "bundle", "compile_commands.json"), [])
+    # An image linked from several ELF files has one bundle per part (image.json "parts").
+    links, tools, tus = [], [], []
+    for b in bundles_of(run):
+        links.append(load(os.path.join(b, "link.json"), {}))
+        tools += [t for t in load(os.path.join(b, "toolchain.json"), []) if t not in tools]
+        tus += load(os.path.join(b, "compile_commands.json"), [])
+    link = {"relink_identical": links[0].get("relink_identical") if links else None,
+            "map_from_build": all(l.get("map_from_build") for l in links) if links else False,
+            "inputs_without_source": sorted({x for l in links for x in l.get("inputs_without_source", [])})}
+    composition = load(os.path.join(run, "extract", "composition.json"))
     merged = load(os.path.join(run, "verify", "merged.json"), {})
     groups = load(os.path.join(run, "verify", "groups.json"), [])
     p = pin(root)
@@ -75,7 +87,10 @@ def summarise(a, root):
         "source": src,
         "image": {k: img.get(k) for k in ("format", "version", "header_addr", "code_addr", "code_len",
                                           "signed", "image_sha256", "unsigned_sha256", "code_sha256",
-                                          "rebuild_identical", "rebuild_sha256", "cpu")},
+                                          "rebuild_identical", "rebuild_sha256", "cpu",
+                                          "fingerprint", "fingerprint_matches_vendor")},
+        "parts": [{"name": p.get("name"), "elf": p.get("elf")} for p in img.get("parts", [])],
+        "composition": composition,
         "header_hashes_ok": all(c["ok"] for c in img.get("chunk_hashes", [])) if img.get("chunk_hashes") else None,
         "transplant": {
             "sections": transplant.get("sections", []),
@@ -83,6 +98,7 @@ def summarise(a, root):
         },
         "build": {
             "relink_identical": link.get("relink_identical"),
+            "map_from_build": link.get("map_from_build"),
             "translation_units": len(tus),
             "inputs_without_source": len(link.get("inputs_without_source", [])),
             "toolchains": [t.get("version") for t in tools],
@@ -148,6 +164,9 @@ def readme(s, has_findings):
     L.append("| step | fact |")
     L.append("|---|---|")
     L.append("| fetch | `%s`, sha256 `%s` |" % (pub.get("url", "?"), pub.get("sha256", "?")))
+    if img.get("fingerprint_matches_vendor") is not None:
+        L.append("| fingerprint | the header's fingerprint `%s` %s the one the vendor's release metadata gives |" % (
+            img.get("fingerprint"), "is" if img["fingerprint_matches_vendor"] else "**is not**"))
     if s["header_hashes_ok"] is not None:
         L.append("| header | the signed header's code hashes %s the code |" % (
             "match" if s["header_hashes_ok"] else "**do not match**"))
@@ -158,8 +177,13 @@ def readme(s, has_findings):
         L.append("| build | the vendor's reproducible build %s the published image, signatures zeroed (sha256 `%s`) |" % (
             "**reproduces**" if img["rebuild_identical"] else "**does not reproduce**", img.get("rebuild_sha256")))
     b = s["build"]
-    L.append("| bundle | %d translation units linked into the firmware; relink with a map %s; %d linked inputs without source (toolchain libraries) |" % (
-        b["translation_units"], "identical" if b["relink_identical"] else "**not identical**", b["inputs_without_source"]))
+    if b.get("map_from_build"):
+        L.append("| bundle | %d translation units linked into the firmware%s (from the link map the build wrote); %d linked inputs without C source (Rust, toolchain libraries, embedded binaries) |" % (
+            b["translation_units"], " (parts: %s)" % ", ".join(p["name"] for p in s.get("parts", [])) if s.get("parts") else "",
+            b["inputs_without_source"]))
+    else:
+        L.append("| bundle | %d translation units linked into the firmware; relink with a map %s; %d linked inputs without source (toolchain libraries) |" % (
+            b["translation_units"], "identical" if b["relink_identical"] else "**not identical**", b["inputs_without_source"]))
     L.append("| toolchain | %s |" % "; ".join(b["toolchains"]))
     gaps = [g for g in s["transplant"]["uncovered"]]
     L.append("| extract | code at %s, %s bytes; every published byte is in a section of the ELF verified%s |" % (
@@ -169,6 +193,22 @@ def readme(s, has_findings):
     L.append("")
     L.append("Source files verified against: [sources.tsv](sources.tsv) (sha256 of each file the compiler read).")
     L.append("")
+    comp = s.get("composition")
+    if comp:
+        L.append("## What the image is made of")
+        L.append("")
+        L.append("Bytes of the image by origin, from the link map%s. cverif verifies C and assembly code; "
+                 "the rest is out of its scope and counts as unverified." % ("s" if s.get("parts") else ""))
+        L.append("")
+        kinds = sorted({k for v in comp["by_origin"].values() for k in v})
+        L.append("| origin | " + " | ".join(kinds) + " | total | share |")
+        L.append("|---|" + "---:|" * (len(kinds) + 2))
+        tot = comp["total_bytes"]
+        for o, v in sorted(comp["by_origin"].items(), key=lambda x: -sum(x[1].values())):
+            t = sum(v.values())
+            L.append("| %s | %s | %d | %s |" % (o, " | ".join(str(v.get(k, 0)) for k in kinds), t, pct(t, tot)))
+        L.append("| total | %s | %d | |" % (" | ".join("" for _ in kinds), tot))
+        L.append("")
     return "\n".join(L)
 
 
@@ -217,11 +257,15 @@ def main():
         for fn in merged.get("functions", []):
             f.write("%#x\t%d\t%s\t%s\t%s\t%s\n" % (fn["address"], fn.get("size", 0), fn["name"], fn["status"],
                                                  fn.get("group", ""), (fn.get("detail") or "").replace("\t", " ")))
-    with open(os.path.join(a.run, "build", "bundle", "manifest.tsv")) as fi, \
-            open(os.path.join(out, "sources.tsv"), "w") as fo:
-        for line in fi:
-            h, p = line.rstrip("\n").split("\t", 1)
-            fo.write("%s\t%s\n" % (h, strip_root(p)))
+    lines = set()
+    for b in bundles_of(a.run):
+        with open(os.path.join(b, "manifest.tsv")) as fi:
+            for line in fi:
+                h, p = line.rstrip("\n").split("\t", 1)
+                lines.add((strip_root(p), h))
+    with open(os.path.join(out, "sources.tsv"), "w") as fo:
+        for p, h in sorted(lines):
+            fo.write("%s\t%s\n" % (h, p))
     cv = os.path.join(out, "cverif")
     shutil.rmtree(cv, ignore_errors=True)
     os.makedirs(cv)
@@ -230,10 +274,10 @@ def main():
         txt = os.path.join(a.run, "verify", "group%d.txt" % i)
         if os.path.exists(txt):
             with open(txt) as fi, open(os.path.join(cv, "group%d.txt" % i), "w") as fo:
-                fo.write(re.sub(r"/\S*/bundle/root/reproducible-build/[^/]+/", "", fi.read()))
+                fo.write(re.sub(r"/\S*/bundle[^/]*/root/reproducible-build/[^/]+/", "", fi.read()))
         with open(os.path.join(cv, "group%d.flags" % i), "w") as fo:
-            fo.write("\n".join(re.sub(r"^-I/\S*/bundle/root", "-I", x) for x in g["flags"]) + "\n")
-            fo.write("\n# sources\n" + "\n".join(strip_root(re.sub(r"^/\S*/bundle/root", "", x))
+            fo.write("\n".join(re.sub(r"^-I/\S*/bundle[^/]*/root", "-I", x) for x in g["flags"]) + "\n")
+            fo.write("\n# sources\n" + "\n".join(strip_root(re.sub(r"^/\S*/bundle[^/]*/root", "", x))
                                                  for x in g["sources"]) + "\n")
     index(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(out)))))
 

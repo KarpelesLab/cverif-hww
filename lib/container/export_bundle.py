@@ -256,11 +256,12 @@ def parse_map(text, cwd):
 
 def parse_map_contributions(text, cwd):
     """Linked inputs from the memory map part of a GNU ld map: every input that gives
-    bytes to an output section (an input section line with a non-zero size). Unlike the
-    "Archive member included" list, this also sees members linked with --whole-archive,
-    and leaves out inputs whose sections --gc-sections dropped entirely."""
+    bytes to an output section (an input section line with a non-zero size), with the
+    names of those input sections. Unlike the "Archive member included" list, this also
+    sees members linked with --whole-archive, and leaves out inputs whose sections
+    --gc-sections dropped entirely."""
     objs = []
-    seen = set()
+    seen = {}
     on = False
     pending = None  # input section name alone on its line; address, size, file follow
     for line in text.splitlines():
@@ -286,17 +287,36 @@ def parse_map_contributions(text, cwd):
         key = (("member", absp(cwd, am.group(1)), am.group(2)) if am
                else ("object", absp(cwd, path), None))
         if key not in seen:
-            seen.add(key)
+            seen[key] = set()
             objs.append(key)
-    return objs
+        seen[key].add(sect)
+    return [k + (seen[k],) for k in objs]
 
 
-def archive_fallback(compiles, arc, member):
-    """The compile output an archive member came from, when no archiver call was logged:
-    the one object of that name in the archive's directory tree."""
+def elf_section_names(path):
+    """Section names of an ELF32 relocatable object (little-endian)."""
+    import struct
+    with open(path, "rb") as f:
+        b = f.read()
+    if b[:4] != b"\x7fELF" or b[4] != 1:
+        return set()
+    shoff, = struct.unpack_from("<I", b, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", b, 0x2E)
+    sh = [struct.unpack_from("<IIIIII", b, shoff + i * shentsize) for i in range(shnum)]
+    stroff = sh[shstrndx][4]
+    return {b[stroff + n:b.index(b"\0", stroff + n)].decode("utf-8", "replace") for n, *_ in sh}
+
+
+def archive_fallback(compiles, arc, member, sections):
+    """The compile outputs an archive member came from, when no archiver call was logged:
+    the objects of that name in the archive's directory tree. Several objects of one name
+    (vendor/x/base58.c, vendor/x/monero/base58.c) are told apart by the input sections the
+    map took from the member: the objects that have them."""
     d = os.path.dirname(arc) + os.sep
     cands = [o for o in compiles if o.startswith(d) and os.path.basename(o) == member]
-    return cands[0] if len(cands) == 1 else None
+    if len(cands) > 1:
+        cands = [o for o in cands if os.path.isfile(o) and sections & elf_section_names(o)]
+    return cands
 
 
 def main():
@@ -360,19 +380,21 @@ def main():
                          "command": [link["tool"]] + link["args"] if link else None})
         no_source = []
         with open(mapf) as f:
-            for kind, path, member in parse_map_contributions(f.read(), cwd):
+            for kind, path, member, sects in parse_map_contributions(f.read(), cwd):
                 if kind == "object":
-                    obj = os.path.realpath(path)
+                    objs = [os.path.realpath(path)]
                 else:
                     arc = os.path.realpath(path)
-                    obj = archives.get(arc, {}).get(member) or archive_fallback(compiles, arc, member)
-                    if obj is None:
+                    objs = [archives[arc][member]] if member in archives.get(arc, {}) else \
+                        archive_fallback(compiles, arc, member, sects)
+                    if not objs:
                         no_source.append("%s(%s)" % (path, member))
                         continue
-                if obj in compiles:
-                    linked.append(obj)
-                else:
-                    no_source.append(obj)
+                for obj in objs:
+                    if obj in compiles:
+                        linked.append(obj)
+                    else:
+                        no_source.append(obj)
         linkinfo["inputs_without_source"] = sorted(set(no_source))
     elif link is not None:
         relinked = os.path.join(scratch, "relink.elf")
