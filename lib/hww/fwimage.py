@@ -2,6 +2,7 @@
 
     fwimage.py trezor-legacy IMAGE --out DIR --header-addr HEX
     fwimage.py trezor-core   IMAGE --out DIR --header-addr HEX --vendor-header-len N
+    fwimage.py onekey-legacy IMAGE --out DIR --header-addr HEX
     fwimage.py transplant    ELF CODE --code-addr HEX --out FILE
 
 transplant writes a copy of ELF (the local build) in which every loadable section holds
@@ -85,6 +86,55 @@ def trezor_legacy(img, header_addr):
         "signed": any(img[0x220:0x2E0]),
         # trezorlib _modeldata/T1B1.py: 64 KiB chunks, padded with 0xff
         "chunk_hashes": check_chunk_hashes(code, hashes, 64 * 1024, hdrlen, b"\xff"),
+    })
+    return info, bytes(unsigned), code
+
+
+def onekey_legacy(img, header_addr):
+    """OneKey Classic 1S (and other OneKey forks of the T1 legacy firmware): a 1024-byte
+    TRZF header (legacy/firmware/header.S, image_header in legacy/fw_signatures.h), code.
+
+    Differences from Trezor One: four signature slots (sig1..sig4 at 0x220, their key
+    indices at 0x320), chunk hashes over 256 KiB chunks (the first 255 KiB of code, since
+    the header shares the first chunk) padded with 0xff (legacy/bootloader/firmware_sign.py),
+    and OneKey fields after the reserved bytes: purpose (0 general, 1 bitcoin-only),
+    minimum SE version, OneKey's own version. The Trezor version field holds 2.99.99."""
+    info = {"format": "onekey-legacy"}
+    if img[:4] != b"TRZF":
+        raise SystemExit("not a OneKey legacy image (no TRZF magic)")
+    hdrlen = 1024
+    codelen = u32(img, 0x0C)
+    if len(img) != hdrlen + codelen:
+        raise SystemExit("unexpected code length %d for a file of %d bytes" % (codelen, len(img)))
+    ver = struct.unpack_from("4B", img, 0x10)
+    fix = struct.unpack_from("4B", img, 0x14)
+    hashes = [img[0x20 + 32 * i:0x40 + 32 * i] for i in range(16)]
+    sig_start, sig_end = 0x220, 0x324  # sig1..sig4, sigindex1..4
+    unsigned = bytearray(img)
+    unsigned[sig_start:sig_end] = bytes(sig_end - sig_start)
+    code = img[hdrlen:]
+    se_min = struct.unpack_from("4B", img, 0x3B7)
+    okver = struct.unpack_from("4B", img, 0x3BB)
+    info.update({
+        "header_len": hdrlen,
+        "code_len": codelen,
+        "reset_handler": u32(img, 4),
+        "expiry": u32(img, 8),
+        "hw_model": img[0x18:0x1C].decode("ascii", "replace"),
+        "hw_revision": img[0x1C],
+        "trezor_version": "%d.%d.%d" % ver[:3],
+        "fix_version": "%d.%d.%d" % fix[:3],
+        "version": "%d.%d.%d" % okver[:3],
+        "purpose": u32(img, 0x3B3),
+        "se_minimum_version": "%d.%d.%d" % se_min[:3],
+        "header_addr": header_addr,
+        "code_addr": header_addr + hdrlen,
+        "sigindex": list(img[0x320:0x324]),
+        "signed": any(img[sig_start:0x320]),
+        # bytes the signatures cover but nothing in the build writes (reserved, the
+        # unused trailing signature area): expected all zero
+        "reserved_nonzero": [o for o in list(range(0x324, 0x3B3)) + list(range(0x3BF, 0x400)) if img[o]],
+        "chunk_hashes": check_chunk_hashes(code, hashes, 256 * 1024, hdrlen, b"\xff"),
     })
     return info, bytes(unsigned), code
 
@@ -178,7 +228,7 @@ def transplant(elf, code, code_addr):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "transplant"])
+    ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "onekey-legacy", "transplant"])
     ap.add_argument("image")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--out", required=True)
@@ -201,6 +251,8 @@ def main():
         img = f.read()
     if a.format == "trezor-legacy":
         info, unsigned, code = trezor_legacy(img, a.header_addr)
+    elif a.format == "onekey-legacy":
+        info, unsigned, code = onekey_legacy(img, a.header_addr)
     else:
         info, unsigned, code = trezor_core(img, a.header_addr, a.vendor_header_len)
     os.makedirs(a.out, exist_ok=True)
