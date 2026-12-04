@@ -1,0 +1,83 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "trezor",
+ "version": null,
+ "findings": [
+  {
+   "id": "release-channel",
+   "kind": "supply-chain",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Every firmware release names its source commit and fingerprint",
+   "summary": "`https://data.trezor.io/firmware/<model>/releases.json` gives, for each release, the image URL, the source commit (`firmware_revision`) and the header fingerprint (trezorlib's `FirmwareImage.digest()`). For core 2.13.1 all five core models' published headers check out: every chunk hash matches the code and the computed fingerprint is the published one. Tags `legacy/v*` and `core/v*` resolve to the named commits.",
+   "references": [
+    "../../docs/vendors/trezor.md"
+   ]
+  },
+  {
+   "id": "bootloader-no-commit",
+   "kind": "supply-chain",
+   "severity": "low",
+   "confidence": "high",
+   "title": "Bootloader releases name no source commit",
+   "summary": "Core bootloaders are published at `https://data.trezor.io/bootloader/<model>/` (git repository `trezor/data`) and tagged `core/bl<version>` in trezor-firmware, but no metadata links an image to a commit: the tag is the only link, and the reproducible build is what confirms it. `releases.json` for T3W1 2.13.1 names bootloader 2.1.17, which is not in the data repository.",
+   "references": [
+    "../../docs/vendors/trezor.md"
+   ]
+  },
+  {
+   "id": "t1-format-doc-stale",
+   "kind": "documentation",
+   "severity": "low",
+   "confidence": "high",
+   "title": "The Model One firmware format document is out of date",
+   "summary": "`docs/legacy/firmware-format.md` documents offset 4 of the v2 header as `hdrlen`, but `legacy/firmware/header.S` stores the reset handler's address there; it documents code hashes over 128 KiB chunks, while trezorlib and the bootloader use 64 KiB chunks (the first shorter by the 1024-byte header, the last padded with `0xff`); and it calls `0x18..0x20` reserved, where `hw_model` and `hw_revision` are.",
+   "references": [
+    "../../docs/vendors/trezor.md"
+   ]
+  },
+  {
+   "id": "core-hash-doc",
+   "kind": "documentation",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Core chunk size is not 128 KiB on every model",
+   "summary": "`docs/core/misc/boot.md` describes 128 KiB code chunks; trezorlib's model data (and the published images) use 256 KiB for T3W1, and BLAKE2s instead of SHA-256 for T2T1 and T2B1."
+  },
+  {
+   "id": "build-docker-default-targets",
+   "kind": "reproducibility",
+   "severity": "low",
+   "confidence": "high",
+   "title": "The documented reproducible-build command fails for the Safe 5 at core/v2.13.1",
+   "summary": "`build-docker.sh` builds `boardloader,bootloader,secmon,firmware` by default, and the secmon build fails for T3T1, which has no secure monitor. `--targets firmware` works. `docs/common/reproducible-build.md` also writes `--models=T3T1`, which the script does not parse (it expects `--models T3T1`)."
+  },
+  {
+   "id": "build-network",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Core builds fetch crates during the build",
+   "summary": "The core build (`xtask`, cargo `-Zbuild-std`) downloads the crates of Rust's `core` library at build time; the environment `build-docker.sh` prepares does not hold them, so the build needs the network. The result still reproduces byte for byte."
+  },
+  {
+   "id": "core-firmware-reproduces",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Safe 5 and Model T firmware 2.13.1 reproduce",
+   "summary": "`build-docker.sh --models T3T1|T2T1 --targets firmware core/v2.13.1` gives the published images byte for byte once the 65-byte signature is zeroed; the build's fingerprints are the ones `releases.json` gives."
+  },
+  {
+   "id": "core-composition",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "About a third of a core firmware image is C",
+   "summary": "From the link maps of T3T1 2.13.1: C 36.5% of the image (409 KB of code), Rust 34% (245 KB of code), frozen MicroPython bytecode 22%, the embedded bootloader 6%. T2T1 is similar. cverif verifies the C and assembly; Rust code and the bytecode's meaning are out of its scope. In these images `memcpy`, `memset` and `strlen` are Rust `compiler_builtins` code, not newlib's.",
+   "references": [
+    "../../docs/vendors/trezor.md"
+   ]
+  }
+ ]
+}
