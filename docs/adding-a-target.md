@@ -23,6 +23,9 @@ and it defines one function per step, plus `t_releases`:
 | `t_verify` | usually `hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS"` |
 | `t_report` | usually `hwwpy report --run "$RUN" --out "$RESULTS" --target "$TARGET" --version "$VERSION"` |
 
+A target may also set `CT_SPECS`: the constant-time specs (`ct/<name>.ct`, see
+[constant-time.md](constant-time.md)) whose marks apply to its firmware.
+
 Shared steps of a vendor go in `targets/<vendor>/common.sh` (see `targets/trezor/`).
 
 ## The source bundle

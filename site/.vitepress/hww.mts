@@ -24,6 +24,9 @@ export interface Release {
   findings: number
   by_severity: Record<string, number>
   cverif: string | null
+  ct_counts: Record<string, number>
+  ct_marked: number
+  ct_verdicts: Record<string, number>
 }
 export interface Device {
   target: string
@@ -65,6 +68,7 @@ export const DOC_ROUTES: Record<string, string> = {
   'docs/findings.md': '/docs/findings-format/',
   'docs/cverif-issues.md': '/docs/cverif-issues/',
   'docs/adding-a-target.md': '/docs/adding-a-target/',
+  'docs/constant-time.md': '/docs/constant-time/',
   'README.md': '/docs/about/',
 }
 

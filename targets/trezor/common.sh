@@ -10,6 +10,8 @@
 declare -p TREZOR_BUILD_OPTS >/dev/null 2>&1 || TREZOR_BUILD_OPTS=()
 
 TREZOR_REPO=https://github.com/trezor/trezor-firmware.git
+# Constant-time marks applied to every Trezor firmware (ct/*.ct; names a model lacks are skipped).
+CT_SPECS=${CT_SPECS:-"trezor-crypto secp256k1-zkp trezor-storage"}
 TREZOR_DATA=https://data.trezor.io
 
 trezor_model_lc() { echo "$TREZOR_MODEL" | tr 'A-Z' 'a-z'; }

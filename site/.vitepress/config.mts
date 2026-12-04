@@ -61,6 +61,7 @@ export default defineConfig({
           items: [
             { text: 'About', link: '/docs/about/' },
             { text: 'Methodology', link: '/docs/methodology/' },
+            { text: 'Constant time', link: '/docs/constant-time/' },
             { text: 'Findings format', link: '/docs/findings-format/' },
             { text: 'cverif issues', link: '/docs/cverif-issues/' },
             { text: 'Adding a target', link: '/docs/adding-a-target/' },

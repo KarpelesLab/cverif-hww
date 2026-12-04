@@ -129,7 +129,27 @@ def summarise(a, root):
             "data_issues": len(merged.get("data_issues", [])),
             "mismatches": [{"name": f["name"], "address": "%#x" % f["address"], "detail": f.get("detail", "")}
                            for f in mism],
+            "constant_time": constant_time(run, merged),
         },
+    }
+
+
+def constant_time(run, merged):
+    """Constant-time results: what was marked (ct-marks.json) and what cverif found."""
+    marks = load(os.path.join(run, "verify", "ct-marks.json"), {}) or {}
+    ct = merged.get("constant_time") or {}
+    if not marks.get("specs") and not ct.get("functions"):
+        return None
+    return {
+        "specs": marks.get("specs", []),
+        "marked": [{"name": m["name"], "mark": m["mark"], "spec": m["spec"], "why": m.get("why", "")}
+                   for m in marks.get("marked", [])],
+        "absent": sorted({m["name"] for m in marks.get("absent", [])}),
+        "dropped": marks.get("dropped", []),
+        "counts": ct.get("counts", {}),
+        "functions": [{"name": f["name"], "address": "%#x" % f["address"], "claim": f.get("claim"),
+                       "note": f.get("note"), "checked_for": f.get("checked_for"),
+                       "violation": f.get("violation")} for f in ct.get("functions", [])],
     }
 
 
@@ -176,6 +196,29 @@ def readme(s, has_findings, tri=None):
         L.append("")
     elif has_findings:
         L.append("See [findings.md](findings.md).")
+        L.append("")
+    ct = v.get("constant_time")
+    if ct:
+        L.append("## Constant time")
+        L.append("")
+        L.append("Functions marked constant time by the specs %s (%d marks placed; %d names absent from this image): "
+                 "cverif checks that their machine code's timing does not depend on the marked secrets, nor does "
+                 "that of every helper they pass secrets to." % (
+                     ", ".join("`ct/%s.ct`" % x for x in ct["specs"]), len(ct["marked"]), len(ct["absent"])))
+        L.append("")
+        if ct["counts"]:
+            L.append("Claims: " + ", ".join("%d %s" % (n, k) for k, n in sorted(ct["counts"].items())) + ".")
+            L.append("")
+        cv = {m["name"]: m for m in (tri or {}).get("ct_violations", [])}
+        for f in ct["functions"]:
+            if f["claim"] == "violation":
+                t = cv.get(f["name"])
+                viol = f.get("violation") or {}
+                L.append("- `%s`: %s%s%s" % (f["name"], viol.get("reason", f.get("note") or ""),
+                                           " (%s:%s)" % (viol.get("file"), viol.get("line")) if viol.get("file") else "",
+                                           " (**%s**, %s)" % (t["verdict"], t["finding"]) if t and t["finding"] else " (**untriaged**)"))
+        for d in ct["dropped"]:
+            L.append("- mark dropped: `%s`: %s" % (d["name"], d.get("error", "")))
         L.append("")
     L.append("## Chain of evidence")
     L.append("")
@@ -286,10 +329,11 @@ def main():
         json.dump(s, f, indent=1)
     merged = load(os.path.join(a.run, "verify", "merged.json"), {})
     with open(os.path.join(out, "functions.tsv"), "w") as f:
-        f.write("address\tsize\tname\tstatus\tgroup\tdetail\n")
+        f.write("address\tsize\tname\tstatus\tgroup\tdetail\tct\n")
         for fn in merged.get("functions", []):
-            f.write("%#x\t%d\t%s\t%s\t%s\t%s\n" % (fn["address"], fn.get("size", 0), fn["name"], fn["status"],
-                                                 fn.get("group", ""), (fn.get("detail") or "").replace("\t", " ")))
+            f.write("%#x\t%d\t%s\t%s\t%s\t%s\t%s\n" % (fn["address"], fn.get("size", 0), fn["name"], fn["status"],
+                                                     fn.get("group", ""), (fn.get("detail") or "").replace("\t", " "),
+                                                     (fn.get("constant_time") or {}).get("claim") or ""))
     lines = set()
     for b in bundles_of(a.run):
         with open(os.path.join(b, "manifest.tsv")) as fi:
@@ -319,7 +363,7 @@ def main():
 def write_summary_and_readme(out, s):
     """summary.json and README.md, with the triage of findings.json applied."""
     tri = findings.triage(out)
-    s["findings"] = {k: tri[k] for k in ("verdicts", "findings", "by_severity")}
+    s["findings"] = {k: tri[k] for k in ("verdicts", "ct_verdicts", "findings", "by_severity")}
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(s, f, indent=1)
     with open(os.path.join(out, "README.md"), "w") as f:

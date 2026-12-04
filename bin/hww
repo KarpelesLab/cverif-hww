@@ -67,7 +67,10 @@ case "$cmd" in
         RUN=$(run_dir "$TARGET" "$VERSION")
         RESULTS=$(results_dir "$TARGET" "$VERSION")
         mkdir -p "$RUN"
-        export TARGET VERSION RUN RESULTS
+        # Constant-time specs (ct/<name>.ct) the target declares in CT_SPECS; HWW_CT_SPECS
+        # overrides them (empty: no constant-time checking).
+        HWW_CT_SPECS=${HWW_CT_SPECS-${CT_SPECS:-}}
+        export TARGET VERSION RUN RESULTS HWW_CT_SPECS
         for s in "${steps[@]}"; do
             case " ${ALL_STEPS[*]} " in *" $s "*) ;; *) die "unknown step: $s" ;; esac
             log "== $TARGET $VERSION: $s"

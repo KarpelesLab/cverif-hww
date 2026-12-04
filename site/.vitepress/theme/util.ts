@@ -12,7 +12,7 @@ export function reproLabel(r: boolean | null | undefined): { text: string; tone:
   if (r === false) return { text: 'not reproducible', tone: 'bad' }
   return { text: 'not checked', tone: 'muted' }
 }
-export const STATUS_ORDER = ['proved', 'bounded', 'mismatch', 'inconclusive', 'unsupported']
+export const STATUS_ORDER = ['proved', 'bounded', 'mismatch', 'ct-violation', 'inconclusive', 'unsupported']
 export const STATUS_LABEL: Record<string, string> = {
   proved: 'proved',
   bounded: 'bounded',
@@ -25,12 +25,18 @@ export const VERDICT_LABEL: Record<string, string> = {
   'unspecified-behaviour': 'unspecified in C',
   'cverif-false-alarm': 'cverif false alarm',
   untriaged: 'untriaged',
+  'timing-leak': 'timing leak',
+  'declassified-by-design': 'reveals by design',
+  'spec-too-broad': 'mark too broad',
 }
 export const VERDICT_TONE: Record<string, string> = {
   'real-difference': 'bad',
   'unspecified-behaviour': 'warn',
   'cverif-false-alarm': 'muted',
   untriaged: 'warn',
+  'timing-leak': 'bad',
+  'declassified-by-design': 'muted',
+  'spec-too-broad': 'muted',
 }
 export const SEVERITY_TONE: Record<string, string> = {
   info: 'muted',

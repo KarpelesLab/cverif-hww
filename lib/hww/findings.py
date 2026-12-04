@@ -16,6 +16,7 @@ import sys
 SCHEMA = "cverif-hww/findings/1"
 KINDS = {
     "mismatch-triage": "what a cverif MISMATCH turned out to be",
+    "ct-triage": "what a constant-time violation (CT-VIOLATION) turned out to be",
     "reproducibility": "whether and how the vendor's build gives the published image",
     "integrity": "hashes, signatures, headers and metadata of the published image",
     "supply-chain": "the build environment and inputs: images, toolchains, binary blobs",
@@ -29,6 +30,13 @@ VERDICTS = {
     "real-difference": "the published code does not do what the source says",
     "unspecified-behaviour": "the code differs only where C leaves the behaviour open",
     "cverif-false-alarm": "the code does what the source says; cverif could not show it",
+    "untriaged": "not looked at yet",
+}
+CT_VERDICTS = {
+    "timing-leak": "the published code's timing depends on a secret",
+    "declassified-by-design": "it reveals only what the protocol reveals anyway (a PIN check's verdict)",
+    "spec-too-broad": "the mark calls secret something that is not secret there (fix the spec in ct/)",
+    "cverif-false-alarm": "the code is constant time; cverif could not show it",
     "untriaged": "not looked at yet",
 }
 CONFIDENCE = ["low", "medium", "high"]
@@ -74,11 +82,12 @@ def validate(doc, where="findings.json"):
             err("%s: severity must be one of %s" % (w, ", ".join(SEVERITIES)))
         if "confidence" in f and f["confidence"] not in CONFIDENCE:
             err("%s: confidence must be one of %s" % (w, ", ".join(CONFIDENCE)))
-        if f.get("kind") == "mismatch-triage":
-            if f.get("verdict") not in VERDICTS:
-                err("%s: verdict must be one of %s" % (w, ", ".join(VERDICTS)))
+        if f.get("kind") in ("mismatch-triage", "ct-triage"):
+            allowed = VERDICTS if f["kind"] == "mismatch-triage" else CT_VERDICTS
+            if f.get("verdict") not in allowed:
+                err("%s: verdict must be one of %s" % (w, ", ".join(allowed)))
             if not f.get("functions") and not f.get("detail_match"):
-                err("%s: a mismatch-triage needs functions or detail_match" % w)
+                err("%s: a %s needs functions or detail_match" % (w, f["kind"]))
             if f.get("detail_match"):
                 try:
                     re.compile(f["detail_match"])
@@ -107,37 +116,49 @@ def read_functions(result_dir):
     return out
 
 
-def triage(result_dir):
-    """Match each mismatch of a result to the finding that triages it.
-
-    A mismatch-triage finding applies to a function when the function's name is in its
-    `functions` list, or cverif's detail text matches its `detail_match` regex; the first
-    finding that applies wins."""
-    path = os.path.join(result_dir, "findings.json")
-    doc = load_file(path) if os.path.exists(path) else {"findings": []}
-    rules = [f for f in doc.get("findings", []) if f.get("kind") == "mismatch-triage"]
+def _match(rows, rules):
     compiled = [(f, set(f.get("functions", [])),
                  re.compile(f["detail_match"]) if f.get("detail_match") else None) for f in rules]
-    rows = []
-    for fn in read_functions(result_dir):
-        if fn.get("status") != "mismatch":
-            continue
+    out = []
+    for fn in rows:
         hit = None
         for f, names, rx in compiled:
             if fn["name"] in names or (rx and rx.search(fn.get("detail", ""))):
                 hit = f
                 break
-        rows.append({"name": fn["name"], "address": fn.get("address"), "detail": fn.get("detail", ""),
-                     "finding": hit["id"] if hit else None,
-                     "verdict": hit["verdict"] if hit else "untriaged"})
-    counts = {}
+        out.append({"name": fn["name"], "address": fn.get("address"), "detail": fn.get("detail", ""),
+                    "finding": hit["id"] if hit else None,
+                    "verdict": hit["verdict"] if hit else "untriaged"})
+    return out
+
+
+def _count(rows):
+    c = {}
     for r in rows:
-        counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
+        c[r["verdict"]] = c.get(r["verdict"], 0) + 1
+    return c
+
+
+def triage(result_dir):
+    """Match each mismatch (and each constant-time violation) of a result to the finding
+    that triages it.
+
+    A mismatch-triage (ct-triage) finding applies to a function when the function's name is
+    in its `functions` list, or cverif's detail text matches its `detail_match` regex; the
+    first finding that applies wins."""
+    path = os.path.join(result_dir, "findings.json")
+    doc = load_file(path) if os.path.exists(path) else {"findings": []}
+    fs = doc.get("findings", [])
+    funcs = read_functions(result_dir)
+    rows = _match([f for f in funcs if f.get("status") == "mismatch"],
+                  [f for f in fs if f.get("kind") == "mismatch-triage"])
+    ct_rows = _match([f for f in funcs if f.get("status") == "ct-violation" or f.get("ct") == "violation"],
+                     [f for f in fs if f.get("kind") == "ct-triage"])
     by_sev = {}
-    for f in doc.get("findings", []):
+    for f in fs:
         by_sev[f.get("severity")] = by_sev.get(f.get("severity"), 0) + 1
-    return {"mismatches": rows, "verdicts": counts, "findings": len(doc.get("findings", [])),
-            "by_severity": by_sev}
+    return {"mismatches": rows, "verdicts": _count(rows), "ct_violations": ct_rows,
+            "ct_verdicts": _count(ct_rows), "findings": len(fs), "by_severity": by_sev}
 
 
 def all_findings_files(results):
@@ -163,6 +184,9 @@ def main():
             n = t["verdicts"].get("untriaged", 0)
             if n:
                 print("%s: %d mismatch(es) untriaged" % (s, n))
+            n = t["ct_verdicts"].get("untriaged", 0)
+            if n:
+                print("%s: %d constant-time violation(s) untriaged" % (s, n))
         sys.exit(1 if bad else 0)
     if len(sys.argv) == 3 and sys.argv[1] == "triage":
         json.dump(triage(sys.argv[2]), sys.stdout, indent=1)

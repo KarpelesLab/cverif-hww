@@ -76,16 +76,21 @@ def headline(s, tri):
         "findings": tri["findings"],
         "by_severity": tri["by_severity"],
         "cverif": (s.get("cverif") or {}).get("version"),
+        "ct_counts": ((v.get("constant_time") or {}).get("counts")) or {},
+        "ct_marked": len((v.get("constant_time") or {}).get("marked", [])),
+        "ct_verdicts": tri.get("ct_verdicts", {}),
     }
 
 
 def functions(result_dir, tri):
     verdict = {m["name"]: m for m in tri["mismatches"]}
+    ctv = {m["name"]: m for m in tri.get("ct_violations", [])}
     rows = []
     for fn in F.read_functions(result_dir):
-        t = verdict.get(fn["name"]) if fn.get("status") == "mismatch" else None
+        t = verdict.get(fn["name"]) if fn.get("status") == "mismatch" else ctv.get(fn["name"])
         rows.append([fn.get("address"), int(fn.get("size") or 0), fn["name"], fn.get("status"),
-                     fn.get("detail", ""), t["finding"] if t else None, t["verdict"] if t else None])
+                     fn.get("detail", ""), t["finding"] if t else None, t["verdict"] if t else None,
+                     fn.get("ct") or None])
     return rows
 
 

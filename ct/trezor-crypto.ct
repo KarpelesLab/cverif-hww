@@ -1,0 +1,67 @@
+# Constant-time marks for trezor-crypto (github.com/trezor/trezor-firmware, crypto/), the
+# cryptographic library of Trezor One, Trezor core, and its forks (OneKey, KeepKey).
+#
+# Format: <function> ct=<secret params>   # <param names>: <why>
+# Parameters are given by position (from 0; * = the memory a pointer points to), because
+# their names differ between headers, definitions and forks. Only entry points are marked:
+# cverif checks every helper they give secrets to, at any depth. A name a firmware doesn't
+# contain is skipped. Lengths, curves, public keys, digests to sign and output buffers are
+# public. See docs/constant-time.md.
+
+# --- ECDSA and ECDH (ecdsa.c; the secp256k1 path may go through zkp_ecdsa.c instead) ---
+ecdsa_sign_digest            ct=*1      # priv_key: the signing key; ECDSA timing that depends on the key or nonce leaks the key
+ecdsa_get_public_key33       ct=*1      # priv_key: public key derivation multiplies the base point by the private key
+ecdsa_get_public_key65       ct=*1      # priv_key: same
+ecdh_multiply                ct=*1      # priv_key: ECDH with the device's key
+scalar_multiply              ct=*1      # k: k*G with a secret scalar (keys, nonces)
+point_multiply               ct=*1      # k: k*P with a secret scalar
+init_rfc6979                 ct=*0      # priv_key: RFC 6979 deterministic nonce, seeded from the key
+generate_k_rfc6979           ct=*1      # state: the nonce generator's state derives from the key
+zkp_ecdsa_sign_digest        ct=*1      # private_key_bytes
+zkp_ecdsa_get_public_key33   ct=*1      # private_key_bytes
+zkp_ecdsa_get_public_key65   ct=*1      # private_key_bytes
+zkp_ecdh_multiply            ct=*1      # private_key_bytes
+zkp_bip340_sign_digest       ct=*0,*3   # private_key_bytes, auxiliary_data: Schnorr (BIP-340) signing
+zkp_bip340_get_public_key    ct=*0      # private_key_bytes
+zkp_bip340_tweak_private_key ct=*0      # internal_private_key: Taproot key tweak
+
+# --- Ed25519 / Curve25519 (ed25519-donna) ---
+ed25519_publickey            ct=*0      # sk
+ed25519_sign                 ct=*2      # sk
+ed25519_sign_ext             ct=*2,*3   # secret_scalar, skext (Cardano extended keys)
+ed25519_scalarmult           ct=*1      # sk
+ed25519_cosi_sign            ct=*2,*3   # key, nonce
+ed25519_publickey_keccak     ct=*0      # sk (NEM)
+ed25519_sign_keccak          ct=*2      # sk (NEM)
+curve25519_scalarmult        ct=*1      # secret: X25519
+curve25519_scalarmult_basepoint ct=*1   # secret (named e in the definition)
+
+# --- MACs, KDFs, DRBG: keys and secret messages (seeds, chain codes) ---
+hmac_sha256                  ct=*0,*2   # key, msg: BIP-32 derivation and SLIP-21 hash secret data
+hmac_sha512                  ct=*0,*2   # key, msg
+hmac_sha256_Init             ct=*1      # key
+hmac_sha512_Init             ct=*1      # key
+pbkdf2_hmac_sha256           ct=*0,*2   # pass, salt
+pbkdf2_hmac_sha512           ct=*0,*2   # pass, salt: BIP-39 mnemonic and passphrase -> seed
+hmac_drbg_init               ct=*1,*3   # entropy, nonce
+hmac_drbg_generate           ct=*0      # ctx: the DRBG state
+sha256_Transform             ct=*0,*1   # state_in, data: the compression function hashes secrets
+sha512_Transform             ct=*0,*1   # state_in, data
+
+# --- Symmetric encryption ---
+rfc7539_init                 ct=*1      # key: ChaCha20-Poly1305 key setup
+xchacha20poly1305_init       ct=*1      # key
+ECRYPT_keysetup              ct=*1      # k: ChaCha20 key
+poly1305_auth                ct=*1,*3   # m, key
+poly1305_verify              ct=*0,*1   # mac1, mac2: a tag comparison must not stop at the first difference
+aes_encrypt                  ct=*0,*2   # in, cx: plaintext and key schedule (Gladman AES is table based)
+aes_decrypt                  ct=*2      # cx: key schedule
+aes_encrypt_key128           ct=*0      # key
+aes_encrypt_key256           ct=*0      # key
+aes_decrypt_key256           ct=*0      # key
+aes_cbc_encrypt              ct=*0,*4   # ibuf, ctx
+aes_cbc_decrypt              ct=*4      # ctx
+
+# --- Utilities ---
+memzero                      ct=*0      # pnt: wiping must not depend on what is wiped
+consteq                      ct=*0,*1   # s1, s2: the constant-time comparison itself

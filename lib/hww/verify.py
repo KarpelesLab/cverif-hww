@@ -25,10 +25,14 @@ HWW_CACHE (--cache DIR: keep per-function results, so that an interrupted run re
 
 import argparse
 import json
+import re
 import os
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ct as ctmarks  # noqa: E402
 
 # cverif takes the C standard from the image's records, one for the whole image; a unit built
 # with its own -std is read with that standard through -D__STDC_VERSION__ (-D overrides).
@@ -37,7 +41,7 @@ STD_VERSION = {"c99": "199901L", "gnu99": "199901L", "c9x": "199901L", "gnu9x": 
                "c17": "201710L", "gnu17": "201710L", "c18": "201710L", "gnu18": "201710L",
                "c2x": "202311L", "gnu2x": "202311L", "c23": "202311L", "gnu23": "202311L"}
 CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing"}
-STATUS_ORDER = ["mismatch", "proved", "bounded", "inconclusive", "unsupported"]
+STATUS_ORDER = ["mismatch", "ct-violation", "proved", "bounded", "inconclusive", "unsupported"]
 
 
 def norm_flags(entry, root, toolchain):
@@ -125,6 +129,10 @@ def run_group(i, g, a, image, outdir):
         cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
     if os.environ.get("HWW_TIMEOUT"):
         cmd += ["--timeout", os.environ["HWW_TIMEOUT"]]
+    ctnm = os.path.join(outdir, "group%d.ct.nm" % i)
+    if os.path.exists(ctnm):
+        # constant-time marks (ct/*.ct, see ct.py), alongside the ELF's own symbols
+        cmd += ["--symbols", ctnm]
     if os.environ.get("HWW_CACHE"):
         # cverif --cache: per-function results kept as they finish, so an interrupted run
         # resumes (a result is reused only if nothing a proof depends on changed)
@@ -216,9 +224,19 @@ def merge(runs, groups):
     nproved = sum(e - s for s, e in proved_u)
     ntotal = sum(e - s for s, e in counted_u)
     counts = {}
+    ct_counts = {}
+    ct_funcs = []
     for fn in functions.values():
         counts[fn["status"]] = counts.get(fn["status"], 0) + 1
+        c = fn.get("constant_time")
+        if c:
+            ct_counts[c.get("claim")] = ct_counts.get(c.get("claim"), 0) + 1
+            ct_funcs.append({"name": fn["name"], "address": fn["address"], "status": fn["status"],
+                             "claim": c.get("claim"), "note": c.get("note"),
+                             "checked_for": c.get("checked_for"), "violation": c.get("violation"),
+                             "rests_on": c.get("rests_on")})
     return {
+        "constant_time": {"counts": ct_counts, "functions": ct_funcs},
         "functions": sorted(functions.values(), key=lambda f: f["address"]),
         "function_counts": counts,
         "binary_proved_bytes": nproved,
@@ -264,11 +282,33 @@ def main():
         json.dump(groups, f, indent=1)
     print("verify: %d translation units in %d flag groups"
           % (sum(len(g["sources"]) for g in groups), len(groups)), file=sys.stderr)
+    specs = [x for x in re.split(r"[\s,]+", os.environ.get("HWW_CT_SPECS", "")) if x]
+    entries, drop, ctreport = [], [], None
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if specs:
+        entries = ctmarks.load_specs(specs, root)
+    ctreport = ctmarks.marks_for_groups(entries, groups, a.run, outdir, drop)
     runs = []
     for i, g in enumerate(groups):
         if a.group and i not in a.group:
             continue
-        runs.append(run_group(i, g, a, image, outdir))
+        while True:
+            r = run_group(i, g, a, image, outdir)
+            bad = None
+            if r["exit"] == 2:
+                with open(os.path.join(outdir, "group%d.err" % i)) as f:
+                    bad = ctmarks.bad_mark(f.read())
+            if not bad or any(d["name"] == bad[0] for d in drop):
+                break
+            # A mark the source or image contradicts (a parameter the function doesn't have):
+            # drop it, say so in the report, and run the group again.
+            print("verify: dropping the constant-time mark of %s: %s" % bad, file=sys.stderr)
+            drop.append({"name": bad[0], "error": bad[1]})
+            ctreport = ctmarks.marks_for_groups(entries, groups, a.run, outdir, drop)
+        runs.append(r)
+    ctreport["specs"] = specs
+    with open(os.path.join(outdir, "ct-marks.json"), "w") as f:
+        json.dump(ctreport, f, indent=1)
     sel = [g for i, g in enumerate(groups) if not a.group or i in a.group]
     merged = merge(runs, sel)
     with open(os.path.join(outdir, "merged.json"), "w") as f:

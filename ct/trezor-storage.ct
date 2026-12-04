@@ -1,0 +1,11 @@
+# Constant-time marks for trezor-storage (storage/), the PIN-protected encrypted storage of
+# Trezor One and Trezor core and their forks. The PIN and the keys derived from it are
+# secret; PIN lengths, fail counters and storage keys (record ids) are public. Whether a PIN
+# is correct is revealed on purpose (the result of an unlock): a branch on that verdict is
+# expected, any other dependency on the PIN is not. Positions from 0; * = memory.
+secequal            ct=*0,*1   # ptr1, ptr2: MAC/tag comparison
+secequal32          ct=*0,*1   # ptr1, ptr2
+derive_kek_v4       ct=*0      # pin: PIN stretching to the key-encryption key
+derive_kek          ct=*0      # pin: (older storage versions)
+mcu_pin_stretch     ct=*0      # pin
+is_not_wipe_code    ct=*0      # pin: compared with the stored wipe code

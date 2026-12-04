@@ -1,0 +1,12 @@
+# Constant-time marks for secp256k1-zkp (libsecp256k1 with the zkp modules), vendored by
+# Trezor and its forks. libsecp256k1 is designed to be constant time with respect to secret
+# keys and nonces (it checks this with valgrind's memcheck). Positions from 0; * = memory.
+secp256k1_ecdsa_sign              ct=*3      # seckey
+secp256k1_ecdsa_sign_recoverable  ct=*3      # seckey
+secp256k1_ec_pubkey_create        ct=*2      # seckey
+secp256k1_ec_seckey_verify        ct=*1      # seckey
+secp256k1_ec_seckey_tweak_add     ct=*1,*2   # seckey, tweak32 (BIP-32 private derivation)
+secp256k1_keypair_create          ct=*2      # seckey32
+secp256k1_keypair_xonly_tweak_add ct=*1,*2   # keypair, tweak32
+secp256k1_schnorrsig_sign32       ct=*3,*4   # keypair, aux_rand32
+secp256k1_ecdh                    ct=*3      # scalar

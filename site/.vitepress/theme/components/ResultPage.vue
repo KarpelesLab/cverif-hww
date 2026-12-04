@@ -4,7 +4,7 @@ import { useData, withBase } from 'vitepress'
 import StatusBar from './StatusBar.vue'
 import FindingCard from './FindingCard.vue'
 import FunctionTable from './FunctionTable.vue'
-import { num, pct, reproLabel, short, VERDICT_LABEL } from '../util'
+import { num, pct, reproLabel, short, VERDICT_LABEL, VERDICT_TONE } from '../util'
 
 const { params } = useData()
 const p = params.value!
@@ -32,6 +32,10 @@ const covered = computed(() => {
 const untriaged = computed(() => page.triage.mismatches.filter((m: any) => !m.finding))
 const gaps = (s.transplant?.uncovered || []) as any[]
 const comp = s.composition
+const ct = v.constant_time
+const ctTri = computed(() => Object.fromEntries((page.triage.ct_violations || []).map((m: any) => [m.name, m])))
+const CLAIM_TONE: Record<string, string> = { proved: 'good', violation: 'bad', bounded: 'muted', inconclusive: 'warn', unsupported: 'muted' }
+const ctMarked = computed(() => new Set((ct?.marked || []).map((m: any) => m.name)))
 
 type Step = { step: string; tone: string; html: string }
 const chain = computed<Step[]>(() => {
@@ -72,6 +76,36 @@ const verdictLine = computed(() =>
     <div class="hww-stat"><div class="v">{{ r.mismatches }}</div><div class="l">mismatches reported<template v-if="r.mismatches">: {{ verdictLine }}</template></div></div>
   </div>
   <StatusBar :counts="r.counts" legend />
+
+  <template v-if="ct">
+    <h2 id="constant-time">Constant time</h2>
+    <p>
+      {{ ct.marked.length }} functions are marked constant time by the specs
+      <a v-for="(x, i) in ct.specs" :key="x" :href="`https://github.com/KarpelesLab/cverif-hww/blob/master/ct/${x}.ct`" rel="noopener">{{ x }}<span v-if="i < ct.specs.length - 1">, </span></a>;
+      cverif checks that the published machine code's timing doesn't depend on their secrets, nor that of the helpers they pass secrets to
+      (<a :href="withBase('/docs/constant-time/')">how</a>).
+      <span v-if="ct.absent.length" class="hww-muted">{{ ct.absent.length }} spec entries are not in this image.</span>
+    </p>
+    <StatusBar :counts="Object.fromEntries(Object.entries(ct.counts).map(([k, n]) => [k === 'violation' ? 'ct-violation' : k, n]))" legend />
+    <table class="hww-table" style="margin-top: 12px">
+      <thead><tr><th>Function</th><th>Claim</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr v-for="f in [...ct.functions].sort((a: any, b: any) => (a.claim === 'violation' ? 0 : 1) - (b.claim === 'violation' ? 0 : 1) || a.name.localeCompare(b.name))" :key="f.address + f.name">
+          <td><code>{{ f.name }}</code><div class="hww-muted" style="font-size: 12px">{{ ctMarked.has(f.name) ? 'marked' : f.checked_for ? 'given secrets by ' + f.checked_for.join(', ') : 'helper' }}</div></td>
+          <td>
+            <span class="hww-pill" :class="CLAIM_TONE[f.claim] || 'muted'">{{ f.claim }}</span>
+            <div v-if="ctTri[f.name]?.finding" style="margin-top: 4px"><a :href="'#finding-' + ctTri[f.name].finding" class="hww-pill" :class="VERDICT_TONE[ctTri[f.name].verdict]">{{ VERDICT_LABEL[ctTri[f.name].verdict] }}</a></div>
+            <div v-else-if="f.claim === 'violation'" style="margin-top: 4px"><span class="hww-pill warn">untriaged</span></div>
+          </td>
+          <td style="font-size: 12.5px; word-break: break-word">
+            <template v-if="f.violation">{{ f.violation.reason }}<span v-if="f.violation.file"> ({{ f.violation.file.replace(/^.*?trezor-firmware\//, '') }}:{{ f.violation.line }})</span><div class="hww-muted">{{ f.violation.witness }}</div></template>
+            <template v-else>{{ f.note }}</template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-for="d in ct.dropped" :key="d.name" class="hww-muted">Mark dropped for <code>{{ d.name }}</code>: {{ d.error }}</p>
+  </template>
 
   <h2 id="evidence">Chain of evidence</h2>
   <ol class="hww-chain">
