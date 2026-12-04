@@ -1,0 +1,150 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "trezor/t1b1",
+ "version": "1.14.3",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "title": "The published firmware reproduces",
+   "summary": "`build-docker.sh --models T1B1 --skip-bitcoinonly legacy/v1.14.3` gives the published image once its signatures are zeroed; the tag resolves to the commit `releases.json` names (`4289e23b`). The instrumented rebuild (compiler calls logged) is byte-identical to it.",
+   "confidence": "high"
+  },
+  {
+   "id": "auto-var-init",
+   "kind": "coverage",
+   "severity": "info",
+   "title": "trezor-crypto is built with -ftrivial-auto-var-init=zero",
+   "summary": "All 50 trezor-crypto units are compiled with `-ftrivial-auto-var-init=zero`: GCC zero-fills every local the source leaves uninitialised (a hardening measure: no stale secrets in fresh stack frames). cverif does not model the flag (issue 20), so functions with an uninitialised VLA get a false mismatch on the extra `memset`.",
+   "cverif_issue": 20,
+   "confidence": "high"
+  },
+  {
+   "id": "stack-protector",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Stack canary check reported as an extra call to __stack_chk_fail",
+   "summary": "Every unit is built with `-fstack-protector-all`; `__stack_chk_guard` is a linker symbol (`0x2001fff8`) set at boot. Each epilogue loads it, compares it with the frame's copy and calls `__stack_chk_fail` if they differ; cverif 0.1.3 still reports the call (issue 16). The one initialised-data object reported as differing is `__stack_chk_guard` itself: \"object at 0x2001fff8 is outside the image\", a RAM address defined by the linker script, with nothing in the image to compare.",
+   "detail_match": "binary calls __stack_chk_fail, which the source does not call at this point",
+   "cverif_issue": 16
+  },
+  {
+   "id": "stack-protector-misnamed",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "The canary call named memzero in the group that defines __stack_chk_fail",
+   "summary": "In flag group 1 (which holds `setup.c`, where `__stack_chk_fail` is defined), cverif names the canary's `bl __stack_chk_fail` as a call to `memzero` (issue 19). None of these functions calls `memzero`: in each the only call besides the source's is `bl 0x804c7e8 <__stack_chk_fail>` in the epilogue (checked in the disassembly of all 13).",
+   "functions": [
+    "random_buffer",
+    "svc_handler_main",
+    "usb21_standard_get_descriptor",
+    "usb_standard_set_address",
+    "usb_standard_get_configuration",
+    "usb_standard_get_interface",
+    "usb_standard_device_get_status",
+    "usb_standard_endpoint_get_status",
+    "usb_standard_set_interface",
+    "usb_standard_get_descriptor",
+    "usb_standard_interface_get_status",
+    "usbd_register_set_config_callback",
+    "data2hex"
+   ],
+   "cverif_issue": 19
+  },
+  {
+   "id": "auto-var-init-memset",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Zero-fill of an uninitialised VLA (-ftrivial-auto-var-init=zero)",
+   "summary": "`b58tobin` (`b58_almostmaxint_t outi[outisz]`), `base58_encode_check` (`uint8_t buf[datalen + 32]`) and `base58_decode_check` (`uint8_t d[datalen + 4]`) declare a VLA without initialiser; the binary first calls `memset(v, 0, size)` on it, as `-ftrivial-auto-var-init=zero` requires, then makes the source's calls in the source's order.",
+   "functions": [
+    "b58tobin",
+    "base58_encode_check",
+    "base58_decode_check"
+   ],
+   "cverif_issue": 20
+  },
+  {
+   "id": "strlen-reused",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "recovery_word: a repeated strlen() folded into one call",
+   "summary": "`recovery_scrambledword` (inlined into `recovery_word`) computes `strlen(word)` and then calls `memcpy(buffer, word, strlen(word))`; GCC reuses the first result, so the binary calls `strlen` once and then `memcpy` with that length (issue 21).",
+   "functions": [
+    "recovery_word"
+   ],
+   "cverif_issue": 21
+  },
+  {
+   "id": "atomics",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "__atomic built-ins expanded inline",
+   "summary": "`zkp_context.c` guards the secp256k1 context with `__atomic_test_and_set` / `__atomic_clear`; GCC expands them to `dmb` and exclusive loads/stores, which cverif compares with calls (issue 22).",
+   "detail_match": "binary executes `dmb` where the source is calling __atomic_(clear|test_and_set)",
+   "cverif_issue": 22
+  },
+  {
+   "id": "flash-readback",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "Flash write read-back seen as a read of a volatile object",
+   "summary": "`flash_write_byte`/`_word`/`_block` (`legacy/flash.c`) write through a `volatile` pointer and then check `*address != data` through the plain pointer; the binary does that read. cverif counts it as an access to the volatile object the source does not make, as in issue 3: the source does read the same bytes, as a plain access.",
+   "functions": [
+    "flash_write_byte",
+    "flash_write_word",
+    "flash_write_block"
+   ],
+   "cverif_issue": 3
+  },
+  {
+   "id": "flash-area-oob",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "flash_area_erase: counterexample reads subarea[4] of a 4-element array",
+   "summary": "The counterexample has `area->num_subareas == 5` (the path in cverif's explanation takes the loop at `flash_area.c:261` five times), so the source reads `area->subarea[4]`, past `flash_subarea_t subarea[4]`: undefined behaviour, from which GCC may assume at most 4 iterations. Every `flash_area_t` in the firmware has at most 4 sub-areas.",
+   "functions": [
+    "flash_area_erase"
+   ]
+  },
+  {
+   "id": "ct-aes-cbc-status",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "aes_cbc_decrypt branches on aes_decrypt's status",
+   "summary": "The branch is `if (aes_decrypt(...) != EXIT_SUCCESS) return EXIT_FAILURE;` (`aes_modes.c:447`). `aes_decrypt` fails only on an invalid round count in the key schedule (`cx->inf.b[0]`), which is public; the spec marks the whole context secret (as in `results/trezor/t3t1/2.13.1`, `ct-aes-encrypt-length`).",
+   "functions": [
+    "aes_cbc_decrypt"
+   ]
+  },
+  {
+   "id": "ct-xonly-parity",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "medium",
+   "title": "Taproot tweak branches on the parity of the public key's Y",
+   "summary": "`secp256k1_keypair_xonly_tweak_add` (`extrakeys/main_impl.h:269`) branches on `secp256k1_extrakeys_ge_even_y`, the parity of the public key's Y coordinate, to negate the secret key as BIP-340 requires. The parity is part of the public key.",
+   "functions": [
+    "secp256k1_keypair_xonly_tweak_add"
+   ]
+  }
+ ]
+}

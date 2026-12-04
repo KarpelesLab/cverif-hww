@@ -28,11 +28,14 @@ how it is done, and the [results](results/).
 
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); verify to run |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); first pass (30-min deadline): 679 functions proved, 56.7% of code bytes, 119 mismatches of which 108 triaged as cverif false alarms or undefined behaviour, 11 still to triage; finishing without deadline (queued) |
 | Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); published, cverif 0.1.1: re-run |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1: re-run |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
-| Trezor | `trezor/t2b1`, `trezor/t3b1` Safe 3 | core | target written, not run |
+| Trezor | `trezor/t2b1`, `trezor/t3b1` Safe 3 | core | target written, queued |
+| Trezor | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` bootloaders | C + Rust UI | reproduce (2.1.16, 2.1.18, 2.1.18); verify queued |
+| Trezor | `trezor/t3w1boot` Safe 7 bootloader | C + Rust UI, `TRZQ` header | reproduces (2.1.16); verify queued |
+| Trezor | `trezor/t3w1` Safe 7 | core: secmon + kernel + coreapp | reproduces (2.13.1), embedded secmon reproduces too; verify queued |
 | OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); published, cverif 0.1.1: re-run |
 | OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
 | OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork | reproduces (3.21.0); verify to run |
@@ -126,7 +129,7 @@ mismatches and constant-time violations in the result's `findings.json`, see
    cverif issues 16 and 17, as on Trezor One: docs/vendors/keepkey.md)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16, 17, 18 open in 0.1.3).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 22 open in 0.1.3).
 
 ## Layout
 
