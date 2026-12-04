@@ -130,6 +130,6 @@ Out of scope (each is noted in the per-vendor documents where it applies):
 ## Reproducing a result
 
 Every result directory records the inputs (image URL and sha256, source repository,
-tag and commit, cverif revision, flags of every group). `bin/hww run <target> <version>`
-redoes it. cverif's results are deterministic for a given revision and work limit:
+tag and commit, cverif release, flags of every group). `bin/hww run <target> <version>`
+redoes it. cverif's results are deterministic for a given release and work limit:
 `--work-limit` counts work, not time, so they don't depend on the machine.

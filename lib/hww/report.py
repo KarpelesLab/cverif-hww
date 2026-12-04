@@ -108,7 +108,7 @@ def summarise(a, root):
             "inputs_without_source": len(link.get("inputs_without_source", [])),
             "toolchains": [t.get("version") for t in tools],
         },
-        "cverif": {"repo": p.get("CVERIF_REPO"), "rev": p.get("CVERIF_REV"),
+        "cverif": {"version": p.get("CVERIF_VERSION"),
                    "work_limit": os.environ.get("HWW_WORK_LIMIT") or "default"},
         "verify": {
             "groups": len(groups),
@@ -136,7 +136,7 @@ def readme(s, has_findings):
     L = []
     L.append("# %s %s" % (s["target"], s["version"]))
     L.append("")
-    L.append("Verified on %s with cverif `%s`." % (s["date"], (s["cverif"]["rev"] or "?")[:12]))
+    L.append("Verified on %s with cverif %s." % (s["date"], s["cverif"].get("version") or "?"))
     L.append("")
     L.append("## Result")
     L.append("")

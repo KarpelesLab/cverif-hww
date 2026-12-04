@@ -51,33 +51,24 @@ git_checkout() {
     echo "$got"
 }
 
-# Path of the pinned cverif binary, built on first use (static, so that it also runs
-# inside vendor build containers).
+# Path of the pinned cverif release, installed from crates.io on first use (static musl
+# build, so that it also runs inside vendor build containers). CVERIF=<path> overrides it.
 cverif_bin() {
-    # shellcheck disable=SC1091
-    . "$HWW_ROOT/tools/cverif.pin"
-    local short=${CVERIF_REV:0:12}
-    local out=$HWW_WORK/tools/cverif-$short
     if [ -n "${CVERIF:-}" ]; then
         echo "$CVERIF"
         return
     fi
-    if [ ! -x "$out/cverif" ]; then
-        need git cargo
-        local src=$HWW_WORK/tools/cverif-src
-        if [ ! -d "$src/.git" ]; then
-            git clone --quiet "$CVERIF_REPO" "$src" >&2
-        fi
-        git -C "$src" fetch --quiet origin >&2 || true
-        git -C "$src" -c advice.detachedHead=false checkout --quiet "$CVERIF_REV" >&2
-        log "building cverif $short"
-        local triple=x86_64-unknown-linux-musl
-        (cd "$src" && CARGO_TARGET_DIR="$HWW_WORK/tools/cargo-target" \
-            cargo build --release --quiet --target "$triple") >&2 || die "cverif build failed"
-        mkdir -p "$out"
-        cp "$HWW_WORK/tools/cargo-target/$triple/release/cverif" "$out/cverif"
+    # shellcheck disable=SC1091
+    . "$HWW_ROOT/tools/cverif.pin"
+    local root=$HWW_WORK/tools/cverif-$CVERIF_VERSION
+    if [ ! -x "$root/bin/cverif" ]; then
+        need cargo
+        log "installing cverif $CVERIF_VERSION from crates.io"
+        CARGO_TARGET_DIR="$HWW_WORK/tools/cargo-target" cargo install --quiet cverif \
+            --version "=$CVERIF_VERSION" --target x86_64-unknown-linux-musl --root "$root" >&2 ||
+            die "cverif install failed"
     fi
-    echo "$out/cverif"
+    echo "$root/bin/cverif"
 }
 
 # Directory holding everything of one run: work/runs/<target>/<version>.

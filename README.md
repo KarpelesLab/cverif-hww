@@ -61,8 +61,8 @@ The method, the trust model, and what a result does and does not establish are i
 ## Running it
 
 Needs: Linux x86-64, Docker (running, user in the `docker` group), git, curl, jq,
-python3, and a Rust toolchain with the `x86_64-unknown-linux-musl` target (to build the
-pinned cverif as a static binary).
+python3, and a Rust toolchain with the `x86_64-unknown-linux-musl` target (to install the
+pinned cverif release as a static binary).
 
 ```
 bin/hww list                          # known targets
@@ -75,8 +75,8 @@ Everything downloaded or built goes to `work/` (ignored by git; override with
 `HWW_WORK`). Vendor builds take from minutes to an hour the first time (their Docker
 environments are large); cverif uses `HWW_JOBS` cores (default: all).
 
-The cverif revision is pinned in [tools/cverif.pin](tools/cverif.pin), so a given
-result can be reproduced exactly.
+The cverif release is pinned in [tools/cverif.pin](tools/cverif.pin) and installed from
+crates.io, so a given result can be reproduced exactly; each result names the release.
 
 ## Layout
 
