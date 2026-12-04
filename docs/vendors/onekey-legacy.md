@@ -1,0 +1,130 @@
+# OneKey: Classic 1S (and Classic, Mini), forks of Trezor's legacy firmware
+
+OneKey's button devices run a fork of the Trezor One ("legacy") firmware: C, built with
+`arm-none-eabi-gcc` for a Cortex-M4 (GigaDevice GD32F470 on the Classic 1S, soft float),
+with OneKey's own chains, UI and a secure element (SE, "THD89") that holds the seed.
+
+Target: `onekey/classic1s` ([targets/onekey/classic1s.sh](../../targets/onekey/classic1s.sh),
+shared steps in [targets/onekey/common.sh](../../targets/onekey/common.sh)).
+
+## Release channel
+
+- Source and releases: <https://github.com/OneKeyHQ/firmware-classic1s>. Each version has a
+  GitHub release `vX.Y.Z` (and `vX.Y.Z-btc` for the bitcoin-only variant) with three assets:
+  - `classic1s.X.Y.Z-Stable-<commit7>.signed.bin`: the MCU firmware, what we verify;
+  - `thd89_app_PROD_<date>_<sever>_<commit>_0x10.enc.signed.bin`: the SE firmware,
+    encrypted (header magic `TF89`);
+  - `classic1s.X.Y.Z-Stable-<commit7>_thd89_....signed.bin`: the two concatenated.
+- The file name holds the short source commit; the release's `target_commitish` holds the
+  full one. `t_source` checks that the tag resolves to both.
+- OneKey publishes no hashes or fingerprints for its firmware: the release notes don't have
+  any, and the `fingerprint` fields of the app's update channel
+  (<https://data.onekey.so/config.json>, key `classic1s`) are empty. What we record instead
+  is GitHub's own sha256 digest of the asset (checked against the download) and the release
+  metadata (author, dates, commit).
+- The OneKey app installs the **combined** file from `web.onekey-asset.com`.
+  `t_fetch` downloads it too and checks that it is byte-for-byte the GitHub MCU image
+  followed by the GitHub SE blob (true for 3.21.0), so the image verified here is the one
+  the app installs.
+
+## Image format
+
+`legacy/firmware/header.S`, `image_header` in `legacy/fw_signatures.h`, signing tool
+`legacy/bootloader/firmware_sign.py`. Parsed by `fwimage.py onekey-legacy`.
+
+| offset | field |
+|---|---|
+| 0x000 | `TRZF` |
+| 0x004 | reset handler (Trezor's `hdrlen` slot, as in T1); the header is always 1024 bytes |
+| 0x00C | code length |
+| 0x010 | Trezor version, always 2.99.99; 0x014 fix version (same) |
+| 0x018 | hardware model (`C2B2`), 0x01C revision |
+| 0x020 | 16 chunk hashes (SHA-256) |
+| 0x220 | sig1..sig4 (64 bytes each) |
+| 0x320 | sigindex1..4 |
+| 0x3B3 | purpose (0 general, 1 bitcoin-only) |
+| 0x3B7 | minimum SE version |
+| 0x3BB | OneKey version (major, minor, patch) |
+| 0x3BF | Trezor's sigmask/sig slot, unused (zero) |
+
+Differences from Trezor One: no 256-byte legacy `TRZR` header; four signatures (4 of 7
+keys, Trezor's v3 "SignMessage" scheme: double SHA-256 of
+`"\x18Bitcoin Signed Message:\n\x20" || SHA-256(header with sig1..4 and sigindex1..4 zeroed)`);
+**256 KiB** hash chunks instead of 64 KiB (the first covers the first 255 KiB of code,
+since the header shares it; the last is padded with 0xff). Zeroing 0x220..0x323 gives
+what a local build produces. Signatures are not checked cryptographically (see the
+methodology).
+
+Flash: header at 0x08010000 (`FLASH_FWHEADER_START`), code at 0x08010400; linker script
+`legacy/gd32_hard/memory_app_1.8.0_gd32.ld`.
+
+## Build
+
+`build-docker.sh` is Trezor's older script (Alpine 3.15 + Nix 2.4 image, `poetry`; the
+toolchain comes from pinned nixpkgs tarballs in `shell.nix`: `gcc-arm-embedded` 12.2.Rel1);
+`docs/common/reproducible-build.md` is Trezor's document, not adapted to OneKey (it talks
+about Trezor's tags and the T1 legacy header). The script clones the checkout inside the
+container to `/tmp/trezor-firmware`, updates submodules **from the network** (so the build
+depends on GitHub serving the pinned submodule commits), runs `poetry install` (network,
+from `poetry.lock`) and `legacy/script/cibuild`.
+
+**The published build script does not work as is** for the legacy firmware (3.21.0):
+
+- the script it generates for the container ends with
+  `cp bootloader/*.bin build/bootloader/bootloader.bin` and the same for
+  `intermediate_fw/*.bin`; both globs match two files, so `cp` fails *after* the firmware
+  is built, and since the container is `--rm` and built in `/tmp`, the firmware is lost;
+- it runs `docker run -it`; with a pseudo-terminal (`script(1)`), `poetry install` stopped
+  without an error message in our run (without `-it` it works). Not investigated further.
+
+So `t_build` runs `build-docker.sh --skip-core --skip-legacy vX.Y.Z` unmodified (with
+`CONTAINER_NAME=onekey-classic1s-env.nix`), which only builds the Docker image, then runs
+the generated legacy script line for line in that image, without `-it` and without the two
+failing `cp` lines (they copy the bootloader and intermediate firmware, not verified here).
+Inside the container, nix-shell prints an evaluation error for `<nixpkgs>` (the image's
+unpinned channel needs a newer Nix); it is only used to find `bash`, and is harmless.
+
+The script leaves no snapshot of the built tree, so the instrumented rebuild repeats the
+same steps in the same image with the compiler wrappers, and must give the same
+`firmware.bin` (it does).
+
+**Reproducibility: yes, for 3.21.0.** The published image with sig1..sig4 and their
+indices zeroed is byte-identical to the local build (sha256 in the result). The signing
+tool's own "fingerprint" of the build (`firmware_sign.py`, SHA-256 of the header with
+signatures zeroed) equals that of the published image,
+`32d6f50f999f40ff2bdd7a07b8e6202760877c2bb60058f0cea7922bc25ef68f`. Note the ELF's
+`.header` section has no chunk hashes (`firmware_sign.py` writes them into the `.bin`
+after linking): the transplant reports those 192 bytes as differing, as expected.
+
+## Out of scope
+
+- The SE firmware (`thd89_*.enc.signed.bin`): encrypted, for another processor. Only its
+  presence and hash in the combined file are recorded.
+- The bitcoin-only variant (`-btc` releases): same pipeline with `BITCOIN_ONLY=1`, not run.
+- The bootloader (not published as a separate release asset for the Classic 1S) and the
+  Bluetooth (nRF) firmware.
+- Signature validity: not checked.
+
+## Results
+
+RESULTS
+
+## OneKey Classic and Mini (repository OneKeyHQ/firmware)
+
+The older devices are built from <https://github.com/OneKeyHQ/firmware>, tags
+`classic/vX.Y.Z` and `mini/vX.Y.Z`, released on that repository's GitHub releases page
+(e.g. `classic.3.12.0-Stable-0205-05bae9f.signed.bin`). Same `build-docker.sh` (honours
+`CONTAINER_NAME`), same legacy tree. One difference matters for reproducibility: there
+`legacy/firmware/Makefile` puts the **build date** in the firmware name,
+`NAME=classic.$(VERSION)-Stable-$(shell date +%m%d)-$(COMMIT)`, and compiles that name in
+(`-DBUILD_ID='"$(NAME)"'`). A rebuild on another day therefore differs in that string; the
+date (`0205`) is in the published file name, so a rebuild would have to fake the date
+(e.g. `libfaketime`) or the comparison must allow for that string. The Classic 1S tree
+dropped the date (`# FIRMWARE_BUILD_DATE=...` is commented out). Not run here; adding them
+means a target per device with `ONEKEY_GH=OneKeyHQ/firmware`, `ONEKEY_TAG=classic/v%s`, a
+date-aware asset pattern, and checking their memory layout and header format against
+their tree.
+
+## Open questions
+
+OPEN
