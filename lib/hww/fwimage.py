@@ -7,6 +7,7 @@
     fwimage.py onekey-legacy IMAGE --out DIR --header-addr HEX
     fwimage.py onekey-core   IMAGE --out DIR --header-addr HEX [--p1-len HEX --p2-addr HEX]
     fwimage.py keepkey       IMAGE --out DIR --header-addr HEX [--pubkeys pubkeys.h]
+    fwimage.py trezor-secmon IMAGE --out DIR --vendor-header-len N --header-addr HEX [--committed F --rebuilt F]
     fwimage.py transplant    ELF CODE --code-addr HEX [--segment OFFSET@ADDR]... --out FILE
 
 transplant writes a copy of ELF (the local build) in which every loadable section holds
@@ -242,6 +243,38 @@ def trezor_boot_q(img, header_addr):
             "signed": any(img[sig_start:sig_end]),
             "signatures_checked": False}
     return info, bytes(unsigned), code
+
+
+def trezor_secmon(img, vhdr_len, header_addr, committed=None, rebuilt=None):
+    """T3W1's secure monitor, embedded in the firmware image after the vendor and firmware
+    headers: header TSEC (trezorlib firmware/secmon.py: lengths, version, model, sha256 of
+    the code at 0x18, sigmask 0x1bf, signature 0x1c0..0x200), then the code. Compared with
+    the signed binary committed in the tree and, signature zeroed, with the one built."""
+    off = vhdr_len + u32(img, vhdr_len + 4)
+    if img[off:off + 4] != b"TSEC":
+        raise SystemExit("no TSEC header at offset %#x" % off)
+    hlen, clen = u32(img, off + 4), u32(img, off + 8)
+    emb = img[off:off + hlen + clen]
+
+    def nosig(b):
+        b = bytearray(b)
+        b[0x1BF:0x200] = bytes(0x41)
+        return bytes(b)
+
+    info = {"format": "trezor-secmon", "offset": off, "header_addr": header_addr + off,
+            "code_addr": header_addr + off + hlen, "header_len": hlen, "code_len": clen,
+            "version": "%d.%d.%d" % tuple(emb[12:15]), "hw_model": emb[16:20].decode("ascii", "replace"),
+            "hw_revision": emb[20], "monotonic": emb[21], "sigmask": emb[0x1BF],
+            "sha256": hashlib.sha256(emb).hexdigest(),
+            "code_hash_ok": hashlib.sha256(emb[hlen:]).digest() == emb[0x18:0x38]}
+    if committed:
+        with open(committed, "rb") as f:
+            info["same_as_committed"] = f.read() == emb
+    if rebuilt:
+        with open(rebuilt, "rb") as f:
+            info["rebuild_identical"] = nosig(f.read()) == nosig(emb)
+        info["rebuild_compared"] = "sigmask and signature zeroed"
+    return info
 
 
 def trezor_boot(img, header_addr, chunk_size, hash_name):
@@ -587,7 +620,7 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "trezor-boot", "onekey-legacy",
-                                       "onekey-core", "keepkey", "transplant"])
+                                       "onekey-core", "keepkey", "trezor-secmon", "transplant"])
     ap.add_argument("image")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--out", required=True)
@@ -599,6 +632,8 @@ def main():
     ap.add_argument("--p1-len", type=lambda s: int(s, 16), help="onekey-core: length of the first piece (hex)")
     ap.add_argument("--p2-addr", type=lambda s: int(s, 16), help="onekey-core: load address of the rest (hex)")
     ap.add_argument("--pubkeys", help="keepkey: include/keepkey/board/pubkeys.h, to check the signatures")
+    ap.add_argument("--committed", help="trezor-secmon: the signed secmon.bin committed in the tree")
+    ap.add_argument("--rebuilt", help="trezor-secmon: the secmon.bin built from the tree")
     ap.add_argument("--outside-ok", action="store_true",
                     help="transplant: list sections wholly outside CODE instead of failing")
     ap.add_argument("--segment", action="append", default=[],
@@ -618,6 +653,14 @@ def main():
         return
     with open(a.image, "rb") as f:
         img = f.read()
+    if a.format == "trezor-secmon":
+        info = trezor_secmon(img, a.vendor_header_len, a.header_addr, a.committed, a.rebuilt)
+        os.makedirs(a.out, exist_ok=True)
+        with open(os.path.join(a.out, "secmon.json"), "w") as f:
+            json.dump(info, f, indent=1)
+        if not (info["code_hash_ok"] and info["same_as_committed"]):
+            sys.exit(1)
+        return
     if a.format == "trezor-legacy":
         info, unsigned, code = trezor_legacy(img, a.header_addr)
     elif a.format == "onekey-legacy":

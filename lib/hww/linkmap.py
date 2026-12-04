@@ -13,7 +13,9 @@ this says how much of the image that is.
 Only input sections inside the sections the image holds are counted (at their load
 address). Parts are listed with the firmware last: bytes of a later part that lie in an
 earlier part's sections (the kernel, embedded as a binary in the firmware) are counted
-once, as the earlier part's.
+once, as the earlier part's. A part linked at another alias of the same flash (the T3W1
+secmon, at the secure alias) has its "code_addr" in image.json; its addresses are moved by
+the difference with the firmware part's before they are compared.
 
 Only the Python standard library is used.
 """
@@ -162,7 +164,7 @@ def identify(data):
     return out
 
 
-def part_composition(run, part, claimed):
+def part_composition(run, part, claimed, shift=0):
     bundle = os.path.join(run, "build", part.get("bundle", "bundle"))
     with open(os.path.join(bundle, "link.map")) as f:
         contribs = contributions(f.read())
@@ -184,7 +186,7 @@ def part_composition(run, part, claimed):
     secs = [(s["name"], s["addr"], s["load_addr"], s["size"]) for s in sections]
     rows = {}
     embedded = EMBEDDED
-    ranges = [(s[2], s[2] + s[3]) for s in secs]
+    ranges = [(s[2] - shift, s[2] + s[3] - shift) for s in secs]
     merged = []
     for a, b in sorted(claimed):
         if merged and a <= merged[-1][1]:
@@ -196,8 +198,12 @@ def part_composition(run, part, claimed):
         if not sec:
             continue  # not in the image (.bss, RAM-only, discarded)
         size = min(size, sec[0][1] + sec[0][3] - addr)  # merged strings listed past the end
-        lma = sec[0][2] + addr - sec[0][1]
-        if any(s <= lma and lma + size <= e for s, e in merged):
+        lma = sec[0][2] + addr - sec[0][1] - shift  # in the firmware part's addressing
+        # Bytes an earlier part already counted are left out (the kernel or the secmon,
+        # embedded as a binary in the firmware); the earlier part's sections may leave gaps
+        # (NOBITS, padding) in what the later part sees as one input section.
+        size -= sum(max(0, min(lma + size, e) - max(lma, s)) for s, e in merged)
+        if size <= 0:
             continue
         key = (origin_of(isect, path, sources, cwd), kind_of(osect, isect))
         rows[key] = rows.get(key, 0) + size
@@ -218,8 +224,12 @@ def main():
     claimed = []
     table = {}
     per_part = {}
+    # A part linked at another alias of the same flash (T3W1's secmon, at the secure alias)
+    # gives its code_addr; its addresses are moved to the firmware part's before comparing.
+    base = parts[-1].get("code_addr")
     for p in parts:
-        rows, ranges = part_composition(a.run, p, claimed)
+        shift = p["code_addr"] - base if base is not None and p.get("code_addr") is not None else 0
+        rows, ranges = part_composition(a.run, p, claimed, shift)
         claimed += ranges
         per_part[p.get("name") or "firmware"] = sum(rows.values())
         for (o, k), n in rows.items():

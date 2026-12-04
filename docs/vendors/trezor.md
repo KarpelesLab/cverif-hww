@@ -125,6 +125,17 @@ T2T1 and T2B1 (STM32F4): the firmware does not fit in the first flash area. xtas
 image: `fwimage.py transplant --segment` maps the file to the two flash areas (the
 pipeline derives them from the model's `memory.ld`).
 
+On T3W1 the firmware area holds, after the vendor header and the firmware header, the
+secure monitor (`TSEC` header, trezorlib `firmware/secmon.py`: lengths, version, model,
+sha256 of its code at 0x18, sigmask 0x1bf, signature 0x1c0) and then the kernel and coreapp.
+The secmon runs in the secure world and is linked at the secure alias of the firmware area
+(`FIRMWARE_START_S`, 0x0c05e000); the kernel and coreapp at the non-secure alias
+(`memory_secmon.ld`'s `FIRMWARE_START`, 0x0805e000; `memory.ld` gives the secure one). The
+pipeline takes the firmware's addresses from `memory_secmon.ld` when the model has one and
+verifies the secmon as a third part (`fwimage.py trezor-secmon` checks it first). The image
+also embeds the Bluetooth chip's application (`.nrf_app`, 174,021 bytes, nRF52, built from
+another repository) and the bootloader (2.1.17, not deflated): both out of scope here.
+
 Core bootloader images (`TRZB`) have the firmware header's layout without a vendor header,
 signed by SatoshiLabs' bootloader keys (checked by the boardloader); the T3W1 bootloader
 uses the newer `TRZQ` boot header (Merkle root over SLH-DSA + Ed25519 signatures,
@@ -183,7 +194,9 @@ in that image and prints the fingerprints.
 | T3W1 bootloader 2.1.16 | **reproduces**: `build-docker.sh --models T3W1 --targets bootloader core/bl2.1.16`, with the `TRZQ` signatures zeroed (header's authenticated part and code identical); Merkle root `865cee7d…79b0d9` |
 | T3T1 bootloader 2.1.16 | **reproduces**: `build-docker.sh --models T3T1 --targets bootloader core/bl2.1.16`, with the signature and the code hashes zeroed (the SCons build leaves the code hashes to the signing tool; the fingerprint it prints, which recomputes them, is the published header's) |
 | T2T1 firmware 2.13.1 | **reproduces** (`--targets firmware`), fingerprint as in `releases.json` |
-| T2B1, T3B1, T3W1 2.13.1 | not built yet; their published headers check out (chunk hashes, fingerprints) |
+| T3W1 firmware 2.13.1 | **reproduces** (`--targets firmware`), fingerprint as in `releases.json`. The image embeds, after the vendor and firmware headers, the secure monitor (`TSEC` header, 227,328 bytes, version 1.0.16): it is byte-identical to the signed `core/embed/models/T3W1/secmon/secmon.bin` committed at the tag, and `make build_secmon` at the same tag gives it again with the sigmask and signature (0x1bf..0x200) zeroed; its header's code hash checks out |
+| T2T1, T2B1, T3B1 bootloaders 2.1.16, 2.1.18, 2.1.18 | **reproduce** (signature and code hashes zeroed); 2.1.18 is xtask-built |
+| T2B1, T3B1 2.13.1 | not built yet; their published headers check out (chunk hashes, fingerprints) |
 
 The instrumented rebuild (same image, same commands, compiler calls logged) is
 byte-identical to the official build in every run so far.
@@ -230,7 +243,7 @@ data where the source defines it. Out of scope:
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |
 | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` | Model T, Safe 3 rev. A/B bootloaders (2.1.16, 2.1.18, 2.1.18) | written; 2.1.18 is the first xtask-built bootloader |
 | `trezor/t3w1boot` | Safe 7 bootloader 2.1.16 (`TRZQ`) | reproduces; extract done; verify queued |
-| `trezor/t3w1` | Safe 7 firmware 2.13.1 | written (kernel + coreapp, as T3T1); the secmon is the signed binary committed in the tree, see §8 |
+| `trezor/t3w1` | Safe 7 firmware 2.13.1 (secmon + kernel + coreapp) | reproduces, fingerprint as in `releases.json`; the embedded secmon 1.0.16 is the committed binary and reproduces from the same tag; extract done; verify queued |
 
 On core, what cverif proves is bounded today by its own limits, not by the code
 (`docs/cverif-issues.md` 6 to 12): CMSIS's `cmsis_compiler.h` makes every unit including
@@ -246,9 +259,9 @@ the published code and its source.
   repository, which has only 2.1.16; the `bootloader_T3W1.bin` committed at `core/v2.13.1`
   (and embedded in the firmware) is a `TRZQ` image of version 2.1.17 (tag `core/bl2.1.17`),
   so the bootloader Safe 7 users run since 2.13.1 has no standalone published image.
-- T3W1: secmon is committed signed in the tree and embedded by the kernel; is the committed
-  `secmon.bin` the one `build_secmon` builds at the same tag (`build-docker.sh` builds both)?
-  The T3W1 target needs a third part (secmon) and a `TRZQ` parser.
+- T3W1's secure monitor: answered for 2.13.1 (§5): the committed signed `secmon.bin` is
+  the one `make build_secmon` builds at `core/v2.13.1`, signature aside. The tree carries
+  no record of which commit it was built from, though: the link is the rebuild.
 - The bootloader tags carry no vendor metadata linking them to the published image; the
   link here is the reproducible build itself.
 - Boardloaders: not published.

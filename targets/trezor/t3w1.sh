@@ -7,9 +7,12 @@ CVERIF_CPU=cortex-m33
 TREZOR_VHDR_LEN=1024
 TREZOR_HASH=sha256
 TREZOR_CHUNK=262144
-TREZOR_PARTS=(kernel firmware)
+TREZOR_PARTS=(secmon kernel firmware)
 # The firmware only, as for T3T1: the bootloader and the secure monitor (secmon) in the
-# image are the signed binaries committed in core/embed/models/T3W1/.
+# image are the signed binaries committed in core/embed/models/T3W1/. The instrumented
+# build then builds the secmon from the same tree (make build_secmon), which is compared
+# with the embedded one and verified as a third part, linked at the secure alias
+# (FIRMWARE_START_S) of the firmware area.
 TREZOR_BUILD_OPTS=(--targets firmware)
 
 # shellcheck source=common.sh

@@ -177,10 +177,22 @@ unset HWW_CCLOG
 A=build/artifacts/$TREZOR_MODEL
 cp $A/firmware.bin /hww/firmware.bin
 for p in $PARTS; do
+    case $p in kernel|firmware) ;; *) continue ;; esac
     out=/hww/bundle-$p
     [ $p = firmware ] && out=/hww/bundle
     uv run python -I /hww-lib/export_bundle.py --log /hww/cclog --compdb $A/$p.cc.json \
         --elf $A/$p.elf --map $A/$p.map --out $out
+done
+# Parts the firmware embeds as a committed signed binary (T3W1's secmon): built from the
+# same tree afterwards (make build_<part>, as build-docker.sh's --targets <part>), with
+# their own compiler log, to be compared with the embedded binary and verified.
+for p in $PARTS; do
+    case $p in kernel|firmware) continue ;; esac
+    mkdir -p /hww/cclog-$p
+    HWW_CCLOG=/hww/cclog-$p uv run make build_$p QUIET_MODE=1 >/hww/build-$p.log 2>&1
+    cp $A/$p.bin /hww/$p.bin
+    uv run python -I /hww-lib/export_bundle.py --log /hww/cclog-$p --compdb $A/$p.cc.json \
+        --elf $A/$p.elf --map $A/$p.map --out /hww/bundle-$p
 done
 chown -R "$HOST_UID:$HOST_GID" /hww
 EOF
@@ -195,15 +207,25 @@ EOF
 
 trezor_core_official_bin() { echo "$RUN/src/trezor-firmware/build/core-$TREZOR_MODEL/firmware/firmware.bin"; }
 
-# A symbol of the model's memory layout (core/embed/models/<MODEL>/memory.ld), in hex.
+# A symbol of the model's memory layout (core/embed/models/<MODEL>/memory.ld, or the file
+# given as $2), in hex.
 trezor_layout() {
     sed -n "s/^$1 = 0x\([0-9a-fA-F]*\);/\1/p" \
-        "$RUN/src/trezor-firmware/core/embed/models/$TREZOR_MODEL/memory.ld"
+        "$RUN/src/trezor-firmware/core/embed/models/$TREZOR_MODEL/${2:-memory.ld}"
+}
+
+# The firmware's layout. On models with a secure monitor (T3W1) the firmware (kernel and
+# coreapp) runs in the non-secure world and is linked at the non-secure alias of its flash,
+# which memory_secmon.ld gives (memory.ld's FIRMWARE_START is the secure alias).
+trezor_fw_layout() {
+    local f=memory.ld
+    [ -f "$RUN/src/trezor-firmware/core/embed/models/$TREZOR_MODEL/memory_secmon.ld" ] && f=memory_secmon.ld
+    trezor_layout "$1" "$f"
 }
 
 trezor_core_extract() {
     local ex=$RUN/extract start official same=false fp_ok=false
-    start=$(trezor_layout FIRMWARE_START)
+    start=$(trezor_fw_layout FIRMWARE_START)
     [ -n "$start" ] || die "no FIRMWARE_START in the model's memory.ld"
     hwwpy fwimage trezor-core "$RUN/published/image.bin" --out "$ex" --header-addr "$start" \
         --vendor-header-len "$TREZOR_VHDR_LEN" --chunk-size "$TREZOR_CHUNK" --hash "$TREZOR_HASH" ||
@@ -229,29 +251,49 @@ trezor_core_extract() {
     # pads the first part to the end of FIRMWARE_P1 and appends the second (.flash2), which
     # the device holds at FIRMWARE_P2_START.
     local segs=() p parts='[]' elf bundle p2
-    p2=$(trezor_layout FIRMWARE_P2_START)
+    p2=$(trezor_fw_layout FIRMWARE_P2_START)
     if [ -n "$p2" ]; then
-        segs=(--segment "0@$start" --segment "$(trezor_layout FIRMWARE_P1_MAXSIZE)@$p2")
+        segs=(--segment "0@$start" --segment "$(trezor_fw_layout FIRMWARE_P1_MAXSIZE)@$p2")
         log "image split over two flash areas: ${segs[*]}"
     fi
+    local addr secure
+    secure=$(trezor_fw_layout FIRMWARE_START_S)
     for p in "${TREZOR_PARTS[@]}"; do
         bundle=bundle-$p
         [ "$p" = firmware ] && bundle=bundle
         elf=$p.elf
+        addr=$start
+        # The secure monitor sits at the start of the firmware area too, after the vendor
+        # and firmware headers, and is linked at the secure alias of that flash.
+        if [ "$p" = secmon ]; then
+            [ -n "$secure" ] || die "secmon part but no FIRMWARE_START_S in the layout"
+            addr=$secure
+            hwwpy fwimage trezor-secmon "$RUN/published/image.bin" --out "$ex" \
+                --vendor-header-len "$TREZOR_VHDR_LEN" --header-addr "$secure" \
+                --committed "$RUN/src/trezor-firmware/core/embed/models/$TREZOR_MODEL/secmon/secmon.bin" \
+                --rebuilt "$RUN/build/secmon.bin" ||
+                die "the embedded secmon does not check out, see $ex/secmon.json"
+            if [ "$(jq -r .rebuild_identical "$ex/secmon.json")" = true ]; then
+                log "embedded secmon $(jq -r .version "$ex/secmon.json") is the committed one and byte-identical to its rebuild (signature zeroed)"
+            else
+                warn "embedded secmon differs from the one built from the tree"
+            fi
+        fi
         hwwpy fwimage transplant "$RUN/build/$bundle/firmware.elf" "$ex/unsigned.bin" \
-            --code-addr "$start" "${segs[@]}" --outside-ok --out "$ex/$elf"
+            --code-addr "$addr" "${segs[@]}" --outside-ok --out "$ex/$elf"
         # Sections the image doesn't carry (the kernel's framebuffers in RAM) stay as built;
         # none may hold code.
         [ "$(jq '[.outside[] | select(.code)] | length' "$ex/$elf.json")" = 0 ] ||
             die "$p: a code section is outside the published image"
         log "transplanted $p: $(jq '[.sections[].bytes_changed] | add' "$ex/$elf.json") bytes differ from the rebuild"
         parts=$(jq -c --arg n "$p" --arg e "$elf" --arg b "$bundle" --slurpfile t "$ex/$elf.json" \
-            '. + [{name: $n, elf: $e, bundle: $b, sections: $t[0].sections}]' <<<"$parts")
+            --argjson ca "$((0x$addr))" \
+            '. + [{name: $n, elf: $e, bundle: $b, code_addr: $ca, sections: $t[0].sections}]' <<<"$parts")
     done
     # Allowed: erased flash (0xff), and on split images the zeros objcopy --pad-to puts
     # between the end of the first part and the end of FIRMWARE_P1.
     local gaps p1end=-1
-    [ -n "$p2" ] && p1end=$((0x$start + 0x$(trezor_layout FIRMWARE_P1_MAXSIZE)))
+    [ -n "$p2" ] && p1end=$((0x$start + 0x$(trezor_fw_layout FIRMWARE_P1_MAXSIZE)))
     gaps=$(jq --argjson e "$p1end" \
         '[.uncovered[] | select((.all_ff or (.all_zero and .addr + .size == $e)) | not)] | length' \
         "$ex/firmware.elf.json")
