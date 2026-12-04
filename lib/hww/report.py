@@ -39,8 +39,13 @@ def pin(root):
     return out
 
 
+# Where vendor builds put the tree: Trezor's snapshot images, and the older build-docker.sh
+# (OneKey's forks), which clones it to /tmp/trezor-firmware.
+BUILD_ROOT = r"(?:reproducible-build/[^/]+|tmp/trezor-firmware)/"
+
+
 def strip_root(p):
-    return re.sub(r"^/reproducible-build/[^/]+/", "", p)
+    return re.sub(r"^/" + BUILD_ROOT, "", p)
 
 
 def pct(a, b):
@@ -274,7 +279,7 @@ def main():
         txt = os.path.join(a.run, "verify", "group%d.txt" % i)
         if os.path.exists(txt):
             with open(txt) as fi, open(os.path.join(cv, "group%d.txt" % i), "w") as fo:
-                fo.write(re.sub(r"/\S*/bundle[^/]*/root/reproducible-build/[^/]+/", "", fi.read()))
+                fo.write(re.sub(r"/\S*/bundle[^/]*/root/" + BUILD_ROOT, "", fi.read()))
         with open(os.path.join(cv, "group%d.flags" % i), "w") as fo:
             fo.write("\n".join(re.sub(r"^-I/\S*/bundle[^/]*/root", "-I", x) for x in g["flags"]) + "\n")
             fo.write("\n# sources\n" + "\n".join(strip_root(re.sub(r"^/\S*/bundle[^/]*/root", "", x))
