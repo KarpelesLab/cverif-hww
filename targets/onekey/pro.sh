@@ -108,7 +108,12 @@ onekey_pro_env_image() {
     mkdir -p "$ctx"
     cp "$ci/shell.nix" "$ctx/shell.nix"
     cp -r "$ci/pyright" "$ctx/pyright"
-    printf 'FROM %s\nCOPY . /env\nRUN nix-shell /env/shell.nix --run true\n' "$ONEKEY_PRO_NIX_IMAGE" >"$ctx/Dockerfile"
+    # tools/version.sh (the boardloader and bootloader version in their BUILD_ID and file
+    # names) runs /usr/bin/cpp: the CI runner's, outside the Nix environment. Here: the C
+    # preprocessor of shell.nix's gcc11, at that path.
+    printf '%s\n' "FROM $ONEKEY_PRO_NIX_IMAGE" "COPY . /env" "RUN nix-shell /env/shell.nix --run true" \
+        "RUN mkdir -p /usr/bin && ln -s \"\$(nix-shell /env/shell.nix --run 'command -v cpp')\" /usr/bin/cpp && /usr/bin/cpp --version" \
+        >"$ctx/Dockerfile"
     h=$(cd "$ctx" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
     img=onekey-pro-env:$h
     if ! $DOCKER image inspect "$img" >/dev/null 2>&1; then
