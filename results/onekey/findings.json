@@ -10,7 +10,9 @@
    "title": "Classic 1S: the published build-docker.sh fails before saving the firmware",
    "summary": "In `OneKeyHQ/firmware-classic1s`, the script `build-docker.sh` generates for the legacy firmware ends with `cp bootloader/*.bin build/bootloader/bootloader.bin` and `cp intermediate_fw/*.bin build/intermediate_fw/inter.bin`. Both globs match two files, so `cp` fails after the firmware is built, and the container (`--rm`, building in `/tmp`) is discarded with the firmware in it. The script also insists on `docker run -it`, under which `poetry install` stopped without a message in our run. We build the image with `build-docker.sh --skip-core --skip-legacy` unmodified, then run its legacy script line for line without `-it` and without the two `cp` lines. With that, the build reproduces the published image (see each release).",
    "confidence": "high",
-   "references": ["../../docs/vendors/onekey-legacy.md#build"]
+   "references": [
+    "../../docs/vendors/onekey-legacy.md#build"
+   ]
   },
   {
    "id": "no-published-hashes",
@@ -19,7 +21,9 @@
    "title": "OneKey publishes no firmware hashes or fingerprints",
    "summary": "The GitHub release notes of `OneKeyHQ/firmware-classic1s` give no hash, and the `fingerprint` fields of the OneKey app's update channel (`https://data.onekey.so/config.json`) are empty. What ties a download to the release is GitHub's own sha256 digest of the asset, checked here, and the commit in the file name, which the release tag resolves to.",
    "confidence": "high",
-   "references": ["../../docs/vendors/onekey-legacy.md#release-channel"]
+   "references": [
+    "../../docs/vendors/onekey-legacy.md#release-channel"
+   ]
   },
   {
    "id": "app-installs-combined-image",
@@ -36,7 +40,9 @@
    "title": "The reproducible-build document is Trezor's, unedited",
    "summary": "`docs/common/reproducible-build.md` in the OneKey trees still describes Trezor's tags, file names and the Trezor One legacy header; nothing documents OneKey's header (four signatures, 256 KiB chunk hashes) or how to compare a local build with a published OneKey image. The procedure used here is in the vendor document.",
    "confidence": "high",
-   "references": ["../../docs/vendors/onekey-legacy.md"]
+   "references": [
+    "../../docs/vendors/onekey-legacy.md"
+   ]
   },
   {
    "id": "classic-mini-build-date",
@@ -45,7 +51,64 @@
    "title": "Classic and Mini (OneKeyHQ/firmware): the build date is compiled into the firmware",
    "summary": "In `OneKeyHQ/firmware` (tags `classic/v*`, `mini/v*`), `legacy/firmware/Makefile` names the firmware `classic.<version>-Stable-$(date +%m%d)-<commit>` and compiles that name in (`-DBUILD_ID`). A rebuild on another day differs in that string unless the date is faked; the date is in the published file name. Not run here. The Classic 1S tree no longer does this.",
    "confidence": "medium",
-   "references": ["../../docs/vendors/onekey-legacy.md#onekey-classic-and-mini-repository-onekeyhqfirmware"]
+   "references": [
+    "../../docs/vendors/onekey-legacy.md#onekey-classic-and-mini-repository-onekeyhqfirmware"
+   ]
+  },
+  {
+   "id": "pro-docker-image-unpinned",
+   "kind": "supply-chain",
+   "severity": "medium",
+   "title": "OneKey's build script pulls an unpinned image from a personal Docker Hub account, made by hand",
+   "summary": "`build-docker.sh` in `OneKeyHQ/firmware-pro` starts with `docker pull lyxyx/onekey-build` and runs the build in it. The image is on a personal account (`lyxyx`), referenced by its mutable `:latest` tag, not by digest; Docker Hub shows one tag, digest `sha256:a800c8567f999ab7efb26462ed955a495cf15d471094ef864bd5857745d5aaa0`, pushed 2023-06-13, tag immutability off. It cannot be rebuilt from the repository: its lower layers match the repo's `Dockerfile` (Ubuntu 20.04 and packages), but the top layer (273 MB) is a `docker commit` of an interactive shell. That layer contains a Nix 2.16.1 install run from an `./install.sh` of unknown origin through a local proxy, a `libfaketime` 0.9.10 built from an unverified tarball into `/usr/local`, and the session's own `/root/.bash_history`, which records these steps. Whoever controls the account can change what every user of the script runs. The Pro's release images are not built with it (see `pro-build-docker-no-pro`).",
+   "confidence": "high",
+   "references": [
+    "../../docs/vendors/onekey-core.md#4-build-environment-reproducibility-and-the-docker-image"
+   ]
+  },
+  {
+   "id": "pro-build-docker-no-pro",
+   "kind": "documentation",
+   "severity": "low",
+   "title": "OneKey Pro: the repository's build-docker.sh cannot build the Pro",
+   "summary": "At `v4.21.0`, `build-docker.sh` knows only `-f touch|mini|classic` and clones another repository (`OneKeyHQ/onekey-firmware`) inside the container instead of using the checkout. The Pro's images come from the GitHub Actions workflow `build-pro.yml` (Nix 2.23.3, `ci/shell.nix` with nixpkgs and the Rust toolchain pinned by hash, `poetry run make -C core build_firmware`). That workflow is what is reproduced here, in a container of our own (`nixos/nix:2.23.3` pinned by digest).",
+   "confidence": "high",
+   "references": [
+    "../../docs/vendors/onekey-core.md#4-build-environment-reproducibility-and-the-docker-image"
+   ]
+  },
+  {
+   "id": "pro-host-cpp",
+   "kind": "reproducibility",
+   "severity": "low",
+   "title": "OneKey Pro: the CI build uses the runner's /usr/bin/cpp, outside its pinned environment",
+   "summary": "`tools/version.sh`, which produces the boardloader and bootloader version in their `BUILD_ID` string and file name, calls `/usr/bin/cpp`: the GitHub runner's preprocessor, not the pinned Nix one. Where there is none, the version is silently empty (`BUILD_ID=\"bootloader.-<commit>\"`) and the bootloader's bytes change, without the build failing. The firmware is not affected. We provide GCC's `cpp` from `ci/shell.nix` at that path.",
+   "confidence": "high",
+   "references": [
+    "../../docs/vendors/onekey-core.md#4-build-environment-reproducibility-and-the-docker-image"
+   ]
+  },
+  {
+   "id": "pro-signing-outside-ci",
+   "kind": "supply-chain",
+   "severity": "info",
+   "title": "OneKey Pro: releases are signed 4-of-7 outside the public CI",
+   "summary": "`build-pro.yml` signs its output with two keys from GitHub Actions secrets (`headertool.py -S 1:... -S 2:...`). The released images carry a 4-of-7 CoSi signature (firmware 4.21.0: sigmask `0x6a`, keys 2, 4, 6 and 7 of its vendor header; bootloader 2.8.4: also sigmask `0x6a`, checked by the boardloader against `FW_KEYS` in `core/embed/fw_keys`), so they were re-signed after CI by a process that is not public. What the CI run produced can't be compared directly: its logs and artifacts have expired. The reproducible build shows the released bytes are the source's, signatures aside. Signatures are not checked cryptographically here.",
+   "confidence": "high",
+   "references": [
+    "../../docs/vendors/onekey-core.md#7-open-questions"
+   ]
+  },
+  {
+   "id": "pro-binaries-in-tree",
+   "kind": "scope",
+   "severity": "low",
+   "title": "OneKey Pro: a precompiled fingerprint library and a stale Trezor bootloader in the tree",
+   "summary": "`core/embed/fp_sensor_wrapper/libFpalgorithm.a` (the fingerprint matching algorithm, 4 objects, no source) is linked whole-archive into the firmware: 44 KB of the image that cannot be verified from source. `core/embed/firmware/bootloader.bin` is a Trezor-format bootloader (`TRZB` 2.0.3) left from the fork; it is linked as a section that `--gc-sections` drops, so it is not in the image.",
+   "confidence": "high",
+   "references": [
+    "../../docs/vendors/onekey-core.md#4-build-environment-reproducibility-and-the-docker-image"
+   ]
   }
  ]
 }
