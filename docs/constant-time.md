@@ -3,7 +3,9 @@
 Beyond "the published code does what the source says", a wallet's cryptography has to be
 **constant time**: how long it runs must not depend on its secrets (keys, nonces, PINs,
 seeds), or timing can leak them. A compiler is free to turn branch-free source into a
-branch, since C says nothing about time. So this has to be checked on the machine code, and
+branch, since C says nothing about time, and it does: see
+[Breaking Bad: How Compilers Break Constant-Time Implementations](https://dl.acm.org/doi/10.1145/3708821.3733909)
+(ASIA CCS 2025). So this has to be checked on the machine code, and
 on the *published* machine code in particular.
 
 cverif does this (its README, "Constant-time code"). For a function marked constant time,

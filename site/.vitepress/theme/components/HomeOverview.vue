@@ -69,7 +69,9 @@ const totals = computed(() => {
       the compiler, its optimisations, the linker, the build environment and any binary blob in the tree.
       A compiler bug that miscompiles a bounds check, a toolchain that inserts a backdoor
       (<a href="https://dl.acm.org/doi/10.1145/358198.358210" rel="noopener">Thompson's "trusting trust"</a>),
-      or an optimisation that makes constant-time code branch on a key all reproduce byte for byte.
+      or an optimisation that makes constant-time code branch on a key
+      (<a href="https://dl.acm.org/doi/10.1145/3708821.3733909" rel="noopener">"Breaking Bad: How Compilers Break Constant-Time Implementations"</a>)
+      all reproduce byte for byte.
       Checking the machine code against the source, function by function, is what catches them.
       We do both: the reproducible build pins down exactly what was built, and cverif proves what it does.
     </p>
