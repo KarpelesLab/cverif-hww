@@ -7,6 +7,7 @@
 # so everything but the image layout is shared with the firmware target (pro.sh).
 
 ONEKEY_PRO_TAG_PREFIX=bootloader-v
+CT_SPECS="trezor-crypto onekey-core"
 ONEKEY_PRO_ASSET_RE='^pro\.bootloader\.%s-Stable-[0-9]{4}-([0-9a-f]{7,})\.signed\.bin$'
 ONEKEY_PRO_MAKE_TARGETS="build_boardloader build_bootloader"
 ONEKEY_PRO_VERIFIED_TARGET=build_bootloader

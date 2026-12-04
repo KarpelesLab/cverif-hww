@@ -1,0 +1,19 @@
+# Constant-time marks for OneKey's own code on the Trezor core base (OneKey Pro, Touch):
+# core/embed/trezorhal/se_thd89.c, the MCU side of the THD89 secure element. Keys, PIN
+# checks and signing live in the SE; the MCU holds an AES-128 session key per SE, agreed by
+# ECDH with an ephemeral key (se_sync_session_key_ex), and sends PINs and passphrases to
+# the SE encrypted (AES-CBC) and MACed (AES-CBC-MAC, cal_mac) with it. trezor-crypto's
+# ecdh_multiply, ecdsa_get_public_key65 and AES are marked in trezor-crypto.ct.
+# PIN and passphrase lengths go into the APDU length on the wire: public by design (strlen
+# on them is a branch on the secret's length only). Positions from 0; * = memory.
+se_session_key           secret         # the MCU<->main SE session key (16 bytes)
+se_fp_session_key        secret         # the MCU<->fingerprint SE session key
+cal_mac                  ct=*0          # session_key: AES-CBC-MAC of each command
+se_transmit_mac_ex       ct=*1          # session_key: encrypts and MACs the command data
+se_random_encrypted_ex   ct=*1          # session_key: decrypts the IV the SE sends
+se_setPin_ex             ct=*1,*2       # session_key, pin
+se_verifyPin_ex          ct=*1,*2       # session_key, pin: the verdict comes from the SE
+se_changePin_ex          ct=*1,*2,*3    # session_key, oldpin, newpin
+se_set_pin_passphrase_ex ct=*1,*2,*3,*4 # session_key, pin, passphrase_pin, passphrase
+se_delete_pin_passphrase_ex ct=*1,*2    # session_key, passphrase_pin
+se_change_pin_passphrase_ex ct=*1,*2,*3 # session_key, old_pin, new_pin

@@ -6,6 +6,10 @@
 # The asset is named pro.<version>-Stable-<MMDD>-<short commit>.signed.bin. Everything
 # OneKey-Pro specific is prefixed onekey_pro_ (other OneKey targets live next to this one).
 
+# Constant-time specs (ct/*.ct, docs/constant-time.md). trezor-storage is not linked: the
+# PIN and the keys are in the THD89 secure element (ct/onekey-core.ct marks the MCU side).
+CT_SPECS=${CT_SPECS:-"trezor-crypto secp256k1-zkp onekey-core"}
+
 ONEKEY_PRO_REPO=https://github.com/OneKeyHQ/firmware-pro.git
 ONEKEY_PRO_API=https://api.github.com/repos/OneKeyHQ/firmware-pro
 # What is verified: tag prefix and asset pattern (the bootloader target overrides these).
