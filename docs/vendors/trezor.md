@@ -184,6 +184,13 @@ in that image and prints the fingerprints.
   layout); the targets here build `--targets firmware` (the bootloader in the firmware is the
   committed binary, not the one built). `reproducible-build.md` also spells the option
   `--models=T3T1`, which the script doesn't parse (it wants `--models T3T1`).
+- **TrustZone (`-mcmse`)**: the Cortex-M33 bootloaders, the T3T1 kernel and the T3W1 secmon
+  are compiled with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3. The STM32U5
+  headers choose on it the secure peripheral aliases (`FLASH` is `0x50022000`, not
+  `0x40022000`; `FLASH_BASE` is `0x0c000000`) and compile the secure-only code
+  (`HAL_FLASH_Unlock`'s `SECCR` unlock). cverif takes no `-m` options, so `verify.py` passes
+  `-D__ARM_FEATURE_CMSE=3` for units built with `-mcmse` (from 2026-12-05; before that, the
+  T3T1 bootloader had 47 false mismatches on peripheral accesses and secure flash addresses).
 
 ## 5. Reproducibility
 

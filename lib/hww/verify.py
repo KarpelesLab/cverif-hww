@@ -80,6 +80,11 @@ def norm_flags(entry, root, toolchain):
             continue
         elif x in CVERIF_F_FLAGS:
             flags.append(x)
+        elif x == "-mcmse":
+            # GCC predefines __ARM_FEATURE_CMSE as 3 with -mcmse (1 without it on ARMv8-M);
+            # cverif takes no -m options, and the STM32 headers pick the secure peripheral
+            # aliases and secure-only code on this macro.
+            flags.append("-D__ARM_FEATURE_CMSE=3")
         elif x.startswith("-std=") and x[5:] in STD_VERSION:
             std = "-D__STDC_VERSION__=" + STD_VERSION[x[5:]]
             flags = [f for f in flags if not f.startswith("-D__STDC_VERSION__=")] + [std]
