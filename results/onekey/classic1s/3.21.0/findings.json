@@ -1,0 +1,42 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "onekey/classic1s",
+ "version": "3.21.0",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "title": "The vendor's build reproduces the published firmware",
+   "summary": "Built with the vendor's Docker environment (`build-docker.sh`, with its failing post-build copy step left out, see the vendor findings), the firmware is byte-identical to the published `classic1s.3.21.0-Stable-be08c78.signed.bin` once its four signatures and their key indices (header bytes 0x220-0x323) are zeroed. The signing tool's fingerprint of the local build, `32d6f50f999f40ff2bdd7a07b8e6202760877c2bb60058f0cea7922bc25ef68f`, equals the published header's.",
+   "confidence": "high",
+   "references": ["../../../../docs/vendors/onekey-legacy.md#build"]
+  },
+  {
+   "id": "header-hashes",
+   "kind": "integrity",
+   "severity": "info",
+   "title": "The signed header commits to all of the code",
+   "summary": "The header's six 256 KiB chunk hashes (the first chunk 255 KiB, the last padded with 0xff) match the code, and the ten unused hash slots are zero. The release tag `v3.21.0` resolves to `be08c78d2230f11028bca55ae65469e64ad45e4a`, the commit in the file name and the release's target. Signatures are not checked cryptographically.",
+   "confidence": "high"
+  },
+  {
+   "id": "embedded-bootloader",
+   "kind": "supply-chain",
+   "severity": "low",
+   "title": "The firmware carries a prebuilt bootloader binary that it can install",
+   "summary": "`legacy/firmware/bootloader.dat`, a 64 KiB binary committed to the source tree, is compiled into the firmware (`bl_data`) and written to the bootloader area by `bl_check.c` when the device runs an older known bootloader. It is bootloader 2.1.3 (double SHA-256 `1374f7121c39d8f93d9582648dd2684e090fa976837c292cbd95a10f2395af8e`, listed in `bl_check.txt` as shipped with 3.21.0). The build does not produce it from source, and it is data to cverif, so its code is not verified here; whether `legacy/bootloader` builds to it is an open question.",
+   "confidence": "high",
+   "references": ["../../../../docs/vendors/onekey-legacy.md#open-questions"]
+  },
+  {
+   "id": "parse-skips",
+   "kind": "coverage",
+   "severity": "info",
+   "title": "37 firmware source files not verified: two cverif parse limits",
+   "summary": "21 files including `fsm.c`, `config.c`, `protect.c`, `se_chip.c`, `layout2.c` include `config.h`, whose `STORAGE_BYTES(private_key, 32);` leaves an empty declaration in a struct; 16 more, including `signing.c`, `ethereum.c` and the FIDO2 code, include tinycbor's `cbor.h`, which puts `__attribute__((format))` after a function-pointer typedef. GCC accepts both; cverif 0.1.1 does not, so the code of those files is counted as unverified. This includes `se_chip.c`, the PIN and seed transfers to the secure element, whose constant-time marks therefore can't be checked.",
+   "cverif_issue": 13,
+   "confidence": "high"
+  }
+ ]
+}
