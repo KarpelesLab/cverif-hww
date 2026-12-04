@@ -19,7 +19,8 @@ change how a source reads (-I, -D, -U, -include, and the few -f options cverif k
 cverif runs once per group on the same image and symbol table. Each run proves the
 functions whose source it was given; the results are merged in RUN/verify/merged.json.
 
-Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group).
+Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group),
+HWW_CACHE (--cache DIR: keep per-function results, so that an interrupted run resumes).
 """
 
 import argparse
@@ -124,6 +125,10 @@ def run_group(i, g, a, image, outdir):
         cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
     if os.environ.get("HWW_TIMEOUT"):
         cmd += ["--timeout", os.environ["HWW_TIMEOUT"]]
+    if os.environ.get("HWW_CACHE"):
+        # cverif --cache: per-function results kept as they finish, so an interrupted run
+        # resumes (a result is reused only if nothing a proof depends on changed)
+        cmd += ["--cache", os.environ["HWW_CACHE"]]
     cmd += a.extra + g["flags"] + g["sources"]
     cmdf = os.path.join(outdir, "group%d.cmd" % i)
     if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
