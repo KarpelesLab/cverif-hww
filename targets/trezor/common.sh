@@ -94,7 +94,14 @@ trezor_container() { echo "${CONTAINER_NAME:-trezor-firmware-env.nix}"; }
 
 # The docker image build-docker.sh leaves behind, with the checkout and toolchain inside.
 trezor_snapshot() {
-    local tag
+    local tag name
+    # build-docker.sh says which (its naming changed over time: older versions give
+    # <name>__<tag, every non-alphanumeric as _>)
+    name=$(sed -n 's/^Docker image retained as //p' "$RUN/official-build.log" 2>/dev/null | tail -1)
+    if [ -n "$name" ]; then
+        echo "$name"
+        return
+    fi
     tag=$(trezor_tag)
     echo "$(trezor_container)-${tag//[^a-zA-Z0-9.]/_}-x86_64"
 }
@@ -346,15 +353,30 @@ trezor_boot_extract() {
         --chunk-size "$TREZOR_CHUNK" --hash "$TREZOR_HASH" ||
         die "the published image's header does not commit to its code"
     official=$(trezor_boot_official_bin)
-    cmp -s "$ex/unsigned.bin" "$official" && same=true
+    # The build leaves the header's code hashes zero (the signing tool fills them; the
+    # fingerprint build-docker.sh prints recomputes them): compare with them zeroed on both
+    # sides, the published hashes being checked against the code above.
+    python3 -I -c 'import sys
+a = bytearray(open(sys.argv[1], "rb").read()); b = bytearray(open(sys.argv[2], "rb").read())
+a[0x20:0x220] = bytes(0x200); b[0x20:0x220] = bytes(0x200)
+sys.exit(a != b)' "$ex/unsigned.bin" "$official" && same=true
     jq --argjson same "$same" --arg built "$(sha256 "$official")" --arg cpu "$CVERIF_CPU" \
-        '. + {rebuild_identical: $same, rebuild_sha256: $built, cpu: $cpu}' \
+        '. + {rebuild_identical: $same, rebuild_compared: "signature and code hashes zeroed",
+              rebuild_sha256: $built, cpu: $cpu}' \
         "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
     if $same; then
-        log "published image (signature zeroed) is byte-identical to the reproducible build"
+        log "published image (signature and code hashes zeroed) is byte-identical to the reproducible build"
     else
         warn "published image differs from the reproducible build"
     fi
-    trezor_transplant "$ex/unsigned.bin" "$start"
+    hwwpy fwimage transplant "$RUN/build/bundle/firmware.elf" "$ex/unsigned.bin" --code-addr "$start" \
+        --outside-ok --out "$ex/firmware.elf"
+    [ "$(jq '[.outside[] | select(.code)] | length' "$ex/firmware.elf.json")" = 0 ] ||
+        die "a code section is outside the published image"
+    [ "$(jq '[.uncovered[] | select(.all_ff | not)] | length' "$ex/firmware.elf.json")" = 0 ] ||
+        die "a range of the published image is in no section of the ELF"
+    jq --slurpfile t "$ex/firmware.elf.json" '. + {elf: "firmware.elf", transplant: $t[0]}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    log "transplanted: $(jq '[.sections[].bytes_changed] | add' "$ex/firmware.elf.json") bytes differ from the rebuild"
     hwwpy linkmap --run "$RUN" >"$ex/composition.txt"
 }

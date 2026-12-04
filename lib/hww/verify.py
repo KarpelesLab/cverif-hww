@@ -125,13 +125,30 @@ def run_group(i, g, a, image, outdir):
     if os.environ.get("HWW_TIMEOUT"):
         cmd += ["--timeout", os.environ["HWW_TIMEOUT"]]
     cmd += a.extra + g["flags"] + g["sources"]
-    with open(os.path.join(outdir, "group%d.cmd" % i), "w") as f:
+    cmdf = os.path.join(outdir, "group%d.cmd" % i)
+    if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
+        # cverif's results don't depend on -j: a finished run of the same command is kept
+        def no_j(c):
+            return [x for k, x in enumerate(c) if x != "-j" and (k == 0 or c[k - 1] != "-j")]
+        with open(cmdf) as f:
+            old = f.read().split("\0")
+        if no_j(old) == no_j(cmd):
+            exitf = os.path.join(outdir, "group%d.exit" % i)
+            rc = int(open(exitf).read()) if os.path.exists(exitf) else 0
+            print("verify: group %d (%d sources): kept the earlier run" % (i, len(g["sources"])), file=sys.stderr)
+            return {"group": i, "exit": rc, "seconds": None, "sources": len(g["sources"]),
+                    "json": jsonf, "part": g.get("part"), "kept": True}
+    if os.path.exists(jsonf):
+        os.remove(jsonf)
+    with open(cmdf, "w") as f:
         f.write("\0".join(cmd))
     t0 = time.time()
     with open(os.path.join(outdir, "group%d.txt" % i), "w") as out, \
             open(os.path.join(outdir, "group%d.err" % i), "w") as err:
         rc = subprocess.call(cmd, stdout=out, stderr=err)
     dt = time.time() - t0
+    with open(os.path.join(outdir, "group%d.exit" % i), "w") as f:
+        f.write("%d\n" % rc)
     print("verify: group %d (%d sources): exit %d in %.0f s" % (i, len(g["sources"]), rc, dt),
           file=sys.stderr)
     return {"group": i, "exit": rc, "seconds": round(dt, 1), "sources": len(g["sources"]),
@@ -216,6 +233,8 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--group", type=int, action="append", help="run only these groups")
     ap.add_argument("--extra", action="append", default=[], help="extra cverif argument")
+    ap.add_argument("--keep", action="store_true",
+                    help="keep the result of a group already run with the same command (any -j)")
     a = ap.parse_args()
     a.cverif = os.path.abspath(a.cverif)
     a.run = os.path.abspath(a.run)

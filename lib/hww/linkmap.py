@@ -162,6 +162,11 @@ def part_composition(run, part, claimed):
     bundle = os.path.join(run, "build", part.get("bundle", "bundle"))
     with open(os.path.join(bundle, "link.map")) as f:
         contribs = contributions(f.read())
+    # map paths relative to the link's directory (a replayed gcc link) made absolute
+    with open(os.path.join(bundle, "link.json")) as f:
+        ldir = json.load(f).get("directory") or "/"
+    contribs = [(o, i, a, n, os.path.normpath(os.path.join(ldir, p)) if p and not p.startswith("linker") else p)
+                for o, i, a, n, p in contribs]
     with open(os.path.join(bundle, "compile_commands.json")) as f:
         sources = {os.path.normpath(e["output"]): e["file"] for e in json.load(f)}
     with open(os.path.join(run, "extract", part["elf"] + ".json")) as f:
