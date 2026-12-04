@@ -26,6 +26,14 @@ peripheral accesses in the same order. It does not run or trust a compiler. What
 prove is reported as such (`BOUNDED`, `UNSUPPORTED`), never assumed; a difference is
 reported (`MISMATCH`) with a concrete input that shows it.
 
+So one proof answers two questions: *is this image the published code?* and *did the
+compiler keep the code's meaning?* A miscompiled function, a function a compromised
+toolchain patched, and one changed in the image after the build all fail it alike. For
+cryptographic code, a third question matters as much: *did the compiler keep it constant
+time?* C says nothing about timing, so an optimiser may turn branch-free code into a branch
+on a key. For the functions listed in `ct/`, cverif proves on the published bytes that
+timing doesn't depend on the secrets ([constant-time.md](constant-time.md)).
+
 ## The chain of evidence
 
 For one release, each step produces a fact, and the report states each one:

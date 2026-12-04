@@ -46,14 +46,33 @@ const totals = computed(() => {
         <p>The vendor's own reproducible build is run unmodified, and its output is compared with the published image, signatures aside.</p>
       </div>
       <div class="hww-card">
-        <h3>The code does what the source says</h3>
-        <p>cverif proves, for every input, that each function in the <em>published</em> bytes computes what its C source computes, without trusting the compiler.</p>
+        <h3>The compiler didn't change its meaning</h3>
+        <p>A reproducible build proves nothing about the compiler: a buggy or compromised toolchain reproduces perfectly. cverif reads the C source and the <em>published</em> machine code each on its own terms, and proves for every input that each function computes what its source says. It never runs or trusts a compiler.</p>
+      </div>
+      <div class="hww-card">
+        <h3>Secrets don't leak through timing</h3>
+        <p>Compilers are free to turn careful branch-free code into a branch. For signing, key derivation, PIN handling and comparisons, cverif proves on the published bytes that timing doesn't depend on keys, nonces or PINs.</p>
+      </div>
+      <div class="hww-card">
+        <h3>Differences come with proof</h3>
+        <p>Where the machine code doesn't match its source, cverif gives a concrete input that shows the difference. Every one is triaged in public: real difference, behaviour C leaves open, or a tool limitation.</p>
       </div>
       <div class="hww-card">
         <h3>What isn't covered is visible</h3>
-        <p>Rust, bytecode, toolchain libraries and anything not proved count as unverified bytes. Every mismatch cverif reports is triaged in public.</p>
+        <p>Rust, bytecode, toolchain libraries and anything not proved count as unverified bytes. Coverage is reported per release, never assumed.</p>
       </div>
     </div>
+
+    <h2>Why not just reproducible builds?</h2>
+    <p>
+      A reproducible build answers <em>"was this image built from this source?"</em> It trusts everything between the two:
+      the compiler, its optimisations, the linker, the build environment and any binary blob in the tree.
+      A compiler bug that miscompiles a bounds check, a toolchain that inserts a backdoor
+      (<a href="https://dl.acm.org/doi/10.1145/358198.358210" rel="noopener">Thompson's "trusting trust"</a>),
+      or an optimisation that makes constant-time code branch on a key all reproduce byte for byte.
+      Checking the machine code against the source, function by function, is what catches them.
+      We do both: the reproducible build pins down exactly what was built, and cverif proves what it does.
+    </p>
 
     <h2>Vendors</h2>
     <VendorGrid />

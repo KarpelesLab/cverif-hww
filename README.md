@@ -5,11 +5,17 @@ against the source code they publish, using [cverif](https://github.com/Karpeles
 
 A reproducible build shows that *a* build of the published source gives the published
 bytes. It does not say what those bytes do: it trusts the compiler, the build
-environment the vendor chose, and every binary blob in the tree. cverif closes that gap
-from the other side. It reads the C source and the machine code, both on their own terms,
-and **proves** function by function that the code in the published image computes what
-the source says, for every input. Code the proofs don't reach shows up as unverified
-bytes, and code that differs shows up with a concrete input that demonstrates the difference.
+environment the vendor chose, and every binary blob in the tree. A miscompilation, or a
+compromised toolchain, reproduces perfectly. cverif closes that gap from the other side.
+It reads the C source and the machine code, both on their own terms, never running or
+trusting a compiler, and **proves** function by function that the code in the published
+image computes what the source says, for every input. So it checks two things at once:
+that the image is the published code, and that the compiler didn't change what that code
+means. For cryptographic code it also proves that the compiler kept it **constant time**:
+the published code's timing doesn't depend on keys, nonces or PINs
+([docs/constant-time.md](docs/constant-time.md)). Code the proofs don't reach shows up as
+unverified bytes, and code that differs shows up with a concrete input that demonstrates
+the difference.
 
 **Results: https://karpeleslab.github.io/cverif-hww/** (one page per vendor, device and
 release, built from [results/](results/) by [site/](site/)).
