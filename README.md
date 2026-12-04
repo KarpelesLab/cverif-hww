@@ -11,6 +11,9 @@ and **proves** function by function that the code in the published image compute
 the source says, for every input. Code the proofs don't reach shows up as unverified
 bytes, and code that differs shows up with a concrete input that demonstrates the difference.
 
+**Results: https://karpeleslab.github.io/cverif-hww/** (one page per vendor, device and
+release, built from [results/](results/) by [site/](site/)).
+
 This repository holds the scripts that do this end to end for each wallet (download,
 source checkout, vendor build, image extraction, cverif, report), the documentation of
 how it is done, and the [results](results/).
@@ -87,8 +90,11 @@ lib/container/          run inside vendor build containers: compiler-call logger
 lib/hww/                host-side Python (standard library only): image formats, verify, report
 targets/<vendor>/       one script per device, plus the vendor's shared steps
 docs/                   methodology, per-vendor notes, how to add a target
-results/                published results, one directory per target and version
+results/                published results, one directory per target and version, with findings.json
+site/                   the results website (VitePress), deployed to GitHub Pages by .github/workflows/site.yml
 ```
+
+To preview the site locally: `cd site && npm install && npm run dev`.
 
 ## License
 
