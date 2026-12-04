@@ -1,0 +1,24 @@
+# Constant-time marks for OneKey's own secret-handling code in its forks of the Trezor
+# legacy firmware (github.com/OneKeyHQ/firmware-classic1s, legacy/), on top of
+# trezor-crypto.ct and secp256k1-zkp.ct. The Classic 1S keeps the seed and PIN in a
+# secure element (THD89) and talks to it over a channel encrypted (AES-128-CBC) and
+# authenticated (AES-CBC-MAC) with session keys from an ECDH between an ephemeral MCU key
+# and the SE's key in OTP (legacy/firmware/se_chip.c, se_thd89_v2.c). trezor-storage is not
+# linked in this firmware.
+#
+# Format: <function> ct=<secret params>   # <param names>: <why>   (see docs/constant-time.md)
+
+# --- MCU <-> SE secure channel (se_thd89_v2.c) ---
+thd89_v2_derive_session_keys     ct=*0      # shared_point: the ECDH secret the channel keys derive from
+thd89_v2_calculate_confirmation  ct=*0      # confirm_key: HMAC key proving both ends derived the same keys
+thd89_v2_calculate_request_mac   ct=*0      # mac_key: CBC-MAC key of the channel
+thd89_v2_calculate_response_mac  ct=*0      # mac_key: CBC-MAC key of the channel
+thd89_v2_constant_time_equal     ct=*0,*1   # left, right: MAC comparison written to be constant time
+se_secure_channel                secret     # enc_key and mac_key of the current channel session
+
+# --- PIN and secrets sent to the SE (se_chip.c) ---
+se_verifyPin                     ct=*0      # pin: the user's PIN (its length is sent to the SE as a byte)
+se_setPin                        ct=*0      # pin: new PIN
+se_changePin                     ct=*0,*1   # oldpin, newpin
+se_set_mnemonic                  ct=*0      # mnemonic: the seed words
+session_generate_master_seed     ct=*0      # passphrase: the BIP-39 passphrase

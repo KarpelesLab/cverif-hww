@@ -10,5 +10,9 @@ ONEKEY_CONTAINER=onekey-classic1s-env.nix
 ONEKEY_HEADER_ADDR=08010000
 ONEKEY_CPU=cortex-m4   # legacy/Makefile.include: -mcpu=cortex-m4 -msoft-float
 
+# Constant-time specs (ct/*.ct): trezor-crypto and secp256k1-zkp are linked; trezor-storage
+# isn't (the PIN and seed live in the secure element); onekey-legacy marks the SE channel.
+CT_SPECS=${CT_SPECS:-"trezor-crypto secp256k1-zkp onekey-legacy"}
+
 # shellcheck source=common.sh
 . "$HWW_ROOT/targets/onekey/common.sh"
