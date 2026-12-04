@@ -141,9 +141,11 @@ boardloader and bootloader version strings that go into `BUILD_ID` and the file 
 the GCC 11 `cpp` of `shell.nix` there. Without it the version is silently empty
 (`BUILD_ID="bootloader.-251a1b7"`), which changes the bootloader's bytes.
 
-**Result: firmware 4.21.0 reproduces.** The published image with the signature, sigmask,
-hashes and hash_block zeroed is byte-identical to the local build (sha256 of both:
-see [results](../../results/onekey/pro/4.21.0/)). The instrumented rebuild (compiler calls
+**Result: firmware 4.21.0 and bootloader 2.8.4 reproduce.** The published firmware image
+with the signature, sigmask, code hashes, hash_block and hdrlen zeroed is byte-identical to
+the local build (sha256 of both `29b836352cb7d3caccabb6a0345b52ad5e2952ae3557157df816ec9e037f42e8`;
+the image as published is `a04ab7ff...`); the same holds for the bootloader, whose
+`header.S` writes hdrlen 0x3f8 where `headertool.py` writes 0x400. The instrumented rebuild (compiler calls
 logged) is identical too, and so is the relink with a map. Nothing in the build depends on
 the date except the output file name.
 
@@ -189,9 +191,14 @@ private-key range checks (by design), AES branches on the key-length field (spec
 and one real secret-indexed S-box lookup in `aes_encrypt_key128` (table in DTCM, uncached,
 on this chip).
 
-**Firmware 4.21.0** ([results](../../results/onekey/pro/4.21.0/)): reproduces (same
-comparison). Verification runs with `--work-limit 30000` (the full budget did not finish a
-529-unit run in four hours on a shared machine); results are added when it completes.
+**Firmware 4.21.0**: reproduces (same comparison: the published image with signature,
+sigmask, code hashes, hash_block and hdrlen zeroed is byte-identical to the build, sha256
+`29b83635...`). cverif has not finished on it yet: the 529 C units are one flag group, and
+a run with the default budget did not complete in four hours on a shared machine. The
+target is set up to run with `HWW_WORK_LIMIT=30000`; results go to
+`results/onekey/pro/4.21.0/` when a run completes. Expect the same CMSIS skips as the
+bootloader (cverif issue 6), which would leave out the HAL, the SE driver and much of
+`embed/`.
 
 ## 7. Open questions
 
