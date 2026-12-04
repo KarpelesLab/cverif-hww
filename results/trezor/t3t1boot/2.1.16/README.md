@@ -13,110 +13,112 @@ Verified on 2026-12-04 with cverif 0.1.0.
 
 ### Mismatches
 
-Each needs triage: a real difference, a construct C leaves open, or a cverif false alarm. See [findings.md](findings.md).
+Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm. Analysis: [findings.md](findings.md).
 
-- `display_fade` at 0xc01066c: binary calls backlight_get where the source is calling display_get_backlight
-- `cstr_append_int32` at 0xc010b2c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `cstr_append_uint32_hex` at 0xc010ba8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `compute_pubkey` at 0xc010bf4: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-- `get_image_fingerprint` at 0xc010cf4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `check_image_header_sig` at 0xc010d50: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `read_vendor_header` at 0xc010dc0: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point
-- `check_vendor_header_sig` at 0xc010efc: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `vendor_header_hash` at 0xc010fb0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `check_single_hash` at 0xc011004: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling hash_processor_sha256_calc
-- `erase_areas` at 0xc011164: binary calls flash_sector_size where the source is calling mpu_get_mode
-- `ECRYPT_encrypt_bytes` at 0xc011a18: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `curve25519_contract` at 0xc012d40: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `ed25519_hram` at 0xc0132d8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-- `ed25519_sign_open` at 0xc013340: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ed25519_cosi_combine_publickeys` at 0xc013430: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ge25519_double_p1p1` at 0xc0135cc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ge25519_pnielsadd_p1p1` at 0xc013684: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ge25519_double` at 0xc0137a4: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ge25519_pnielsadd` at 0xc0137ec: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `expand256_modm` at 0xc0143c4: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling memcpy
-- `memzero` at 0xc014766: binary calls bzero where the source is calling explicit_bzero
-- `sha256_Init` at 0xc0147b8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-- `sha256_Update` at 0xc0149a8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-- `sha256_Final` at 0xc014a96: binary calls bzero where the source is calling explicit_bzero
-- `sha512_Init` at 0xc014b36: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-- `sha512_Update` at 0xc015020: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-- `sha512_Final` at 0xc01517a: binary calls bzero where the source is calling explicit_bzero
-- `ui_screen_intro` at 0xc0152e4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `ui_screen_install_confirm` at 0xc015338: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `real_jump_to_firmware` at 0xc015448: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-- `reboot_with_fade` at 0xc01560c: binary calls backlight_get where the source is calling display_get_backlight
-- `main` at 0xc015620: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-- `workflow_wipe_device` at 0xc01609c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `workflow_menu` at 0xc016218: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `handle_wait_for_host` at 0xc0162c8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-- `workflow_bootloader` at 0xc016360: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `workflow_empty_device` at 0xc0163f4: binary calls mpu_reconfig where the source is calling mpu_restore
-- `workflow_auto_update` at 0xc0164a8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect
-- `bootloader_process_comm` at 0xc016528: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `workflow_ifaces_init` at 0xc0165f6: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `read` at 0xc01666c: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-- `write` at 0xc0166c8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy
-- `codec_send_msg` at 0xc01676c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-- `codec_recv_message` at 0xc016844: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `usb_iface_init` at 0xc016920: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_start
-- `usb_iface_deinit` at 0xc0169bc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_stop
-- `send_user_abort` at 0xc016a30: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-- `send_msg_failure` at 0xc016aa4: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero
-- `send_msg_success` at 0xc016b18: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero
-- `recv_msg_initialize` at 0xc016d28: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `recv_msg_get_features` at 0xc016d7c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `recv_msg_wipe_device` at 0xc016dd0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `recv_msg_ping` at 0xc016e24: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `recv_msg_firmware_erase` at 0xc016e88: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `send_msg_request_firmware` at 0xc016ee0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal
-- `recv_msg_firmware_upload` at 0xc016f1c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `protob_init` at 0xc016fc0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `check_vendor_header_lock` at 0xc017000: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-- `fw_check` at 0xc017078: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `ensure_bootloader_min_version` at 0xc01717c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-- `check_firmware_min_version` at 0xc0171e4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-- `ensure_firmware_min_version` at 0xc017240: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-- `workflow_unlock_bootloader` at 0xc0172a8: binary calls mpu_reconfig where the source is calling mpu_restore
-- `pb_field_iter_begin` at 0xc017426: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `pb_decode_varint32_eof` at 0xc017674: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_read` at 0xc017738: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_varint` at 0xc0177d8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_tag` at 0xc017864: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_skip_field` at 0xc0178ac: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_make_string_substream` at 0xc017958: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_bool` at 0xc0179dc: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_svarint` at 0xc017a18: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_fixed32` at 0xc017a64: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_decode_fixed64` at 0xc017a9c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `decode_basic_field` at 0xc017ad8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `decode_field` at 0xc017e5c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_message_set_to_defaults` at 0xc0180ac: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `pb_decode_inner` at 0xc0181ec: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `pb_decode_ex` at 0xc018444: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `pb_check_proto3_default_value` at 0xc0184bc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `pb_encode_varint` at 0xc0185f4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_encode_fixed32` at 0xc0186ac: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_encode_fixed64` at 0xc0186e0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_encode_submessage` at 0xc01879c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `encode_field` at 0xc018a24: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `pb_encode` at 0xc018b74: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point
-- `monoctr_write` at 0xc01bbec: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `rdi_handler` at 0xc01bd48: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal
-- `random_delays_init` at 0xc01bdd8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer
-- `system_exit_error` at 0xc01e618: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-- `system_exit_fatal` at 0xc01e65a: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen
-- `on_task_created` at 0xc021fc8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systick_ms
-- `on_event_poll` at 0xc021fe8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `flash_area_write_quadword` at 0xc022a90: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_quadword
-- `flash_area_write_burst` at 0xc022ae8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_burst
-- `flash_area_write_block` at 0xc022b40: binary calls flash_write_quadword where the source is calling flash_write_block
-- `flash_area_write_data_padded` at 0xc022ba0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point
-- `__aeabi_memcpy` at 0xc029b0e: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00
-- `__aeabi_memcpy4` at 0xc029b32: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00
-- `__aeabi_memclr` at 0xc029b70: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10
-- `__aeabi_memclr4` at 0xc029b8a: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10
+Verdicts: 102 cverif-false-alarm.
+
+- `display_fade` at 0xc01066c: binary calls backlight_get where the source is calling display_get_backlight (**cverif-false-alarm**, thunk-c)
+- `cstr_append_int32` at 0xc010b2c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `cstr_append_uint32_hex` at 0xc010ba8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `compute_pubkey` at 0xc010bf4: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `get_image_fingerprint` at 0xc010cf4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `check_image_header_sig` at 0xc010d50: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `read_vendor_header` at 0xc010dc0: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `check_vendor_header_sig` at 0xc010efc: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `vendor_header_hash` at 0xc010fb0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `check_single_hash` at 0xc011004: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling hash_processor_sha256_calc (**cverif-false-alarm**, thunk-compiler-builtins)
+- `erase_areas` at 0xc011164: binary calls flash_sector_size where the source is calling mpu_get_mode (**cverif-false-alarm**, erase-areas)
+- `ECRYPT_encrypt_bytes` at 0xc011a18: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `curve25519_contract` at 0xc012d40: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ed25519_hram` at 0xc0132d8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ed25519_sign_open` at 0xc013340: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ed25519_cosi_combine_publickeys` at 0xc013430: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ge25519_double_p1p1` at 0xc0135cc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ge25519_pnielsadd_p1p1` at 0xc013684: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ge25519_double` at 0xc0137a4: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ge25519_pnielsadd` at 0xc0137ec: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `expand256_modm` at 0xc0143c4: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling memcpy (**cverif-false-alarm**, thunk-compiler-builtins)
+- `memzero` at 0xc014766: binary calls bzero where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-c)
+- `sha256_Init` at 0xc0147b8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `sha256_Update` at 0xc0149a8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy (**cverif-false-alarm**, thunk-compiler-builtins)
+- `sha256_Final` at 0xc014a96: binary calls bzero where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-c)
+- `sha512_Init` at 0xc014b36: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `sha512_Update` at 0xc015020: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy (**cverif-false-alarm**, thunk-compiler-builtins)
+- `sha512_Final` at 0xc01517a: binary calls bzero where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-c)
+- `ui_screen_intro` at 0xc0152e4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ui_screen_install_confirm` at 0xc015338: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `real_jump_to_firmware` at 0xc015448: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `reboot_with_fade` at 0xc01560c: binary calls backlight_get where the source is calling display_get_backlight (**cverif-false-alarm**, thunk-c)
+- `main` at 0xc015620: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_wipe_device` at 0xc01609c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_menu` at 0xc016218: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `handle_wait_for_host` at 0xc0162c8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_bootloader` at 0xc016360: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_empty_device` at 0xc0163f4: binary calls mpu_reconfig where the source is calling mpu_restore (**cverif-false-alarm**, thunk-c)
+- `workflow_auto_update` at 0xc0164a8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling screen_connect (**cverif-false-alarm**, thunk-compiler-builtins)
+- `bootloader_process_comm` at 0xc016528: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_ifaces_init` at 0xc0165f6: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `read` at 0xc01666c: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy (**cverif-false-alarm**, thunk-compiler-builtins)
+- `write` at 0xc0166c8: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling memcpy (**cverif-false-alarm**, thunk-compiler-builtins)
+- `codec_send_msg` at 0xc01676c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `codec_recv_message` at 0xc016844: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `usb_iface_init` at 0xc016920: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_start (**cverif-false-alarm**, thunk-compiler-builtins)
+- `usb_iface_deinit` at 0xc0169bc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling usb_stop (**cverif-false-alarm**, thunk-compiler-builtins)
+- `send_user_abort` at 0xc016a30: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `send_msg_failure` at 0xc016aa4: binary calls _ZN17compiler_builtins3mem6memcpy17h6c519bc4e7ee9b69E where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `send_msg_success` at 0xc016b18: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling explicit_bzero (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_initialize` at 0xc016d28: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_get_features` at 0xc016d7c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_wipe_device` at 0xc016dd0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_ping` at 0xc016e24: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_firmware_erase` at 0xc016e88: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `send_msg_request_firmware` at 0xc016ee0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `recv_msg_firmware_upload` at 0xc016f1c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `protob_init` at 0xc016fc0: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `check_vendor_header_lock` at 0xc017000: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `fw_check` at 0xc017078: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ensure_bootloader_min_version` at 0xc01717c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `check_firmware_min_version` at 0xc0171e4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `ensure_firmware_min_version` at 0xc017240: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `workflow_unlock_bootloader` at 0xc0172a8: binary calls mpu_reconfig where the source is calling mpu_restore (**cverif-false-alarm**, thunk-c)
+- `pb_field_iter_begin` at 0xc017426: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_varint32_eof` at 0xc017674: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_read` at 0xc017738: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_varint` at 0xc0177d8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_tag` at 0xc017864: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_skip_field` at 0xc0178ac: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_make_string_substream` at 0xc017958: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_bool` at 0xc0179dc: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_svarint` at 0xc017a18: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_fixed32` at 0xc017a64: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_fixed64` at 0xc017a9c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `decode_basic_field` at 0xc017ad8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `decode_field` at 0xc017e5c: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_message_set_to_defaults` at 0xc0180ac: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_inner` at 0xc0181ec: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_decode_ex` at 0xc018444: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_check_proto3_default_value` at 0xc0184bc: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_encode_varint` at 0xc0185f4: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_encode_fixed32` at 0xc0186ac: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_encode_fixed64` at 0xc0186e0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_encode_submessage` at 0xc01879c: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `encode_field` at 0xc018a24: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `pb_encode` at 0xc018b74: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `monoctr_write` at 0xc01bbec: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `rdi_handler` at 0xc01bd48: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling systask_exit_fatal (**cverif-false-alarm**, thunk-compiler-builtins)
+- `random_delays_init` at 0xc01bdd8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling rng_fill_buffer (**cverif-false-alarm**, thunk-compiler-builtins)
+- `system_exit_error` at 0xc01e618: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen (**cverif-false-alarm**, thunk-compiler-builtins)
+- `system_exit_fatal` at 0xc01e65a: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling strlen (**cverif-false-alarm**, thunk-compiler-builtins)
+- `on_task_created` at 0xc021fc8: binary calls _ZN17compiler_builtins3mem6memset17h5d7a1df5f6c1e40bE where the source is calling systick_ms (**cverif-false-alarm**, thunk-compiler-builtins)
+- `on_event_poll` at 0xc021fe8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `flash_area_write_quadword` at 0xc022a90: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_quadword (**cverif-false-alarm**, thunk-compiler-builtins)
+- `flash_area_write_burst` at 0xc022ae8: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E where the source is calling flash_write_burst (**cverif-false-alarm**, thunk-compiler-builtins)
+- `flash_area_write_block` at 0xc022b40: binary calls flash_write_quadword where the source is calling flash_write_block (**cverif-false-alarm**, thunk-c)
+- `flash_area_write_data_padded` at 0xc022ba0: binary calls _ZN17compiler_builtins3mem6strlen17hc39c086e22025461E, which the source does not call at this point (**cverif-false-alarm**, thunk-compiler-builtins)
+- `__aeabi_memcpy` at 0xc029b0e: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
+- `__aeabi_memcpy4` at 0xc029b32: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x46281088 r2=0x1 mem[0x46281088]=0x01 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
+- `__aeabi_memclr` at 0xc029b70: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10 (**cverif-false-alarm**, aeabi-mem)
+- `__aeabi_memclr4` at 0xc029b8a: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x10 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x10 (**cverif-false-alarm**, aeabi-mem)
 
 ## Chain of evidence
 

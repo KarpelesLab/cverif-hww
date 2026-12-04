@@ -1,0 +1,88 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "trezor/t3t1boot",
+ "version": "2.1.16",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "title": "The bootloader build reproduces the published image",
+   "summary": "`build-docker.sh --models T3T1 --targets bootloader core/bl2.1.16` gives the published image once the signature fields and the code hashes (left to the signing tool) are zeroed; the fingerprint build-docker.sh prints equals the published header's.",
+   "confidence": "high",
+   "references": ["findings.md"]
+  },
+  {
+   "id": "same-as-embedded",
+   "kind": "integrity",
+   "severity": "info",
+   "title": "The published bootloader is the one in the source tree and in firmware 2.13.1",
+   "summary": "The image at data.trezor.io is byte-identical to `core/embed/models/T3T1/bootloaders/bootloader_T3T1.bin` at `core/v2.13.1` and to the bootloader embedded (raw deflate) in the published T3T1 firmware 2.13.1, which installs it. Its header's code hash matches. No vendor metadata names the bootloader's source commit; the tag `core/bl2.1.16` is used.",
+   "confidence": "high"
+  },
+  {
+   "id": "rust-share",
+   "kind": "scope",
+   "severity": "info",
+   "title": "About 35% of the bootloader is Rust",
+   "summary": "The bootloader UI is Rust (28 KB of code, 17.5 KB of data), out of cverif's scope, and so are `memcpy`, `memset`, `strlen` and the `__aeabi_mem*` helpers, which come from Rust's `compiler_builtins` in place of newlib's.",
+   "confidence": "high"
+  },
+  {
+   "id": "cmsis-at-sign",
+   "kind": "coverage",
+   "severity": "info",
+   "title": "90 of 166 units skipped: '@' in a CMSIS #if branch",
+   "summary": "cverif rejects the `@` in the `__CSMC__` branch of `cmsis_compiler.h`, which GCC never reads; every unit including the STM32 HAL is skipped. Two more are skipped for a VLA bound in a cast (`rtl/scm_revision.h`).",
+   "cverif_issue": 6,
+   "confidence": "high"
+  },
+  {
+   "id": "thunk-compiler-builtins",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Calls through compiler_builtins' memcpy/memset/strlen wrappers",
+   "summary": "`memcpy`, `memset` and `strlen` in this image are 12-byte weak wrappers that tail-jump to Rust's `compiler_builtins`; cverif names a call by the end of the tail-call chain and compares names. The binary calls the symbol the source names, with the source's arguments (checked in `system_exit_fatal`, `display_fade`, `erase_areas`).",
+   "detail_match": "binary calls _ZN17compiler_builtins3mem6(memcpy|memset|strlen)",
+   "cverif_issue": 11,
+   "references": ["findings.md"]
+  },
+  {
+   "id": "thunk-c",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Calls through one-instruction C thunks",
+   "summary": "`display_get_backlight` is `b.w backlight_get`, `mpu_restore` is `b.w mpu_reconfig`, `flash_write_block` is `b.w flash_write_quadword`, and newlib's `explicit_bzero` falls into `bzero`: the call is the source's, named by the end of the chain.",
+   "detail_match": "binary calls (backlight_get|mpu_reconfig|flash_write_quadword|bzero) where the source is calling (display_get_backlight|mpu_restore|flash_write_block|explicit_bzero)",
+   "cverif_issue": 11,
+   "references": ["findings.md"]
+  },
+  {
+   "id": "aeabi-mem",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "__aeabi_memcpy/memclr: counterexample overlaps the callee's own frame",
+   "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
+   "functions": ["__aeabi_memcpy", "__aeabi_memcpy4", "__aeabi_memclr", "__aeabi_memclr4"],
+   "references": ["findings.md"]
+  },
+  {
+   "id": "erase-areas",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "erase_areas specialised for its callers",
+   "summary": "Both callers pass the length of a non-empty constant array, so GCC compiled the `for` loop as a do-while; cverif's counterexample uses `area_count < 1`, which no caller passes.",
+   "functions": ["erase_areas"],
+   "cverif_issue": 12,
+   "references": ["findings.md"]
+  }
+ ]
+}

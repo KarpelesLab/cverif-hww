@@ -8,7 +8,9 @@ Writes into the output directory:
   functions.tsv   every binary function cverif looked at: address, size, name, status, detail
   sources.tsv     sha256 and path of every file of the source bundle (paths as in the build)
   cverif/         cverif's text report of each flag group, and the flags of each group
-A hand-written findings.md in that directory (triage of mismatches, notes) is kept and linked.
+The findings of a result are findings.json in that directory (docs/findings.md: the
+triage of each mismatch, reproducibility, integrity, ...), kept across runs; a hand-written
+findings.md next to it, for longer analysis, is kept and linked.
 Then rewrites RESULTS/README.md, the index of all results.
 """
 
@@ -19,6 +21,10 @@ import json
 import os
 import re
 import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import findings  # noqa: E402
 
 
 def load(path, default=None):
@@ -127,7 +133,7 @@ def summarise(a, root):
     }
 
 
-def readme(s, has_findings):
+def readme(s, has_findings, tri=None):
     v = s["verify"]
     pub = s["published"]
     src = s["source"]
@@ -155,11 +161,18 @@ def readme(s, has_findings):
     if v["mismatches"]:
         L.append("### Mismatches")
         L.append("")
-        L.append("Each needs triage: a real difference, a construct C leaves open, or a cverif false alarm."
-                 + (" See [findings.md](findings.md)." if has_findings else ""))
+        L.append("Each is triaged in [findings.json](findings.json): a real difference, a construct C "
+                 "leaves open, or a cverif false alarm." + (" Analysis: [findings.md](findings.md)." if has_findings else ""))
         L.append("")
+        if tri:
+            L.append("Verdicts: " + ", ".join("%d %s" % (n, k) for k, n in sorted(tri["verdicts"].items())) + ".")
+            L.append("")
+        verdict = {m["name"]: m for m in (tri or {}).get("mismatches", [])}
         for m in v["mismatches"]:
-            L.append("- `%s` at %s: %s" % (m["name"], m["address"], m["detail"]))
+            t = verdict.get(m["name"])
+            L.append("- `%s` at %s: %s%s" % (m["name"], m["address"], m["detail"],
+                                           " (**%s**, %s)" % (t["verdict"], t["finding"]) if t and t["finding"]
+                                           else " (**untriaged**)"))
         L.append("")
     elif has_findings:
         L.append("See [findings.md](findings.md).")
@@ -235,23 +248,30 @@ def index(results_root):
         v = s["verify"]
         c = v["function_counts"]
         rel = os.path.relpath(os.path.dirname(f), results_root)
-        rows.append("| [%s](%s/) | %s | %s | %s | %d / %d | %s | %d | %s |" % (
+        rows.append("| [%s](%s/) | %s | %s | %s | %d / %d | %s | %d | %d | %s |" % (
             s["target"], rel, s["version"],
             {True: "yes", False: "**no**", None: "n/a"}[s["image"].get("rebuild_identical")],
             "yes" if s.get("header_hashes_ok") else "n/a" if s.get("header_hashes_ok") is None else "**no**",
             c.get("proved", 0), v["functions"],
             pct(v["binary_proved_bytes"] or 0, v["binary_counted_bytes"] or 0),
-            len(v["mismatches"]), s["date"]))
+            len(v["mismatches"]), (s.get("findings") or {}).get("verdicts", {}).get("untriaged", len(v["mismatches"])),
+            s["date"]))
     text = ["# Results", "",
             "One directory per target and published version. Mismatches are listed as cverif reports them; "
-            "each result's `findings.md` holds their triage.", "",
-            "| target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | date |",
-            "|---|---|---|---|---|---|---|---|"] + rows + [""]
+            "each result's `findings.json` holds their triage (docs/findings.md).", "",
+            "| target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | date |",
+            "|---|---|---|---|---|---|---|---|---|"] + rows + [""]
     with open(os.path.join(results_root, "README.md"), "w") as f:
         f.write("\n".join(text))
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
+        # Apply an edited findings.json to an existing result, without its run directory.
+        out = sys.argv[2]
+        write_summary_and_readme(out, load(os.path.join(out, "summary.json")))
+        index(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(out)))))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
     ap.add_argument("--out", required=True)
@@ -264,9 +284,6 @@ def main():
     s = summarise(a, root)
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(s, f, indent=1)
-    with open(os.path.join(out, "README.md"), "w") as f:
-        f.write(readme(s, os.path.exists(os.path.join(out, "findings.md"))))
-
     merged = load(os.path.join(a.run, "verify", "merged.json"), {})
     with open(os.path.join(out, "functions.tsv"), "w") as f:
         f.write("address\tsize\tname\tstatus\tgroup\tdetail\n")
@@ -295,7 +312,18 @@ def main():
             fo.write("\n".join(re.sub(r"^-I/\S*/bundle[^/]*/root", "-I", x) for x in g["flags"]) + "\n")
             fo.write("\n# sources\n" + "\n".join(strip_root(re.sub(r"^/\S*/bundle[^/]*/root", "", x))
                                                  for x in g["sources"]) + "\n")
+    write_summary_and_readme(out, s)
     index(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(out)))))
+
+
+def write_summary_and_readme(out, s):
+    """summary.json and README.md, with the triage of findings.json applied."""
+    tri = findings.triage(out)
+    s["findings"] = {k: tri[k] for k in ("verdicts", "findings", "by_severity")}
+    with open(os.path.join(out, "summary.json"), "w") as f:
+        json.dump(s, f, indent=1)
+    with open(os.path.join(out, "README.md"), "w") as f:
+        f.write(readme(s, os.path.exists(os.path.join(out, "findings.md")), tri))
 
 
 if __name__ == "__main__":
