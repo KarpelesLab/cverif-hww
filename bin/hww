@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# cverif-hww: verify published hardware-wallet firmware against its published source.
+#
+#   hww list                               targets this repository knows
+#   hww releases <target>                  published versions of a target
+#   hww run <target> <version> [steps...]  run the pipeline (default: every step)
+#   hww setup                              build the pinned cverif
+#
+# Steps, in order: fetch source build extract verify report
+#   fetch    download the published image and check it against the vendor's metadata
+#   source   check out the source the vendor says the image was built from
+#   build    run the vendor's own reproducible build, then an instrumented rebuild that
+#            records every compiler invocation and exports the files it read
+#   extract  strip the signed headers off the published image, compare with the rebuild
+#   verify   run cverif on the published code bytes against the source bundle
+#   report   write results/<target>/<version>/
+#
+# A target is <vendor>/<model>, e.g. trezor/t1b1; see `hww list`.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
+ALL_STEPS=(fetch source build extract verify report)
+
+usage() { sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+load_target() {
+    local t=$1
+    [[ $t =~ ^[a-z0-9]+/[a-z0-9]+$ ]] || die "bad target name: $t"
+    local f=$HWW_ROOT/targets/$t.sh
+    [ -f "$f" ] || die "unknown target $t (see: hww list)"
+    TARGET=$t
+    # shellcheck disable=SC1090
+    . "$f"
+}
+
+cmd=${1:-}
+[ -n "$cmd" ] || usage 1
+shift
+case "$cmd" in
+    -h|--help|help) usage 0 ;;
+    list)
+        for f in "$HWW_ROOT"/targets/*/*.sh; do
+            case $f in */common.sh) continue ;; esac
+            t=${f#"$HWW_ROOT"/targets/}
+            t=${t%.sh}
+            printf '%-20s %s\n' "$t" "$(sed -n 's/^# DESC: //p' "$f")"
+        done
+        ;;
+    setup)
+        cverif_bin
+        ;;
+    releases)
+        [ $# -eq 1 ] || usage 1
+        load_target "$1"
+        t_releases
+        ;;
+    run)
+        [ $# -ge 2 ] || usage 1
+        load_target "$1"
+        VERSION=$2
+        shift 2
+        [[ $VERSION =~ ^[A-Za-z0-9._-]+$ ]] || die "bad version: $VERSION"
+        steps=("$@")
+        [ ${#steps[@]} -gt 0 ] || steps=("${ALL_STEPS[@]}")
+        RUN=$(run_dir "$TARGET" "$VERSION")
+        RESULTS=$(results_dir "$TARGET" "$VERSION")
+        mkdir -p "$RUN"
+        export TARGET VERSION RUN RESULTS
+        for s in "${steps[@]}"; do
+            case " ${ALL_STEPS[*]} " in *" $s "*) ;; *) die "unknown step: $s" ;; esac
+            log "== $TARGET $VERSION: $s"
+            "t_$s"
+            date -u +%FT%TZ >"$RUN/.done-$s"
+        done
+        ;;
+    *) usage 1 ;;
+esac

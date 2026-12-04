@@ -1,0 +1,223 @@
+"""Firmware image formats: take a published (signed) image apart.
+
+    fwimage.py trezor-legacy IMAGE --out DIR --header-addr HEX
+    fwimage.py trezor-core   IMAGE --out DIR --header-addr HEX --vendor-header-len N
+    fwimage.py transplant    ELF CODE --code-addr HEX --out FILE
+
+transplant writes a copy of ELF (the local build) in which every loadable section holds
+the bytes found at its load address in CODE (the published code), and reports which bytes
+of CODE no section covers. cverif then reads the published bytes with the build's records
+(core, compiler, symbols); the symbols are a hypothesis each proof has to confirm.
+
+Writes into DIR:
+  unsigned.bin   the image with every signature field zeroed: what a local build produces
+  code.bin       the code that runs on the device, without headers
+  image.json     what was found: offsets, version, load address of code.bin, hash checks
+
+Only the Python standard library is used, and the image is read as data.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import struct
+import sys
+
+
+def u32(b, off):
+    return struct.unpack_from("<I", b, off)[0]
+
+
+def check_chunk_hashes(code, hashes, chunk_size, hdrlen, padding=None):
+    """The header commits to the code by the SHA-256 of fixed-size chunks. The first chunk
+    is shorter by the header (header and code share the chunk grid); the last non-empty
+    chunk is padded to its full size when the model pads (trezorlib's code_hashes)."""
+    out = []
+    start = 0
+    for i, h in enumerate(hashes):
+        end = (i + 1) * chunk_size - hdrlen
+        chunk = code[start:end]
+        if padding is not None and start < len(code) < end:
+            chunk += padding * (end - start - len(chunk))
+        if not chunk:
+            out.append({"chunk": i, "ok": h == bytes(32), "empty": True})
+        else:
+            out.append({"chunk": i, "ok": hashlib.sha256(chunk).digest() == h,
+                        "offset": start, "size": len(chunk)})
+        start = end
+    return out
+
+
+def trezor_legacy(img, header_addr):
+    """Trezor One: optional 256-byte TRZR legacy header, then the 1024-byte TRZF v2 header."""
+    info = {"format": "trezor-legacy"}
+    if img[:4] == b"TRZR":
+        info["legacy_header"] = {"codelen": u32(img, 4)}
+        img = img[256:]
+        info["legacy_header_stripped"] = 256
+    if img[:4] != b"TRZF":
+        raise SystemExit("not a Trezor One v2 image (no TRZF magic)")
+    # The format document calls offset 4 "hdrlen", but legacy/firmware/header.S stores the
+    # reset handler's address there; the header is always 1024 bytes.
+    hdrlen = 1024
+    reset_handler = u32(img, 4)
+    codelen = u32(img, 0x0C)
+    if len(img) != hdrlen + codelen:
+        raise SystemExit("unexpected header length %d / code length %d for a file of %d bytes"
+                         % (hdrlen, codelen, len(img)))
+    ver = struct.unpack_from("4B", img, 0x10)
+    fix = struct.unpack_from("4B", img, 0x14)
+    hashes = [img[0x20 + 32 * i:0x40 + 32 * i] for i in range(16)]
+    unsigned = bytearray(img)
+    unsigned[0x220:0x2E3] = bytes(0x2E3 - 0x220)  # sig1..sig3 and their key indices
+    code = img[hdrlen:]
+    info.update({
+        "header_len": hdrlen,
+        "code_len": codelen,
+        "reset_handler": reset_handler,
+        "hw_model": img[0x18:0x1C].decode("ascii", "replace"),
+        "version": "%d.%d.%d" % ver[:3],
+        "fix_version": "%d.%d.%d" % fix[:3],
+        "header_addr": header_addr,
+        "code_addr": header_addr + hdrlen,
+        "sigindex": list(img[0x2E0:0x2E3]),
+        "signed": any(img[0x220:0x2E0]),
+        # trezorlib _modeldata/T1B1.py: 64 KiB chunks, padded with 0xff
+        "chunk_hashes": check_chunk_hashes(code, hashes, 64 * 1024, hdrlen, b"\xff"),
+    })
+    return info, bytes(unsigned), code
+
+
+def trezor_core(img, header_addr, vhdr_len):
+    """Trezor T / Safe: vendor header (TRZV), firmware header (TRZF), code."""
+    info = {"format": "trezor-core"}
+    if img[:4] != b"TRZV":
+        raise SystemExit("no vendor header (TRZV) at the start of the image")
+    vlen = u32(img, 4)
+    if vlen != vhdr_len:
+        raise SystemExit("vendor header length %d, expected %d" % (vlen, vhdr_len))
+    fw = img[vlen:]
+    if fw[:4] != b"TRZF":
+        raise SystemExit("no firmware header (TRZF) after the vendor header")
+    hdrlen = u32(fw, 4)
+    codelen = u32(fw, 0x0C)
+    ver = struct.unpack_from("4B", fw, 0x10)
+    unsigned = bytearray(img)
+    sig_off = vlen + 0x3BF
+    unsigned[sig_off:sig_off + 65] = bytes(65)  # sigmask and signature
+    code = fw[hdrlen:hdrlen + codelen]
+    info.update({
+        "vendor_header_len": vlen,
+        "header_len": hdrlen,
+        "code_len": codelen,
+        "version": "%d.%d.%d" % ver[:3],
+        "header_addr": header_addr,
+        "code_addr": header_addr + vlen + hdrlen,
+        "signed": any(img[sig_off:sig_off + 65]),
+        "trailing_bytes": len(fw) - hdrlen - codelen,
+    })
+    return info, bytes(unsigned), code
+
+
+def transplant(elf, code, code_addr):
+    """Replace the contents of the loadable sections of a little-endian ELF32 file."""
+    elf = bytearray(elf)
+    if elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
+        raise SystemExit("not a little-endian ELF32 file")
+    e_phoff, e_shoff = struct.unpack_from("<II", elf, 0x1C)
+    e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx = struct.unpack_from("<HHHHH", elf, 0x2A)
+    phdrs = []
+    for i in range(e_phnum):
+        p_type, p_offset, p_vaddr, p_paddr, p_filesz = struct.unpack_from("<IIIII", elf, e_phoff + i * e_phentsize)
+        if p_type == 1 and p_filesz:  # PT_LOAD
+            phdrs.append((p_offset, p_paddr, p_filesz))
+    shdrs = [struct.unpack_from("<IIIIIIIIII", elf, e_shoff + i * e_shentsize) for i in range(e_shnum)]
+    stroff = shdrs[e_shstrndx][4]
+
+    def name(off):
+        end = elf.index(b"\0", stroff + off)
+        return elf[stroff + off:end].decode()
+
+    covered = bytearray(len(code))
+    sections = []
+    for sh in shdrs:
+        sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size = sh[:6]
+        if sh_type in (0, 8) or not (sh_flags & 2) or not sh_size:  # NULL, NOBITS; SHF_ALLOC
+            continue
+        lma = None
+        for p_offset, p_paddr, p_filesz in phdrs:
+            if p_offset <= sh_offset and sh_offset + sh_size <= p_offset + p_filesz:
+                lma = p_paddr + (sh_offset - p_offset)
+        if lma is None:
+            raise SystemExit("section %s is in no loadable segment" % name(sh_name))
+        start = lma - code_addr
+        if start < 0 or start + sh_size > len(code):
+            raise SystemExit("section %s (load address %#x, %d bytes) is outside the published code"
+                             % (name(sh_name), lma, sh_size))
+        new = code[start:start + sh_size]
+        changed = sum(1 for x, y in zip(new, elf[sh_offset:sh_offset + sh_size]) if x != y)
+        elf[sh_offset:sh_offset + sh_size] = new
+        covered[start:start + sh_size] = b"\1" * sh_size
+        sections.append({"name": name(sh_name), "addr": sh_addr, "load_addr": lma, "size": sh_size,
+                         "bytes_changed": changed})
+    gaps = []
+    i = 0
+    while i < len(code):
+        if covered[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(code) and not covered[j]:
+            j += 1
+        gaps.append({"addr": code_addr + i, "size": j - i,
+                     "all_ff": all(b == 0xFF for b in code[i:j]), "all_zero": not any(code[i:j])})
+        i = j
+    return bytes(elf), {"sections": sections, "uncovered": gaps}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "transplant"])
+    ap.add_argument("image")
+    ap.add_argument("code", nargs="?")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--header-addr", type=lambda s: int(s, 16))
+    ap.add_argument("--code-addr", type=lambda s: int(s, 16))
+    ap.add_argument("--vendor-header-len", type=int)
+    a = ap.parse_args()
+    if a.format == "transplant":
+        with open(a.image, "rb") as f:
+            elf = f.read()
+        with open(a.code, "rb") as f:
+            code = f.read()
+        out, info = transplant(elf, code, a.code_addr)
+        with open(a.out, "wb") as f:
+            f.write(out)
+        with open(a.out + ".json", "w") as f:
+            json.dump(info, f, indent=1)
+        return
+    with open(a.image, "rb") as f:
+        img = f.read()
+    if a.format == "trezor-legacy":
+        info, unsigned, code = trezor_legacy(img, a.header_addr)
+    else:
+        info, unsigned, code = trezor_core(img, a.header_addr, a.vendor_header_len)
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "unsigned.bin"), "wb") as f:
+        f.write(unsigned)
+    with open(os.path.join(a.out, "code.bin"), "wb") as f:
+        f.write(code)
+    info["image_sha256"] = hashlib.sha256(img).hexdigest()
+    info["unsigned_sha256"] = hashlib.sha256(unsigned).hexdigest()
+    info["code_sha256"] = hashlib.sha256(code).hexdigest()
+    with open(os.path.join(a.out, "image.json"), "w") as f:
+        json.dump(info, f, indent=1)
+    bad = [c for c in info.get("chunk_hashes", []) if not c["ok"]]
+    if bad:
+        print("fwimage: %d code chunk hash(es) do not match the header" % len(bad), file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

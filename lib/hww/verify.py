@@ -1,0 +1,242 @@
+"""Run cverif on the published code bytes of one run, against its source bundle.
+
+    verify.py --run RUN --cverif PATH [--jobs N] [--group N] [--extra ARG]...
+
+Inputs (written by the earlier steps):
+  RUN/extract/image.json     load address of the code, the core (cpu/fpu)
+  RUN/extract/code.bin       the published code, headers stripped
+  RUN/build/bundle/          compile_commands.json, toolchain.json, link.map, root/
+
+cverif takes one set of -I/-D for all its sources, while a firmware build gives some
+translation units flags of their own. The units are therefore grouped by the flags that
+change how a source reads (-I, -D, -U, -include, and the few -f options cverif knows), and
+cverif runs once per group on the same image and symbol table. Each run proves the
+functions whose source it was given; the results are merged in RUN/verify/merged.json.
+
+Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group).
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing"}
+STATUS_ORDER = ["mismatch", "proved", "bounded", "inconclusive", "unsupported"]
+
+
+def norm_flags(entry, root, toolchain):
+    d = entry["directory"]
+    a = entry["arguments"][1:]
+    flags = []
+    notes = []
+
+    def path(p):
+        p = os.path.normpath(os.path.join(d, p))
+        return root + p
+
+    i = 0
+    while i < len(a):
+        x = a[i]
+        nxt = a[i + 1] if i + 1 < len(a) else None
+        if x in ("-I", "-isystem", "-iquote", "-idirafter"):
+            flags.append("-I" + path(nxt))
+            i += 2
+            continue
+        if x.startswith("-I") and len(x) > 2:
+            flags.append("-I" + path(x[2:]))
+        elif x in ("-D", "-U"):
+            flags.append(x + nxt)
+            i += 2
+            continue
+        elif x.startswith(("-D", "-U")) and len(x) > 2:
+            flags.append(x)
+        elif x in ("-include", "-imacros"):
+            if x == "-imacros":
+                notes.append("-imacros %s read as -include" % nxt)
+            flags += ["-include", path(nxt)]
+            i += 2
+            continue
+        elif x in CVERIF_F_FLAGS:
+            flags.append(x)
+        i += 1
+    for inc in toolchain.get("include_dirs", []):
+        flags.append("-I" + root + inc)
+    if toolchain.get("fortify_source"):
+        flags.append("-D_FORTIFY_SOURCE=" + toolchain["fortify_source"])
+    return flags, notes
+
+
+def groups_of(bundle):
+    root = os.path.join(bundle, "root")
+    with open(os.path.join(bundle, "compile_commands.json")) as f:
+        tus = json.load(f)
+    with open(os.path.join(bundle, "toolchain.json")) as f:
+        tools = json.load(f)
+    groups = {}
+    asm = []
+    for e in tus:
+        src = e["file"]
+        if src.endswith((".s", ".S")):
+            asm.append(root + e.get("preprocessed", src))
+            continue
+        flags, notes = norm_flags(e, root, tools[e.get("toolchain", 0)])
+        g = groups.setdefault(tuple(flags), {"flags": flags, "sources": [], "notes": []})
+        g["sources"].append(root + src)
+        g["notes"] += notes
+    out = sorted(groups.values(), key=lambda g: -len(g["sources"]))
+    if out:
+        out[0]["sources"] += asm  # assembly is read as written: any group will do
+    return out
+
+
+def run_group(i, g, a, image, outdir):
+    jsonf = os.path.join(outdir, "group%d.json" % i)
+    if image.get("elf"):
+        # The rebuilt ELF with the published bytes transplanted in (fwimage.py transplant).
+        cmd = [a.cverif, image["elf"]]
+    else:
+        cmd = [a.cverif, image["code"], "--base", "%x" % image["code_addr"]]
+    cmd += ["--symbols", os.path.join(a.run, "build", "bundle", "link.map"),
+           "--json", jsonf, "-j", str(a.jobs)]
+    if image.get("cpu"):
+        cmd += ["--cpu", image["cpu"]]
+    if image.get("fpu"):
+        cmd += ["--fpu", image["fpu"]]
+    if os.environ.get("HWW_WORK_LIMIT"):
+        cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
+    if os.environ.get("HWW_TIMEOUT"):
+        cmd += ["--timeout", os.environ["HWW_TIMEOUT"]]
+    cmd += a.extra + g["flags"] + g["sources"]
+    with open(os.path.join(outdir, "group%d.cmd" % i), "w") as f:
+        f.write("\0".join(cmd))
+    t0 = time.time()
+    with open(os.path.join(outdir, "group%d.txt" % i), "w") as out, \
+            open(os.path.join(outdir, "group%d.err" % i), "w") as err:
+        rc = subprocess.call(cmd, stdout=out, stderr=err)
+    dt = time.time() - t0
+    print("verify: group %d (%d sources): exit %d in %.0f s" % (i, len(g["sources"]), rc, dt),
+          file=sys.stderr)
+    return {"group": i, "exit": rc, "seconds": round(dt, 1), "sources": len(g["sources"]),
+            "json": jsonf if os.path.exists(jsonf) else None}
+
+
+def merge_ranges(ranges):
+    ranges = sorted(ranges)
+    out = []
+    for s, e in ranges:
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def merge(runs, groups):
+    functions = {}
+    proved = []
+    counted = []
+    data_issues = []
+    data_compared = 0
+    per_group = []
+    for r, g in zip(runs, groups):
+        if not r["json"]:
+            per_group.append(dict(r, error=True))
+            continue
+        with open(r["json"]) as f:
+            rep = json.load(f)
+        bc = rep.get("binary_coverage", {})
+        for rg in bc.get("ranges", []):
+            if rg.get("state") == "padding":
+                continue
+            counted.append((rg["start"], rg["end"]))
+            if rg.get("state") == "proved":
+                proved.append((rg["start"], rg["end"]))
+        d = rep.get("data", {})
+        data_compared = max(data_compared, d.get("compared", 0))
+        data_issues += d.get("issues", [])
+        for fn in rep.get("functions", []):
+            key = "%s@%x" % (fn["name"], fn["address"])
+            prev = functions.get(key)
+            fn = dict(fn, group=r["group"])
+            if prev is None:
+                functions[key] = fn
+            elif prev["status"] != fn["status"]:
+                prev.setdefault("other_groups", []).append({"group": r["group"], "status": fn["status"]})
+                if STATUS_ORDER.index(fn["status"]) < STATUS_ORDER.index(prev["status"]):
+                    fn["other_groups"] = prev.pop("other_groups")
+                    functions[key] = fn
+        src = rep.get("source", {})
+        per_group.append(dict(r, verdict=rep.get("verdict"), score=rep.get("score"),
+                              binary_proved=bc.get("proved"), binary_total=bc.get("total"),
+                              source=src if isinstance(src, dict) else None,
+                              flags=[x for x in g["flags"] if not x.startswith("-I")],
+                              notes=g["notes"]))
+    proved_u = merge_ranges(proved)
+    counted_u = merge_ranges(counted)
+    nproved = sum(e - s for s, e in proved_u)
+    ntotal = sum(e - s for s, e in counted_u)
+    counts = {}
+    for fn in functions.values():
+        counts[fn["status"]] = counts.get(fn["status"], 0) + 1
+    return {
+        "functions": sorted(functions.values(), key=lambda f: f["address"]),
+        "function_counts": counts,
+        "binary_proved_bytes": nproved,
+        "binary_counted_bytes": ntotal,
+        "binary_coverage": (100.0 * nproved / ntotal) if ntotal else None,
+        "proved_ranges": proved_u,
+        "data_compared": data_compared,
+        "data_issues": data_issues,
+        "groups": per_group,
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--cverif", required=True)
+    ap.add_argument("--jobs", type=int, default=os.cpu_count())
+    ap.add_argument("--group", type=int, action="append", help="run only these groups")
+    ap.add_argument("--extra", action="append", default=[], help="extra cverif argument")
+    a = ap.parse_args()
+    a.cverif = os.path.abspath(a.cverif)
+    a.run = os.path.abspath(a.run)
+
+    with open(os.path.join(a.run, "extract", "image.json")) as f:
+        img = json.load(f)
+    image = {"code": os.path.join(a.run, "extract", "code.bin"), "code_addr": img["code_addr"],
+             "cpu": img.get("cpu"), "fpu": img.get("fpu"),
+             "elf": os.path.join(a.run, "extract", img["elf"]) if img.get("elf") else None}
+    if image["elf"]:
+        image["cpu"] = image["fpu"] = None  # the ELF's build attributes say
+    bundle = os.path.join(a.run, "build", "bundle")
+    groups = groups_of(bundle)
+    outdir = os.path.join(a.run, "verify")
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "groups.json"), "w") as f:
+        json.dump(groups, f, indent=1)
+    print("verify: %d translation units in %d flag groups"
+          % (sum(len(g["sources"]) for g in groups), len(groups)), file=sys.stderr)
+    runs = []
+    for i, g in enumerate(groups):
+        if a.group and i not in a.group:
+            continue
+        runs.append(run_group(i, g, a, image, outdir))
+    sel = [g for i, g in enumerate(groups) if not a.group or i in a.group]
+    merged = merge(runs, sel)
+    with open(os.path.join(outdir, "merged.json"), "w") as f:
+        json.dump(merged, f, indent=1)
+    c = merged["function_counts"]
+    print("verify: functions %s; binary coverage %s" % (
+        ", ".join("%d %s" % (v, k) for k, v in sorted(c.items())),
+        "%.1f%%" % merged["binary_coverage"] if merged["binary_coverage"] is not None else "n/a"),
+        file=sys.stderr)
+    if any(r["exit"] >= 2 for r in runs):
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
