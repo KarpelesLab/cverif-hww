@@ -152,7 +152,7 @@ def marks_for_groups(entries, groups, run, outdir, drop=()):
                 "syms": elf_symbols(elf),
                 "contribs": contribs,
                 "sources": tu_index(tus),
-                "cwd": link.get("directory", "/"),
+                "cwd": link.get("directory") or "/",  # null for a map the build wrote
                 "root": os.path.join(bundle, "root"),
                 "groups": [],
             }
