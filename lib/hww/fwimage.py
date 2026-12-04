@@ -286,7 +286,8 @@ def onekey_core(img, header_addr, p1_len=None, p2_addr=None):
         "header_len": hdrlen,
         "expiry": expiry,
         "code_len": codelen,
-        "version": "%d.%d.%d" % okver[:3],
+        # the bootloader keeps its version in the Trezor field (OneKey's is zero there)
+        "version": "%d.%d.%d" % (okver if magic == b"TC2F" else ver)[:3],
         "trezor_version": "%d.%d.%d.%d" % ver,
         "fix_version": "%d.%d.%d.%d" % fix,
         "hash_block": hash_block,

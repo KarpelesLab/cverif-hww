@@ -58,6 +58,48 @@ t_fetch() {
         tag: .tag, published_at: .published_at, source_commit_short: .short_commit,
         other_assets: .other_assets}' "$a" >"$RUN/published/published.json"
     log "published image $name sha256 $sha (matches GitHub's asset digest)"
+    onekey_pro_app_channel
+}
+
+# What the OneKey app installs: https://data.onekey.so/config.json, key "pro". For the
+# firmware it serves the image with the secure element (THD89) images appended; for the
+# bootloader, the same file as GitHub. Recorded in published.json: whether the app's file
+# starts with (or is) the GitHub image.
+ONEKEY_PRO_APP_CONFIG=https://data.onekey.so/config.json
+ONEKEY_PRO_APP_FIELD=${ONEKEY_PRO_APP_FIELD:-firmware}  # or bootloader
+onekey_pro_app_channel() {
+    local dir=$RUN/published/app-channel entry url img=$RUN/published/image.bin
+    mkdir -p "$dir"
+    curl -fsSL "$ONEKEY_PRO_APP_CONFIG" -o "$dir/config.json" || { warn "app channel unreachable"; return 0; }
+    entry=$(python3 -I -c 'import json,sys
+c = json.load(open(sys.argv[1]))["pro"]
+v = [int(x) for x in sys.argv[2].split(".")]
+for key in sorted(k for k in c if k.startswith("firmware-v")):
+    for e in c[key]:
+        if sys.argv[3] == "firmware" and e.get("version") == v:
+            print(json.dumps({"channel": key, "url": e["url"], "size": e.get("expectedSize"),
+                              "fingerprint": e.get("fingerprint")})); sys.exit()
+        if sys.argv[3] == "bootloader" and e.get("displayBootloaderVersion") == v:
+            print(json.dumps({"channel": key, "url": e["bootloaderResource"], "size": e.get("bootloaderExpectedSize"),
+                              "version_field": e.get("bootloaderVersion")})); sys.exit()' \
+        "$dir/config.json" "$VERSION" "$ONEKEY_PRO_APP_FIELD")
+    if [ -z "$entry" ]; then
+        warn "the app channel does not list $VERSION (no longer current?)"
+        jq '. + {app_channel: null}' "$RUN/published/published.json" >"$RUN/published/p.new" &&
+            mv "$RUN/published/p.new" "$RUN/published/published.json"
+        return 0
+    fi
+    url=$(jq -r .url <<<"$entry")
+    fetch "$url" "$dir/$(basename "$url")"
+    local f=$dir/$(basename "$url") n prefix=false
+    n=$(stat -L -c %s "$img")
+    head -c "$n" "$f" | cmp -s - "$img" && prefix=true
+    jq --argjson e "$entry" --arg sha "$(sha256 "$f")" --argjson prefix "$prefix" \
+        --argjson extra "$(( $(stat -c %s "$f") - n ))" \
+        '. + {app_channel: ($e + {sha256: $sha, starts_with_github_image: $prefix, bytes_after_image: $extra})}' \
+        "$RUN/published/published.json" >"$RUN/published/p.new" && mv "$RUN/published/p.new" "$RUN/published/published.json"
+    $prefix || die "the app channel's file does not start with the GitHub image"
+    log "app channel ($url): starts with the GitHub image, then $(( $(stat -c %s "$f") - n )) more bytes"
 }
 
 t_source() {
