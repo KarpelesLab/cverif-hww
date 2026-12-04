@@ -19,7 +19,9 @@ change how a source reads (-I, -D, -U, -include, and the few -f options cverif k
 cverif runs once per group on the same image and symbol table. Each run proves the
 functions whose source it was given; the results are merged in RUN/verify/merged.json.
 
-Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group),
+Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group;
+default 1800 s, so a run always ends: functions unfinished at the deadline are BOUNDED, and
+with HWW_CACHE a rerun keeps what finished; 0 for no deadline),
 HWW_CACHE (--cache DIR: keep per-function results, so that an interrupted run resumes).
 """
 
@@ -127,8 +129,9 @@ def run_group(i, g, a, image, outdir):
         cmd += ["--fpu", image["fpu"]]
     if os.environ.get("HWW_WORK_LIMIT"):
         cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
-    if os.environ.get("HWW_TIMEOUT"):
-        cmd += ["--timeout", os.environ["HWW_TIMEOUT"]]
+    timeout = os.environ.get("HWW_TIMEOUT", "1800")
+    if timeout not in ("", "0"):
+        cmd += ["--timeout", timeout]
     ctnm = os.path.join(outdir, "group%d.ct.nm" % i)
     if os.path.exists(ctnm):
         # constant-time marks (ct/*.ct, see ct.py), alongside the ELF's own symbols
