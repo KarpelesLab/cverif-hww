@@ -1,0 +1,207 @@
+# OneKey (Trezor core forks): Pro
+
+Repository: <https://github.com/OneKeyHQ/firmware-pro> (GPLv3, a fork of Trezor's
+`trezor-firmware` "core"). Facts below were checked against tag `v4.21.0` (commit
+`251a1b76`, the firmware) and tag `bootloader-v2.8.4` (commit `3542e8c4`, the bootloader),
+the published release files and OneKey's app update channel. Research date: 2026-12-04.
+Targets: [`onekey/pro`](../../targets/onekey/pro.sh) (firmware) and
+[`onekey/pro-bootloader`](../../targets/onekey/pro-bootloader.sh).
+
+The OneKey Touch shares the code base (an older branch); it is not covered here. The OneKey
+Pro 2 (`pro2` in the app channel, `.okpkg` packages) is a different code base and format.
+
+**Verdict.** The firmware **reproduces bit for bit** from the tagged source with the
+vendor's CI recipe (signature and code hashes aside), the header's hashes cover the whole
+image, and the image the OneKey app installs is the GitHub release asset. Most of the image
+is not C: 61% of its bytes are MicroPython frozen bytecode, and there is a precompiled
+fingerprint library without source. The C part (about 0.84 MB of code) is what cverif
+verifies. The vendor's own `build-docker.sh` cannot build the Pro at all and pulls an
+unpinned image from a personal Docker Hub account; the reproducible route is the CI
+workflow's Nix environment, which is what the targets use.
+
+## 1. Device, MCU, published images
+
+| item | value | source |
+|---|---|---|
+| MCU | STM32H747 (Cortex-M7 core used; FPv5 double precision, `-mfloat-abi=hard`) | `core/SConscript.firmware` (`CPU_CCFLAGS`), `core/Makefile` (`PRODUCTION_MODEL = H`) |
+| secure element | THD89 (two applications, `0x10` and `0x13`), firmware published encrypted | release assets `thd89_*.align.signed.enc.bin` |
+| other | BLE chip (own image format, `FIRMWARE_IMAGE_MAGIC_BLE`), fingerprint sensor | `core/embed/trezorhal/image.h` |
+
+Flash layout (`core/Makefile`, `core/embed/firmware/memory_H.ld`,
+`core/embed/bootloader/memory.ld`):
+
+| range | content | published? |
+|---|---|---|
+| `0x08000000`, 128 KiB | boardloader | no (built by CI, never released) |
+| `0x08020000`, 256 KiB | bootloader: TC2B header, code, `.padding` (`0xDEADBEEF`) | yes, `bootloader-v*` releases |
+| `0x08060000`–`0x081DFFFF` | firmware part 1: vendor header, TC2F header, `.flash` (all code), `.data` | yes |
+| `0x90000000` (QSPI) | firmware part 2, `.flash2`: copied to SDRAM `0xD1C00000` at boot; data only (frozen bytecode, secp256k1-zkp tables) | yes (same file) |
+
+## 2. Release channel
+
+- **GitHub releases** of `OneKeyHQ/firmware-pro`: tag `v<version>` with asset
+  `pro.<version>-Stable-<MMDD>-<commit7>.signed.bin`, the Bitcoin-only build under
+  `v<version>-btc`, the bootloader under `bootloader-v<version>`
+  (`pro.bootloader.<version>-Stable-<MMDD>-<commit7>.signed.bin`). GitHub gives a sha256
+  digest per asset; `t_fetch` checks it. The commit is named only by the 7 hex digits in the
+  asset name; `t_source` checks that the tag resolves to a commit starting with them.
+  `<MMDD>` is the build date (`core/Makefile`: `date +%m%d`; for 4.21.0 it is 0626, the date
+  of the `build-pro` CI run on that commit).
+- **The OneKey app** reads `https://data.onekey.so/config.json`, key `pro`, `firmware-v8`:
+  for 4.21.0 it serves `pro.4.21.0-...-251a1b7_thd89_app_..._thd89_appfp_....bin` from
+  `web.onekey-asset.com`, which is the GitHub image followed by the two THD89 images (sha256
+  `3691168e...`, identical to the GitHub asset of the same name). Its `fingerprint` field is
+  empty. The bootloader entry (`bootloaderResource`) is byte-identical to the GitHub asset;
+  it says `bootloaderVersion` 2.8.3 and `displayBootloaderVersion` 2.8.4 (the image header
+  says 2.8.4). `t_fetch` records and checks the app's file against the GitHub image.
+- Older releases (before v4.14) sometimes publish only a combined firmware+SE file, or an
+  unsigned `.bin` next to the signed one; the targets match only the standalone signed asset
+  and fail otherwise.
+
+## 3. Image format
+
+From the source (`core/embed/firmware/header.S`, `core/embed/trezorhal/image.{h,c}`,
+`python/src/trezorlib/firmware.py`, `core/tools/headertool.py`), checked against the
+published files. OneKey changed Trezor's magics and hash, so a Trezor core parser does not
+apply as is; `fwimage.py onekey-core` reads it.
+
+**Vendor header** (`OKTV`, 1536 bytes for the production one): Trezor's TRZV layout with a new
+magic. 4.21.0's is byte-identical to `core/embed/vendorheader/vendorheader_onekey_signed.bin`
+in the tree: 7 public keys, `vsig_m` = 4, vendor string `OneKey`, signed (sigmask `0x59`)
+by the keys built into the bootloader.
+
+**Firmware header** (`TC2F`, 1024 bytes):
+
+| offset | field |
+|---|---|
+| 0x000 | magic `TC2F` (bootloader: `TC2B`) |
+| 0x004 | hdrlen = 0x400 |
+| 0x008 | expiry = 0 (the bootloader refuses anything else) |
+| 0x00C | codelen: everything after the header, both flash parts (`_codelen` in the linker script) |
+| 0x010 | Trezor version (firmware: 2.99.99.99; bootloader: its own version, 2.8.4) |
+| 0x014 | fix version |
+| 0x018 | OneKey version (4.21.0.0; 0 in the bootloader) |
+| 0x01C | hash_block: 0 means 256 KiB chunks (512 KiB if the code is over 4 MiB) |
+| 0x020 | 16 × 32-byte **BLAKE2s** chunk hashes; the chunk grid starts at the vendor header (the first chunk is shorter by the headers); unused slots zero |
+| 0x220 | purpose (0 general, 1 Bitcoin-only) |
+| 0x224 | minimum SE version (4.21.0: 1.1.7) |
+| 0x228 | reserved (391 bytes, zero), then build_id (16 bytes, zero) |
+| 0x3BF | sigmask, 64-byte Ed25519 CoSi signature over BLAKE2s(header with sigmask and signature zeroed) |
+
+The firmware header is checked against the vendor header's keys (4 of 7; 4.21.0 is signed
+with sigmask `0x6a`, keys 2, 4, 6, 7). The local build leaves the hashes and hash_block
+zero; CI fills them with `headertool.py -h` and signs. `fwimage.py` checks every chunk hash
+against the published code (all 16 match for firmware 4.21.0 and bootloader 2.8.4) and
+compares the image with the build after zeroing the signature, the hashes and hash_block.
+Signatures are not checked cryptographically.
+
+The file is the objcopy of `.vendorheader .header .flash .data` padded with zeros to
+`0x081E0000`, followed by `.flash2` (`SConscript.firmware`). Sections with contents in RAM
+(`.sram1`, `.sram3`, `.exram`: LVGL buffers the source initialises) are not in the image;
+the transplant leaves them as built.
+
+## 4. Build environment, reproducibility, and the Docker image
+
+**`build-docker.sh` does not build the Pro.** At v4.21.0 it supports only `-f touch|mini|classic`,
+clones another repository (`OneKeyHQ/onekey-firmware`) inside the container instead of using
+the checkout, and starts with `docker pull lyxyx/onekey-build`:
+
+- `lyxyx/onekey-build` is on a **personal Docker Hub account**, referenced by its mutable
+  `:latest` tag, **not pinned by digest** (Docker Hub: one tag, `latest`, digest
+  `sha256:a800c8567f999ab7efb26462ed955a495cf15d471094ef864bd5857745d5aaa0`, pushed
+  2023-06-13, tag immutability off, 1052 pulls).
+- It **cannot be rebuilt from the repository**. Its lower layers match the repo's
+  `Dockerfile` (Ubuntu 20.04 plus packages) up to `ENV USER=root`, but the Dockerfile's Nix
+  install step is not there; the top layer (273 MB, created by `/bin/bash`) is a
+  `docker commit` of an interactive session. That layer holds a Nix 2.16.1 single-user
+  install (from an `./install.sh` of unknown origin, run through a local HTTP/SOCKS proxy),
+  a nixpkgs-unstable channel, `libfaketime` 0.9.10 built from an unverified tarball and
+  installed in `/usr/local`, and the session's own `/root/.bash_history`, which records all
+  of this.
+- Since the toolchain comes from `shell.nix` (pinned) at build time, the image mostly
+  supplies Nix itself, but whoever controls that account can change what every
+  `build-docker.sh` user runs.
+
+**The release images come from CI.** `.github/workflows/build-pro.yml` (on push to `main`):
+Nix 2.23.3 installed on `ubuntu-latest`, `nix-shell` with `ci/shell.nix` (nixpkgs, the Rust
+nightly 2023-04-14 from rust-overlay, and the SDL nixpkgs pinned by tarball hash; Python
+packages by `poetry.lock`; Rust crates by `Cargo.lock`), `poetry run make -C core
+build_boardloader build_bootloader build_firmware` with `PRODUCTION=1`, then
+`headertool.py -h -S 1:$SECRET_1 -S 2:$SECRET_2`. That CI signature (two keys, from GitHub
+secrets) is not the release signature: the published image is signed 4 of 7, so it was
+re-signed outside the workflow. The CI run for 251a1b7 (2026-06-26) still exists; its logs
+and artifacts have expired.
+
+**What the targets do**: a container of our own, `nixos/nix:2.23.3` pinned by digest, with
+`ci/shell.nix` realised into it (`onekey-pro-env:<hash>`), the checkout mounted at CI's path
+(`/home/runner/work/firmware-pro/firmware-pro`, `HOME=/home/runner`), then CI's make
+commands unmodified. One impurity had to be supplied: `tools/version.sh` (which makes the
+boardloader and bootloader version strings that go into `BUILD_ID` and the file name) runs
+`/usr/bin/cpp`, the CI runner's preprocessor outside the Nix environment; the image links
+the GCC 11 `cpp` of `shell.nix` there. Without it the version is silently empty
+(`BUILD_ID="bootloader.-251a1b7"`), which changes the bootloader's bytes.
+
+**Result: firmware 4.21.0 reproduces.** The published image with the signature, sigmask,
+hashes and hash_block zeroed is byte-identical to the local build (sha256 of both:
+see [results](../../results/onekey/pro/4.21.0/)). The instrumented rebuild (compiler calls
+logged) is identical too, and so is the relink with a map. Nothing in the build depends on
+the date except the output file name.
+
+**In the tree, not from source**: `core/embed/fp_sensor_wrapper/libFpalgorithm.a` (the
+fingerprint algorithm, 4 objects, linked whole-archive: 44 KB of the image);
+`core/embed/vendorheader/vendorheader_onekey_signed.bin` (data, signed);
+`core/embed/firmware/bootloader.bin`, a stale Trezor-format bootloader (`TRZB`, version
+2.0.3) that is linked as `.bootloader` but discarded by `--gc-sections` (the linker script
+no longer places it and `bl_check.c`'s functions are not called): not in the image.
+
+## 5. Language split
+
+From the link map of 4.21.0 (`lib/hww/linkmap.py`; bytes of the image by origin):
+
+| origin | bytes | share | note |
+|---|---:|---:|---|
+| MicroPython frozen bytecode (generated C arrays, `frozen_mpy.o`) | 2,355,803 | 61.4% | `.flash2`; the wallet logic, compiled from Python by `mpy-cross`: out of scope |
+| C | 1,362,163 | 35.5% | 842,978 code, 513,852 read-only data, 1,609 initialised data |
+| fingerprint library (`libFpalgorithm.a`, no source) | 44,008 | 1.1% | out of scope |
+| Rust (`libtrezor_lib.a`) | 31,703 | 0.8% | 10,312 code; protobuf, MicroPython glue; out of scope |
+| toolchain libraries (newlib nano, libm, libgcc) | 25,232 | 0.7% | no source in the tree |
+| assembly (`startup.S`, `vectortable.s`, `util.s`, `gchelper_m3.s`, secp256k1's `field_10x26_arm.s`), headers | 5,056 | 0.1% | |
+| linker fill, vendor header | 12,735 | 0.3% | |
+
+Out of scope for cverif, and counted as unverified: the frozen bytecode, Rust, the
+fingerprint library, the toolchain libraries, and everything that runs on the other chips
+(THD89 SE images, published encrypted; BLE firmware, not published here).
+
+## 6. Results
+
+With cverif 0.1.1 (`tools/cverif.pin`). Triage of every mismatch and constant-time
+violation is in each result's `findings.json`; vendor-wide findings in
+[results/onekey/findings.json](../../results/onekey/findings.json).
+
+**Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/)): reproduces
+(fields of the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from
+0x3f8 to 0x400). 169 functions proved, 53 bounded, 28 mismatches (all cverif false alarms:
+stack-protector epilogues, `__FILE__` paths, thunks, `b .` in assembly), 5 inconclusive, 3
+unsupported; 32.6% of code bytes proved; 518 initialised objects compared, none differs. 86
+of 135 units were skipped by cverif (the `@` in CMSIS's `cmsis_compiler.h`, cverif issue
+6), including the bootloader's own logic and the SE driver. Constant time: 8 violations, the
+private-key range checks (by design), AES branches on the key-length field (spec too broad),
+and one real secret-indexed S-box lookup in `aes_encrypt_key128` (table in DTCM, uncached,
+on this chip).
+
+**Firmware 4.21.0** ([results](../../results/onekey/pro/4.21.0/)): reproduces (same
+comparison). Verification runs with `--work-limit 30000` (the full budget did not finish a
+529-unit run in four hours on a shared machine); results are added when it completes.
+
+## 7. Open questions
+
+- Where and how are releases signed? The CI signs with two keys from GitHub secrets; the
+  release carries a 4-of-7 signature. The process between the CI artifact and the release
+  asset is not public.
+- The CI's build environment depends on the runner's `/usr/bin/cpp`; a build on a machine
+  without one produces different bootloader bytes without failing.
+- `libFpalgorithm.a` has no source in the repository: what is it built from, and with what?
+- The app channel's `bootloaderVersion` (2.8.3) disagrees with the image (2.8.4); harmless
+  if it is only a minimum, but undocumented.
+- Signatures are not verified cryptographically here (the vendor header's against the
+  bootloader's keys, the firmware header's against the vendor header's 4-of-7 keys).

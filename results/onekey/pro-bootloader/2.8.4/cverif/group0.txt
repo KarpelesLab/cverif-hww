@@ -1,0 +1,557 @@
+PROVED       random32                                  4 bytes     1 paths       4 ms
+PROVED       random_buffer                            38 bytes     7 paths     296 ms
+PROVED       blake2s_Init                            118 bytes     3 paths      67 ms  (modulo memzero: MISMATCH)
+BOUNDED      blake2s_Update                           12 bytes   256 paths  165576 ms  path limit; 256 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (modulo blake2s_compress: BOUNDED)
+BOUNDED      blake2s_Final                           192 bytes     3 paths  305941 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+MISMATCH     blake2s                                  96 bytes     2 paths   40800 ms  binary calls bzero where the source is calling explicit_bzero
+MISMATCH     memzero                                   4 bytes     0 paths       6 ms  binary calls bzero where the source is calling explicit_bzero
+PROVED       blake2s_init_param                      128 bytes     1 paths   13890 ms  (modulo memzero: MISMATCH)  (assuming strict-aliasing)
+BOUNDED      blake2s_compress                       3732 bytes     0 paths  303224 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ECRYPT_keysetup                          76 bytes     2 paths   14545 ms  [constant time]
+PROVED       ECRYPT_ivsetup                           16 bytes     1 paths     283 ms
+PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths      87 ms
+BOUNDED      ECRYPT_encrypt_bytes                   1276 bytes     1 paths  663256 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths     182 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
+BOUNDED      sha256_Transform                        456 bytes     0 paths  705998 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha256_Init                               8 bytes     2 paths       3 ms  (modulo memzero: MISMATCH)
+BOUNDED      sha256_Update                           232 bytes    11 paths  139285 ms  work limit; 11 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8025fee 0x802600e); joins no-cut-pair  (modulo sha256_Transform: BOUNDED)
+PROVED       sha256_Final                            160 bytes     3 paths    6162 ms  (modulo memzero: MISMATCH, sha256_Transform: BOUNDED)
+PROVED       sha256_Raw                               48 bytes     1 paths      91 ms  (modulo memzero: MISMATCH, sha256_Update: BOUNDED)
+BOUNDED      sha512_Transform                       1204 bytes     0 paths  494440 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha512_Init                               8 bytes     2 paths       5 ms  (modulo memzero: MISMATCH)
+BOUNDED      sha512_Update                           334 bytes     9 paths  201216 ms  work limit; 9 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair  (modulo sha512_Transform: BOUNDED)
+PROVED       sha512_Final                            186 bytes     3 paths   23315 ms  (modulo memzero: MISMATCH, sha512_Transform: BOUNDED)
+BOUNDED      chacha_drbg_init                        100 bytes     0 paths  727937 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+MISMATCH     chacha_drbg_generate                     72 bytes     0 paths     398 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048cea, which does not hold the source's string literal
+MISMATCH     chacha_drbg_reseed                      244 bytes     0 paths   95811 ms  binary calls bzero where the source is calling explicit_bzero
+BOUNDED      chacha_drbg_update                      120 bytes     0 paths  470839 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       curve25519_copy                          42 bytes     1 paths     569 ms
+PROVED       curve25519_add                           84 bytes     1 paths    1679 ms
+PROVED       curve25519_add_after_basic              170 bytes     1 paths    2485 ms
+PROVED       curve25519_add_reduce                     4 bytes     1 paths    2584 ms
+PROVED       curve25519_sub                          176 bytes     1 paths    1485 ms
+PROVED       curve25519_sub_after_basic              230 bytes     1 paths    1707 ms
+PROVED       curve25519_sub_reduce                     4 bytes     1 paths    5209 ms
+PROVED       curve25519_neg                          168 bytes     1 paths    1093 ms
+BOUNDED      curve25519_mul                         1142 bytes     0 paths  296457 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square                       722 bytes     0 paths  144333 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square_times                 740 bytes     0 paths  308055 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+PROVED       curve25519_expand                       122 bytes     1 paths     273 ms
+PROVED       curve25519_contract                     624 bytes     1 paths    2874 ms
+BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    184 bytes     0 paths  1980877 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_recip                        152 bytes     0 paths  1220308 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_pow_two252m3                 116 bytes     0 paths  1225193 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       reduce256_modm                          288 bytes     1 paths      15 ms
+BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  151384 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+MISMATCH     expand256_modm                          488 bytes     1 paths  168344 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       expand_raw256_modm                      184 bytes     1 paths     526 ms
+BOUNDED      is_reduced256_modm                       60 bytes  1149 paths  133130 ms  path limit; 1149 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8024480); joins events
+BOUNDED      contract256_slidingwindow_modm          204 bytes     0 paths  338515 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+PROVED       ed25519_verify                           32 bytes     6 paths      30 ms
+PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths       2 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths       1 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_full_to_pniels                   64 bytes     1 paths       1 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double_p1p1                     152 bytes     1 paths      76 ms  (modulo curve25519_square: BOUNDED)
+PROVED       ge25519_pnielsadd_p1p1                  224 bytes     1 paths      74 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double                           38 bytes     1 paths      71 ms
+PROVED       ge25519_pnielsadd                       304 bytes     1 paths     400 ms  (modulo curve25519_mul: BOUNDED)
+BOUNDED      ge25519_pack                            148 bytes     0 paths  198712 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join  (modulo curve25519_recip: BOUNDED)
+BOUNDED      ge25519_unpack_negative_vartime         420 bytes     0 paths  865932 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ge25519_set_neutral                      18 bytes     1 paths       5 ms  (modulo memzero: MISMATCH)
+BOUNDED      ge25519_double_scalarmult_vartime       460 bytes     0 paths  300972 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+UNSUPPORTED  ed25519_sign_open                       244 bytes     0 paths     308 ms  memory at return: 4-byte value stored at (16*zext32((SP0 - 449)[31:4]) + 160): the address of a local object escapes
+PROVED       ed25519_cosi_combine_publickeys         170 bytes     9 paths   21829 ms  (modulo ge25519_pack: BOUNDED, ge25519_unpack_negative_vartime: BOUNDED)
+PROVED       ed25519_hram                             60 bytes     1 paths     484 ms  (modulo sha512_Update: BOUNDED)
+PROVED       U8TO32_LE                                 4 bytes     1 paths       5 ms
+PROVED       bn_read_be                               48 bytes     1 paths    1808 ms  [constant time, checked for caller ecdh_multiply, ecdsa_get_public_key65]
+PROVED       bn_write_be                              66 bytes     1 paths    5061 ms  [constant time, checked for caller ecdh_multiply, ecdsa_get_public_key65]
+PROVED       bn_zero                                  16 bytes     1 paths      38 ms
+PROVED       bn_one                                   24 bytes     1 paths      38 ms
+PROVED       bn_is_zero                               26 bytes     1 paths      35 ms  [constant time, checked for caller ecdh_multiply, ecdsa_get_public_key65]
+PROVED       bn_is_one                                30 bytes     1 paths      42 ms
+PROVED       bn_is_less                               56 bytes     1 paths     158 ms  [constant time, checked for caller ecdh_multiply, ecdsa_get_public_key65]
+PROVED       bn_is_equal                              34 bytes     1 paths     160 ms
+MISMATCH     bn_cmov                                  76 bytes     0 paths     619 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048ed8, which does not hold the source's string literal
+MISMATCH     bn_cnegate                              136 bytes     0 paths     927 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048ed8, which does not hold the source's string literal
+PROVED       bn_lshift                                36 bytes     1 paths       9 ms
+PROVED       bn_rshift                                40 bytes     1 paths     128 ms
+PROVED       bn_mult_half                             62 bytes     1 paths    1100 ms
+MISMATCH     bn_mult_k                                64 bytes     1 paths     136 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048ed8, which does not hold the source's string literal
+BOUNDED      bn_mod                                   58 bytes   173 paths  239665 ms  work limit; 173 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins budget  (modulo memzero: MISMATCH)
+PROVED       bn_multiply                              54 bytes     1 paths      23 ms  (modulo memzero: MISMATCH, bn_multiply_long: INCONCLUSIVE, bn_multiply_reduce: BOUNDED)
+INCONCLUSIVE bn_fast_mod                              82 bytes     0 paths    7270 ms  memory at return: 4-byte value stored at (r0 + 8): prover gave up
+PROVED       bn_power_mod                            102 bytes    13 paths   90821 ms  (modulo memzero: MISMATCH)
+MISMATCH     bn_sqrt                                 112 bytes     1 paths     134 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048ed8, which does not hold the source's string literal
+INCONCLUSIVE inverse_mod_power_two                    54 bytes     3 paths  200450 ms  return value: prover gave up
+BOUNDED      bn_divide_base                          136 bytes     0 paths  184120 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+PROVED       bn_add                                   38 bytes     1 paths     318 ms
+PROVED       bn_addmod                                36 bytes     1 paths     486 ms  (modulo bn_fast_mod: INCONCLUSIVE)
+PROVED       bn_addi                                  26 bytes     1 paths       9 ms
+MISMATCH     bn_subi                                  72 bytes     1 paths     514 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048ed8, which does not hold the source's string literal
+PROVED       bn_subtractmod                           50 bytes     1 paths    1067 ms
+PROVED       bn_subtract                              42 bytes     1 paths     772 ms
+BOUNDED      bn_inverse                              510 bytes     0 paths  358566 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+INCONCLUSIVE bn_multiply_long                        118 bytes     0 paths   33564 ms  memory at return: 4-byte value stored at (r2 + 8): prover gave up
+INCONCLUSIVE bn_multiply_reduce_step                 116 bytes     0 paths   11538 ms  memory at return: 4-byte value stored at (r0 + 4*r2 + 4): prover gave up
+BOUNDED      bn_multiply_reduce                       40 bytes     0 paths  224289 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+PROVED       point_copy                               16 bytes     1 paths       6 ms
+PROVED       point_add                               350 bytes     5 paths     290 ms  (modulo bn_mod: BOUNDED, bn_fast_mod: INCONCLUSIVE, bn_inverse: BOUNDED)
+PROVED       point_double                            394 bytes     3 paths     162 ms  (modulo bn_mult_k: MISMATCH, bn_mod: BOUNDED, bn_fast_mod: INCONCLUSIVE, bn_subi: MISMATCH, bn_inverse: BOUNDED)
+CT-VIOLATION point_multiply                          492 bytes     1 paths  114048 ms  the condition of the branch `beq 0x802582c` depends on secrets at 0x80257a0 <point_multiply+0x1c> (source vendor/trezor-crypto/ecdsa.c:413): true with secret *(u32 *)(k + 32) = 0xffffffff, *(u32 *)(k + 28) = 0x5fffffff, *(u32 *)0x420d0 = 0xe0000000, *(u32 *)(k + 24) = 0x3fffffff, *(u32 *)0x420cc = 0xc0000000, *(u32 *)(k + 20) = 0x7fffffff; false with secret *(u32 *)(k + 32) = 0x0, *(u32 *)(k + 28) = 0x0, *(u32 *)0x420d0 = 0x0, *(u32 *)(k + 24) = 0x0, *(u32 *)0x420cc = 0x0, *(u32 *)(k + 20) = 0x0 (public: curve = 0x42048, k = 0x42174)
+PROVED       point_set_infinity                       20 bytes     1 paths       0 ms
+PROVED       point_is_infinity                        26 bytes     3 paths       2 ms
+PROVED       point_is_equal                           32 bytes     3 paths       3 ms
+PROVED       point_is_negative_of                     46 bytes     3 paths       3 ms
+CT-VIOLATION scalar_multiply                          10 bytes     1 paths       1 ms  gives secrets to point_multiply, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x802582c` depends on secrets at 0x80257a0 <point_multiply+0x1c> (source vendor/trezor-crypto/ecdsa.c:413): true with secret *(u32 *)(k + 32) = 0xffffffff, *(u32 *)(k + 28) = 0x5fffffff, *(u32 *)0x420d0 = 0xe0000000, *(u32 *)(k + 24) = 0x3fffffff, *(u32 *)0x420cc = 0xc0000000, *(u32 *)(k + 20) = 0x7fffffff; false with secret *(u32 *)(k + 32) = 0x0, *(u32 *)(k + 28) = 0x0, *(u32 *)0x420d0 = 0x0, *(u32 *)(k + 24) = 0x0, *(u32 *)0x420cc = 0x0, *(u32 *)(k + 20) = 0x0 (public: curve = 0x42048, k = 0x42174)
+CT-VIOLATION ecdh_multiply                           144 bytes     4 paths      32 ms  the condition of the branch `cbz r0, 0x8025bc8` depends on secrets at 0x8025bbe <ecdh_multiply+0x3e> (source vendor/trezor-crypto/ecdsa.c:644): false with secret ret2:bn_is_zero = 0x1; true with secret ret2:bn_is_zero = 0x0
+PROVED       uncompress_coords                        96 bytes     2 paths      12 ms  (modulo bn_sqrt: MISMATCH, bn_subi: MISMATCH)
+CT-VIOLATION ecdsa_get_public_key65                  146 bytes     4 paths      11 ms  the condition of the branch `cbz r0, 0x80259ba` depends on secrets at 0x80259a6 <ecdsa_get_public_key65+0x2c> (source vendor/trezor-crypto/ecdsa.c:816): false with secret ret1:bn_is_zero = 0x40000000; true with secret ret1:bn_is_zero = 0x0
+PROVED       ecdsa_read_pubkey                        92 bytes     8 paths      32 ms
+PROVED       ecdsa_validate_pubkey                   182 bytes     5 paths      99 ms  (modulo bn_mod: BOUNDED, bn_subi: MISMATCH)
+PROVED       ecdsa_verify_digest                     330 bytes    13 paths    7582 ms  (modulo memzero: MISMATCH, bn_mod: BOUNDED, bn_inverse: BOUNDED, point_multiply: CT-VIOLATION)
+PROVED       generate_k_random                        62 bytes     6 paths     631 ms
+PROVED       curve_to_jacobian                       106 bytes     1 paths       2 ms
+PROVED       jacobian_to_curve                       120 bytes     1 paths       5 ms  (modulo bn_mod: BOUNDED, bn_inverse: BOUNDED)
+MISMATCH     point_jacobian_add                      620 bytes     0 paths      48 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048f9c, which does not hold the source's string literal
+MISMATCH     point_jacobian_double                   460 bytes     0 paths      45 ms  argument 1 of call #1 to __assert_func: binary passes 0x8048f9c, which does not hold the source's string literal
+BOUNDED      aes_init                                476 bytes     1 paths  2672378 ms  work limit; 1 paths proved; induction not-attempted: work limit reached first; joins no-join
+CT-VIOLATION aes_encrypt_key128                      872 bytes     0 paths  213693 ms  the address of a 4-byte load depends on secrets at 0x8028674 <aes_encrypt_key128+0x24> (source vendor/trezor-crypto/aes/aeskey.c:91): 0x20003d14 with secret key[3] = 0xcc, key[2] = 0xa2, key[1] = 0xc7, key[0] = 0x4b, key[7] = 0xdb, key[6] = 0xf7; 0x20003d94 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0xa0000217, cx = 0x20000220)
+CT-VIOLATION aes_encrypt                            3352 bytes     1 paths    3904 ms  the condition of the branch `beq 0x8026b82` depends on secrets at 0x8026b7a <aes_encrypt+0xe> (source vendor/trezor-crypto/aes/aescrypt.c:104): true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x4)
+BOUNDED      aes_decrypt_key128                     1650 bytes     0 paths  226488 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+CT-VIOLATION aes_decrypt                            3532 bytes     1 paths   10247 ms  the condition of the branch `beq 0x802789c` depends on secrets at 0x8027894 <aes_decrypt+0x10> (source vendor/trezor-crypto/aes/aescrypt.c:239): true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x4)
+BOUNDED      aes_ecb_encrypt                          54 bytes    40 paths    1923 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: return value: source gives 0x0, binary gives 0x8 for r0=0xffbffff8 r1=0x6 r2=0x7a7c1aa8 r3=0x80000006 ret0:aes_encrypt=0x0 ret0:aes_encrypt~1=0x2 ret1:aes_encrypt=0x2 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (step, cut at 0x8026838); joins step-failed  (modulo aes_encrypt: CT-VIOLATION)
+BOUNDED      aes_ecb_decrypt                          54 bytes    40 paths    1530 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: return value: source gives 0x0, binary gives 0x8 for r0=0xffbffff8 r1=0x6 r2=0x7a7c1aa8 r3=0x80000006 ret0:aes_decrypt=0x0 ret0:aes_decrypt~1=0x2 ret1:aes_decrypt=0x2 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (step, cut at 0x802686e); joins step-failed  (modulo aes_decrypt: CT-VIOLATION)
+CT-VIOLATION aes_cbc_encrypt                         326 bytes    32 paths  229746 ms  the condition of the branch `bne 0x802689a` depends on secrets at 0x80269b6 <aes_cbc_encrypt+0x12e> (source vendor/trezor-crypto/aes/aes_modes.c:330): true with secret ret0:aes_encrypt = 0x2; false with secret ret0:aes_encrypt = 0x0
+BOUNDED      aes_cbc_decrypt                         412 bytes     5 paths  2667054 ms  time limit; 5 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  [constant time on the explored paths only]
+PROVED       fwd_affine                               28 bytes     1 paths       2 ms
+PROVED       inv_affine                               22 bytes     1 paths       1 ms
+PROVED       uzlib_get_byte                           50 bytes     5 paths      54 ms
+PROVED       uzlib_uncompress_init                    28 bytes     1 paths       7 ms
+BOUNDED      uzlib_uncompress                        664 bytes     1 paths  582957 ms  time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+BOUNDED      tinf_build_tree                         108 bytes     3 paths  300086 ms  work limit; 3 paths proved; induction budget: work limit (step, cut at 0x802a2a2); joins no-cut-pair
+PROVED       tinf_getbit                              34 bytes     2 paths     172 ms
+PROVED       tinf_read_bits                           44 bytes     8 paths     269 ms
+PROVED       tinf_decode_symbol                       66 bytes    16 paths    5972 ms
+BOUNDED      tinf_decode_trees                       276 bytes     0 paths  520841 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       pb_default_field_callback                52 bytes     8 paths      99 ms
+PROVED       pb_field_iter_begin                      30 bytes     1 paths      87 ms
+PROVED       pb_field_iter_begin_extension            38 bytes     2 paths     122 ms
+PROVED       pb_field_iter_begin_const                 4 bytes     1 paths       9 ms
+PROVED       pb_field_iter_begin_extension_const       4 bytes     1 paths       8 ms
+BOUNDED      pb_field_iter_next                       22 bytes    48 paths  312625 ms  work limit; 48 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins budget  (assuming strict-aliasing)
+BOUNDED      pb_field_iter_find                       96 bytes     2 paths  501591 ms  time limit; 2 paths proved; induction budget: step limit while looking for a path through the loop; joins no-join  (assuming strict-aliasing)
+BOUNDED      pb_field_iter_find_extension             66 bytes     3 paths  451352 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (assuming strict-aliasing)
+PROVED       pb_validate_utf8                        186 bytes    28 paths     479 ms
+PROVED       load_descriptor_values                  224 bytes    97 paths   98939 ms  (assuming strict-aliasing)
+PROVED       advance_iterator                         80 bytes     7 paths     312 ms  (assuming strict-aliasing)
+PROVED       pb_decode_ex                             68 bytes     4 paths      10 ms  (modulo pb_decode_inner: BOUNDED)
+PROVED       pb_istream_from_buffer                   20 bytes     1 paths       0 ms
+MISMATCH     pb_read                                 152 bytes     5 paths    1478 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       pb_decode_tag                            40 bytes     2 paths     498 ms  (assuming strict-aliasing)
+BOUNDED      pb_skip_field                            96 bytes    47 paths    4352 ms  loop bound (40 branches per path); 47 paths proved; induction step-failed: local pb_skip_varint.byte#1@c1 (offset 0) at call #1 to pb_read: source gives 0x24, binary gives 0x11 for r0=0x40000000 ret0:pb_decode_varint32=0x1 ret0:pb_read=0x0 ret0:pb_read~1=0x0 ret1:pb_read=0x0 ret2:pb_read=0x1 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 mem[0x4000000c]=0x00 mem[0x4000000d]=0x00 mem[0x4000000e]=0x00 mem[0x4000000f]=0x00 (step, cut at 0x802f166); joins no-join  (modulo pb_read: MISMATCH)
+PROVED       pb_decode_varint                        112 bytes    22 paths    3459 ms
+PROVED       pb_decode_varint32                        6 bytes     1 paths       7 ms
+PROVED       pb_decode_bool                           26 bytes     3 paths      76 ms
+PROVED       pb_decode_svarint                        42 bytes     3 paths      85 ms
+PROVED       pb_decode_fixed32                        24 bytes     2 paths      49 ms  (modulo pb_read: MISMATCH)
+MISMATCH     pb_decode_fixed64                        60 bytes     2 paths     325 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       pb_make_string_substream                 64 bytes     4 paths     338 ms
+PROVED       pb_close_string_substream                36 bytes     3 paths     126 ms  (modulo pb_read: MISMATCH)
+PROVED       buf_read                                 30 bytes     8 paths    1605 ms
+PROVED       pb_decode_varint32_eof                  176 bytes   278 paths   68551 ms
+PROVED       decode_basic_field                      752 bytes   222 paths   22263 ms  (modulo pb_read: MISMATCH, pb_decode_fixed64: MISMATCH, pb_decode_inner: BOUNDED)
+INCONCLUSIVE decode_field                            600 bytes     3 paths   40122 ms  an internal function the compiler may call in its own way: on its own it differs (binary calls __stack_chk_fail, which the source does not call at this point), and followed from its callers (pb_decode_ex, decode_basic_field) not all of them are proved
+UNSUPPORTED  pb_message_set_to_defaults              288 bytes    21 paths  128051 ms  argument 1 of call #1 to memset: the address of a local object escapes
+PROVED       pb_readbyte                              56 bytes     5 paths      92 ms
+BOUNDED      pb_decode_inner                         568 bytes    89 paths  311388 ms  work limit; 89 paths proved; induction budget: work limit (step, cut at 0x802f942); joins budget  (modulo pb_field_iter_find: BOUNDED, pb_field_iter_find_extension: BOUNDED, pb_skip_field: BOUNDED, decode_field: INCONCLUSIVE, pb_message_set_to_defaults: UNSUPPORTED)  (assuming strict-aliasing)
+BOUNDED      pb_encode                               116 bytes    18 paths  212357 ms  work limit; 18 paths proved; induction budget: work limit (step, cut at 0x80301f6); joins budget  (modulo pb_field_iter_next: BOUNDED)  (assuming strict-aliasing)
+PROVED       pb_ostream_from_buffer                   24 bytes     1 paths       6 ms
+PROVED       pb_write                                 68 bytes     9 paths     321 ms
+PROVED       pb_encode_tag_for_field                  68 bytes    15 paths     250 ms
+PROVED       pb_encode_tag                            12 bytes     1 paths       7 ms  (modulo pb_encode_varint: MISMATCH)
+MISMATCH     pb_encode_varint                        164 bytes     1 paths     187 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       pb_encode_svarint                        18 bytes     2 paths      19 ms  (modulo pb_encode_varint: MISMATCH)
+PROVED       pb_encode_string                         32 bytes     2 paths      15 ms  (modulo pb_encode_varint: MISMATCH)
+PROVED       pb_encode_fixed32                        22 bytes     1 paths       7 ms
+MISMATCH     pb_encode_fixed64                        76 bytes     1 paths     154 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       pb_encode_submessage                    160 bytes     8 paths     544 ms  (modulo pb_encode: BOUNDED, pb_encode_varint: MISMATCH)
+PROVED       buf_write                                26 bytes     6 paths    1327 ms
+BOUNDED      pb_check_proto3_default_value           208 bytes   105 paths   75820 ms  loop bound (40 branches per path); 105 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x802fbf6); joins no-cut-pair  (modulo pb_field_iter_next: BOUNDED, pb_check_proto3_default_value: BOUNDED)
+PROVED       encode_basic_field                      452 bytes    70 paths    4755 ms  (modulo pb_encode_varint: MISMATCH, pb_encode_fixed64: MISMATCH)
+PROVED       encode_field                            288 bytes    69 paths   58027 ms  (modulo pb_check_proto3_default_value: BOUNDED)
+PROVED       get_hw_ver_adc_raw                       22 bytes     2 paths       3 ms
+PROVED       get_hw_ver_adc_mv                        24 bytes     2 paths       5 ms
+PROVED       get_hw_ver                               84 bytes     9 paths     180 ms
+UNSUPPORTED  mini_vsnprintf                          244 bytes     0 paths       1 ms  expected ';' but found '{' (/home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/mini_printf.c:110)
+PROVED       mini_snprintf                            26 bytes     1 paths       7 ms  (modulo mini_vsnprintf: UNSUPPORTED)
+PROVED       fifo_lockdata_len                        44 bytes     5 paths      31 ms
+PROVED       fifo_lockpos_set                          6 bytes     1 paths       1 ms
+PROVED       fifo_put_no_overflow                     60 bytes     3 paths     282 ms
+PROVED       fifo_read_lock                          108 bytes     9 paths     159 ms
+PROVED       fifo_read_peek                           92 bytes     9 paths     123 ms
+PROVED       fifo_flush                               12 bytes     1 paths       2 ms
+PROVED       fifo_write_no_overflow                   36 bytes     7 paths      41 ms
+MISMATCH     f_open                                  516 bytes     2 paths     157 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       f_close                                  26 bytes     3 paths      20 ms
+BOUNDED      f_read                                  364 bytes    47 paths  222855 ms  work limit; 47 paths proved; induction budget: work limit (step, cut at 0x8042080); joins budget  (assuming strict-aliasing)
+BOUNDED      f_write                                 404 bytes    54 paths  301783 ms  work limit; 54 paths proved; induction budget: work limit (step, cut at 0x80421e4); joins budget  (modulo create_chain: BOUNDED)  (assuming strict-aliasing)
+BOUNDED      f_lseek                                 574 bytes    28 paths  411046 ms  work limit; 28 paths proved; induction budget: work limit while looking for a path through the loop; joins budget  (modulo create_chain: BOUNDED)  (assuming strict-aliasing)
+PROVED       f_sync                                  142 bytes     7 paths    3385 ms
+PROVED       f_opendir                               100 bytes    14 paths     953 ms  (modulo dir_sdi: BOUNDED, follow_path: BOUNDED, mount_volume: BOUNDED)
+PROVED       f_closedir                               18 bytes     2 paths      37 ms
+PROVED       f_readdir                                70 bytes     7 paths     103 ms  (modulo dir_sdi: BOUNDED, dir_next: BOUNDED, dir_read: BOUNDED, get_fileinfo: BOUNDED)
+MISMATCH     f_mkdir                                 308 bytes     6 paths   61054 ms  binary calls __stack_chk_fail, which the source does not call at this point
+MISMATCH     f_unlink                                200 bytes     6 paths   41042 ms  binary calls __stack_chk_fail, which the source does not call at this point
+MISMATCH     f_stat                                   96 bytes     6 paths   63404 ms  binary calls __stack_chk_fail, which the source does not call at this point
+MISMATCH     f_chmod                                 112 bytes     6 paths   70065 ms  binary calls __stack_chk_fail, which the source does not call at this point
+MISMATCH     f_chdir                                 116 bytes     6 paths   63495 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       f_mount                                  72 bytes     9 paths     525 ms  (modulo mount_volume: BOUNDED)
+PROVED       ff_oem2uni                               40 bytes     4 paths      11 ms
+PROVED       ff_uni2oem                               60 bytes    11 paths     103 ms
+PROVED       ff_wtoupper                             144 bytes    20 paths     362 ms
+PROVED       ld_dword                                  4 bytes     1 paths      10 ms
+PROVED       st_dword                                 16 bytes     1 paths      25 ms
+PROVED       tchar2uni                               160 bytes    15 paths     782 ms
+PROVED       put_utf                                 186 bytes    12 paths     205 ms
+PROVED       sync_window                              66 bytes     5 paths     114 ms
+PROVED       move_window                              50 bytes     4 paths      32 ms
+PROVED       sync_fs                                 150 bytes     7 paths    1977 ms
+PROVED       clst2sect                                22 bytes     2 paths      26 ms
+PROVED       put_fat                                 242 bytes    12 paths   89842 ms
+BOUNDED      remove_chain                            110 bytes    15 paths  134138 ms  work limit; 15 paths proved; induction budget: work limit while looking for a path through the loop; joins base-failed  (assuming strict-aliasing)
+BOUNDED      create_chain                            232 bytes    77 paths   98792 ms  work limit; 77 paths proved; induction base-failed: return value: prover gave up (base case, cut at 0x804135e); joins base-failed
+PROVED       clmt_clust                               34 bytes     7 paths     214 ms
+PROVED       dir_clear                                82 bytes    11 paths    7525 ms
+BOUNDED      dir_sdi                                 128 bytes    22 paths  148319 ms  work limit; 22 paths proved; induction budget: work limit while looking for a path through the loop; joins base-failed  (assuming strict-aliasing)
+BOUNDED      dir_next                                170 bytes    13 paths  125771 ms  work limit; 13 paths proved; induction callee-loop: the function's own body has no loop; dir_clear, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins budget  (modulo create_chain: BOUNDED, dir_register: MISMATCH, dir_find: BOUNDED, dir_read: BOUNDED)  (for stretch in {0, 1}: all callers)  (assuming strict-aliasing)
+PROVED       dir_alloc                                68 bytes    20 paths     314 ms  (modulo dir_sdi: BOUNDED, dir_next: BOUNDED)
+PROVED       st_clust                                 24 bytes     2 paths     167 ms
+PROVED       sum_sfn                                  30 bytes     1 paths      20 ms
+BOUNDED      dir_read                                272 bytes   106 paths  300345 ms  work limit; 106 paths proved; induction budget: work limit (step, cut at 0x80414d8); joins budget  (modulo dir_next: BOUNDED, f_unlink: MISMATCH)  (for vol in {0, 1}: all callers)  (assuming strict-aliasing)
+BOUNDED      dir_find                                324 bytes   173 paths  300132 ms  time limit; 173 paths proved; induction budget: time limit (step, cut at 0x8041714); joins no-join  (modulo dir_sdi: BOUNDED, dir_next: BOUNDED)  (assuming strict-aliasing)
+MISMATCH     dir_register                            632 bytes     2 paths  755621 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       dir_remove                               78 bytes    13 paths    3392 ms  (modulo dir_sdi: BOUNDED, dir_next: BOUNDED)  (assuming strict-aliasing)
+BOUNDED      get_fileinfo                            316 bytes    29 paths  457202 ms  time limit; 29 paths proved; induction base-failed: binary calls put_utf, which the source does not call at this point (base case, cut at 0x8040b84 0x8040b88); joins no-join  (assuming strict-aliasing)
+BOUNDED      follow_path                             842 bytes   184 paths  300352 ms  time limit; 184 paths proved; induction budget: time limit (base case, cut at 0x804184a); joins no-join  (modulo dir_sdi: BOUNDED, dir_find: BOUNDED)  (assuming strict-aliasing)
+PROVED       get_ldnumber                             64 bytes    12 paths     184 ms
+PROVED       check_fs                                204 bytes    84 paths    8812 ms
+BOUNDED      mount_volume                            628 bytes    58 paths  388298 ms  work limit; 58 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8040e4a 0x8040e00); joins no-cut-pair  (assuming strict-aliasing)
+PROVED       validate                                 52 bytes     6 paths     119 ms
+PROVED       thd89_boot_set_address                   12 bytes     1 paths       4 ms
+MISMATCH     se_get_state                            188 bytes     0 paths    1283 ms  argument 3 of call #2 to __fatal_error: binary passes 0x805dc2f, which does not hold the source's string literal
+PROVED       se_get_state_ex                          16 bytes     1 paths       7 ms
+PROVED       se_get_version_ex                        76 bytes     2 paths      13 ms
+PROVED       se_back_to_boot                          60 bytes     2 paths      10 ms
+PROVED       se_active_app                            60 bytes     2 paths      19 ms
+MISMATCH     se_update                               172 bytes     2 paths   10773 ms  binary calls __stack_chk_fail, which the source does not call at this point
+MISMATCH     se_back_to_boot_progress                 56 bytes     5 paths     222 ms  binary calls HAL_Delay where the source is calling hal_delay
+PROVED       se_update_firmware                       88 bytes    23 paths   54907 ms  (modulo se_update: MISMATCH)
+MISMATCH     se_active_app_progress                   50 bytes     1 paths      22 ms  binary calls HAL_Delay where the source is calling hal_delay
+PROVED       se_verify_firmware                       10 bytes     1 paths       6 ms  (modulo se_update: MISMATCH)
+PROVED       se_check_firmware                        10 bytes     1 paths       1 ms  (modulo se_update: MISMATCH)
+PROVED       se01_get_state                            8 bytes     1 paths       5 ms
+PROVED       se02_get_state                            8 bytes     1 paths       6 ms
+PROVED       se03_get_state                            8 bytes     1 paths       2 ms
+PROVED       se04_get_state                            8 bytes     1 paths       4 ms
+PROVED       _se_get_state                            80 bytes     6 paths      67 ms
+PROVED       reset_handler                            84 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       memset_reg                               10 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       jump_to                                   8 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       jump_to_with_flag                        84 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+PROVED       jump_to_unprivileged                     96 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
+MISMATCH     shutdown_privileged                      90 bytes     0 paths       0 ms  line 168: `b .`: the binary neither defines nor refers to `.`
+PROVED       strchr                                   26 bytes     8 paths       4 ms  (library: strchr)
+PROVED       memcpy                                   28 bytes     7 paths       4 ms  (library: memcpy)
+PROVED       memcmp                                   32 bytes     7 paths       8 ms  (library: memcmp)
+PROVED       memset                                   16 bytes     6 paths       1 ms  (library: memset)
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/extmod/modtrezorui/mipi_lcd.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/extmod/modtrezorui/display.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/bootloader/bootui.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/bootloader/main.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/bootloader/messages.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_cortex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_adc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_adc_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dcmi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dma.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dma_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_exti.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_flash.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_flash_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_gpio.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_i2c.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_i2c_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_mmc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_pcd.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_pcd_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_pwr.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_pwr_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_rcc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_rcc_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_spi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_sram.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_sdram.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_tim.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_tim_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_ltdc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_ltdc_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dsi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dma2d.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_qspi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_mdma.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_uart_ex.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_uart.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_jpeg.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_ll_fmc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_ll_sdmmc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_ll_usb.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/system_stm32h7xx.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/adc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/common.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/image.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/flash.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/lowlevel.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/mpu.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/emmc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/qspi_flash.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/random_delays.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/rng.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/stm32.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/systick.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usb.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_conf.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_core.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_ctlreq.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_ioreq.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_msc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_msc_bot.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_msc_data.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_msc_scsi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_msc_storage.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_desc.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usbd_ulpi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/i2c.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/spi.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/spi_legacy.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/usart.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/ble.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/device.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/nordic_dfu.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/br_check.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/fatfs/diskio.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/thd89.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/se_thd89.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/camera.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/gt911.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/sdram.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/stm32_it_handler.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/touch.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/debug_utils/debug_utils.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/emmc_wrapper/emmc_commands.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+SKIPPED      /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/emmc_wrapper/emmc_fs.c: /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227: stray character '@'
+
+functions:       169 proved, 53 bounded, 28 mismatched, 5 inconclusive, 3 unsupported
+constant time:   5 proved, 3 bounded, 8 violations, 1 not established
+                 of the proved, 120 rest only on proved functions; 49 call a function that is not
+                 21 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
+source coverage:  47.5%  (3070 of 6469 statements and branches proved)
+  5 more statements have no code: a constant condition rules them out (-v lists them)
+  86 source file(s) could not be read: what they define is not in these figures
+binary coverage:  32.6%  (82393 of 252463 code bytes proved)
+  61838 of the proved bytes are constants among the code, equal to the source's
+  vectortable.o                            0.6%  (4 of 666)
+  rand.o                                 100.0%  (4 of 4)
+  blake2s.o                               10.6%  (468 of 4406)
+  chacha_drbg.o                            8.0%  (51 of 641)
+  chacha_merged.o                         16.3%  (234 of 1436)
+  curve25519-donna-32bit.o                38.4%  (1622 of 4226)
+  curve25519-donna-helpers.o               0.0%  (0 of 452)
+  ed25519.o                               48.5%  (230 of 474)
+  ed25519-donna-impl-base.o               47.9%  (946 of 1974)
+  modm-donna-32bit.o                      21.7%  (572 of 2640)
+  bignum.o                                41.6%  (1070 of 2574)
+  ecdsa.o                                 58.6%  (2282 of 3897)
+  memzero.o                                0.0%  (0 of 4)
+  rand.o                                 100.0%  (38 of 38)
+  sha2.o                                  55.2%  (2044 of 3704)
+  aes_modes.o                             61.5%  (520 of 846)
+  aescrypt.o                               0.9%  (62 of 6884)
+  aeskey.o                                 0.0%  (0 of 2522)
+  aestab.o                                27.0%  (142 of 526)
+  mipi_lcd.o                               0.0%  (0 of 1258)
+  display.o                                0.0%  (0 of 3134)
+  tinflate.o                              55.6%  (817 of 1469)
+  startup.o                              100.0%  (84 of 84)
+  bootui.o                                 0.0%  (4 of 20051)
+  main.o                                   0.0%  (0 of 3841)
+  messages.o                               0.0%  (0 of 6944)
+  pb_common.o                             90.0%  (722 of 802)
+  pb_decode.o                             67.8%  (2463 of 3631)
+  pb_encode.o                             87.0%  (1616 of 1858)
+  stm32h7xx_hal.o                          0.0%  (0 of 116)
+  stm32h7xx_hal_cortex.o                   0.0%  (0 of 300)
+  stm32h7xx_hal_adc.o                      0.0%  (0 of 2592)
+  stm32h7xx_hal_adc_ex.o                   0.0%  (0 of 376)
+  stm32h7xx_hal_dcmi.o                     0.0%  (0 of 186)
+  stm32h7xx_hal_dma.o                      0.0%  (0 of 5952)
+  stm32h7xx_hal_exti.o                     0.0%  (0 of 284)
+  stm32h7xx_hal_flash.o                    0.0%  (0 of 496)
+  stm32h7xx_hal_flash_ex.o                 0.0%  (0 of 520)
+  stm32h7xx_hal_gpio.o                     0.0%  (0 of 814)
+  stm32h7xx_hal_i2c.o                      0.0%  (0 of 1544)
+  stm32h7xx_hal_i2c_ex.o                   0.0%  (0 of 150)
+  stm32h7xx_hal_mmc.o                      0.0%  (0 of 2932)
+  stm32h7xx_hal_pcd.o                      0.0%  (0 of 2526)
+  stm32h7xx_hal_pcd_ex.o                   0.0%  (0 of 110)
+  stm32h7xx_hal_pwr.o                      0.0%  (0 of 64)
+  stm32h7xx_hal_pwr_ex.o                   0.0%  (0 of 16)
+  stm32h7xx_hal_rcc.o                      0.0%  (0 of 440)
+  stm32h7xx_hal_rcc_ex.o                   0.0%  (0 of 4380)
+  stm32h7xx_hal_spi.o                      0.0%  (0 of 3350)
+  stm32h7xx_hal_sdram.o                    0.0%  (0 of 192)
+  stm32h7xx_hal_tim.o                      0.3%  (4 of 1260)
+  stm32h7xx_hal_tim_ex.o                   4.8%  (4 of 84)
+  stm32h7xx_hal_ltdc.o                     0.0%  (0 of 422)
+  stm32h7xx_hal_dsi.o                      0.0%  (0 of 374)
+  stm32h7xx_hal_dma2d.o                    0.0%  (0 of 758)
+  stm32h7xx_hal_qspi.o                     0.0%  (0 of 2042)
+  stm32h7xx_hal_mdma.o                     0.0%  (0 of 38)
+  stm32h7xx_hal_uart_ex.o                  0.0%  (0 of 6)
+  stm32h7xx_hal_uart.o                     0.0%  (0 of 3808)
+  stm32h7xx_ll_fmc.o                       0.0%  (0 of 272)
+  stm32h7xx_ll_sdmmc.o                     0.3%  (4 of 1554)
+  stm32h7xx_ll_usb.o                       0.0%  (0 of 2508)
+  system_stm32h7xx.o                       0.0%  (0 of 336)
+  adc.o                                    1.1%  (4 of 372)
+  hardware_version.o                     100.0%  (130 of 130)
+  common.o                                 0.4%  (8 of 1827)
+  image.o                                  0.0%  (0 of 3208)
+  flash.o                                  0.0%  (0 of 1333)
+  lowlevel.o                               0.0%  (0 of 32)
+  mini_printf.o                            5.4%  (26 of 484)
+  mpu.o                                    0.0%  (0 of 560)
+  emmc.o                                   0.0%  (0 of 560)
+  qspi_flash.o                             0.0%  (0 of 1847)
+  random_delays.o                          0.0%  (0 of 477)
+  rng.o                                    0.0%  (0 of 72)
+  stm32.o                                  0.0%  (0 of 16)
+  systick.o                                0.0%  (0 of 140)
+  usb.o                                    0.0%  (0 of 3580)
+  usbd_conf.o                              0.0%  (0 of 1236)
+  usbd_core.o                              0.0%  (0 of 718)
+  usbd_ctlreq.o                            0.0%  (0 of 936)
+  usbd_ioreq.o                             0.0%  (0 of 128)
+  usbd_ulpi.o                              0.0%  (0 of 100)
+  trans_fifo.o                           100.0%  (358 of 358)
+  i2c.o                                    0.0%  (0 of 480)
+  spi_legacy.o                             0.0%  (0 of 1693)
+  usart.o                                  0.6%  (8 of 1292)
+  ble.o                                    0.0%  (0 of 2145)
+  device.o                                 0.0%  (0 of 5702)
+  nordic_dfu.o                             0.0%  (0 of 1698)
+  br_check.o                               0.0%  (0 of 934)
+  ff.o                                    59.3%  (5136 of 8654)
+  ffunicode.o                             99.9%  (1181 of 1182)
+  diskio.o                                 0.0%  (0 of 128)
+  thd89.o                                  0.0%  (0 of 1991)
+  thd89_boot.o                            58.7%  (722 of 1229)
+  se_thd89.o                               0.0%  (0 of 4565)
+  util.o                                  75.7%  (218 of 288)
+  camera.o                                 0.0%  (0 of 208)
+  gt911.o                                  0.0%  (0 of 856)
+  sdram.o                                  0.0%  (0 of 700)
+  stm32_it_handler.o                       0.0%  (0 of 40)
+  touch.o                                  0.0%  (0 of 484)
+  emmc_commands.o                          0.0%  (0 of 10668)
+  emmc_fs.o                                0.0%  (0 of 4907)
+  libc_nano.a(libc_a-strcmp.o)             0.0%  (0 of 20)
+  libc_nano.a(libc_a-strcpy.o)             0.0%  (0 of 16)
+  libc_nano.a(libc_a-vsnprintf.o)          0.0%  (0 of 114)
+  libc_nano.a(libc_a-strcat.o)             0.0%  (0 of 30)
+  libc_nano.a(libc_a-strchr.o)           100.0%  (26 of 26)
+  libc_nano.a(libc_a-memcpy-stub.o)      100.0%  (28 of 28)
+  libc_nano.a(libc_a-strlcpy.o)            0.0%  (0 of 40)
+  libc_nano.a(libc_a-abs.o)                0.0%  (0 of 8)
+  libc_nano.a(libc_a-strncat.o)            0.0%  (0 of 42)
+  libc_nano.a(libc_a-strncpy.o)            0.0%  (0 of 38)
+  libc_nano.a(libc_a-strnlen.o)            0.0%  (0 of 24)
+  libc_nano.a(libc_a-strlen.o)             0.0%  (0 of 16)
+  libc_nano.a(libc_a-explicit_bzero.o)   100.0%  (4 of 4)
+  libc_nano.a(libc_a-snprintf.o)           0.0%  (0 of 104)
+  libc_nano.a(libc_a-sprintf.o)            0.0%  (0 of 64)
+  libc_nano.a(libc_a-strtok.o)             0.0%  (0 of 218)
+  libc_nano.a(libc_a-strtok_r.o)           0.0%  (0 of 80)
+  libc_nano.a(libc_a-memcmp.o)           100.0%  (32 of 32)
+  libc_nano.a(libc_a-memmove.o)            0.0%  (0 of 52)
+  libc_nano.a(libc_a-memset.o)           100.0%  (16 of 16)
+  libc_nano.a(libc_a-nano-svfprintf.o)     0.0%  (0 of 703)
+  libc_nano.a(libc_a-nano-vfprintf_i.o)    2.0%  (17 of 852)
+  libc_nano.a(libc_a-memchr.o)             0.0%  (0 of 160)
+  libc_nano.a(libc_a-malloc.o)             0.0%  (0 of 16)
+  libc_nano.a(libc_a-mallocr.o)            0.0%  (0 of 308)
+  libc_nano.a(libc_a-bzero.o)              0.0%  (0 of 8)
+  libc_nano.a(libc_a-mlock.o)              0.0%  (0 of 24)
+  libc_nano.a(libc_a-sbrkr.o)              0.0%  (0 of 32)
+  libc_nano.a(libc_a-reallocr.o)           0.0%  (0 of 92)
+  libc_nano.a(libc_a-freer.o)              0.0%  (0 of 148)
+  libc_nano.a(libc_a-lock.o)               0.0%  (0 of 4)
+  libc_nano.a(libc_a-msizer.o)             0.0%  (0 of 16)
+  libnosys.a(sbrk.o)                       0.0%  (0 of 28)
+  libgcc.a(_aeabi_uldivmod.o)              0.0%  (0 of 48)
+  libgcc.a(_popcountsi2.o)                 0.0%  (0 of 40)
+  libgcc.a(_udivmoddi4.o)                  0.0%  (0 of 706)
+  libgcc.a(_dvmd_tls.o)                    0.0%  (0 of 2)
+  libm.a(libm_a-wf_sqrt.o)                 0.0%  (0 of 68)
+  libm.a(libm_a-ef_sqrt.o)                 0.0%  (0 of 6)
+  libc_nano.a(libc_a-errno.o)              0.0%  (0 of 12)
+  ed25519-donna-32bit-tables.o           100.0%  (280 of 280)
+  secp256k1.o                            100.0%  (220 of 220)
+  font_plusjakartasans_regular_20.o      100.0%  (7158 of 7158)
+  font_plusjakartasans_regular_26.o      100.0%  (11117 of 11117)
+  font_plusjakartasans_bold_26.o         100.0%  (12627 of 12627)
+  font_plusjakartasans_bold_38.o         100.0%  (24657 of 24657)
+  messages.pb.o                          100.0%  (2152 of 2152)
+  fw_keys.o                              100.0%  (261 of 261)
+code by source directory:
+  .                              0.0%  (36 of 131663 bytes, 74 object(s))
+  (no source function)          92.4%  (58901 of 63755 bytes, 51 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/trezor-crypto  38.8%  (5915 of 15226 bytes, 6 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/trezor-crypto/aes   6.7%  (724 of 10778 bytes, 4 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal/fatfs  64.2%  (6317 of 9836 bytes, 2 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/trezor-crypto/ed25519-donna  34.5%  (3370 of 9766 bytes, 5 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/nanopb  76.3%  (4801 of 6291 bytes, 3 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/trezorhal  56.2%  (1236 of 2201 bytes, 4 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/micropython/lib/uzlib  55.6%  (817 of 1469 bytes, 1 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/vendor/trezor-crypto/chacha20poly1305  16.3%  (234 of 1436 bytes, 1 object(s))
+  /home/magicaltux/projects/cverif-hww/.claude/worktrees/agent-a5cd0641c78eb2cc3/work/runs/onekey/pro-bootloader/2.8.4/build/bundle/root/home/runner/work/firmware-pro/firmware-pro/core/embed/extmod/modtrezorcrypto 100.0%  (42 of 42 bytes, 2 object(s))
+most unproved code, by object with source:
+  build/bootloader/embed/bootloader/bootui.o  20047 bytes unproved  (0.0% proved)
+  build/bootloader/embed/emmc_wrapper/emmc_commands.o  10668 bytes unproved  (0.0% proved)
+  build/bootloader/embed/bootloader/messages.o   6944 bytes unproved  (0.0% proved)
+  build/bootloader/vendor/trezor-crypto/aes/aescrypt.o   6822 bytes unproved  (0.9% proved)
+  build/bootloader/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_dma.o   5952 bytes unproved  (0.0% proved)
+  build/bootloader/embed/trezorhal/device.o   5702 bytes unproved  (0.0% proved)
+  build/bootloader/embed/emmc_wrapper/emmc_fs.o   4907 bytes unproved  (0.0% proved)
+  build/bootloader/embed/trezorhal/se_thd89.o   4565 bytes unproved  (0.0% proved)
+  build/bootloader/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_rcc_ex.o   4380 bytes unproved  (0.0% proved)
+  build/bootloader/vendor/trezor-crypto/blake2s.o   3938 bytes unproved  (10.6% proved)
+  build/bootloader/embed/bootloader/main.o   3841 bytes unproved  (0.0% proved)
+  build/bootloader/vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_uart.o   3808 bytes unproved  (0.0% proved)
+no source function (not verified): 51 object(s), 63755 bytes: build/bootloader/embed/trezorhal/vectortable.o (666), build/bootloader/embed/bootloader/startup.o (84), build/bootloader/embed/trezorhal/util.o (288), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strcmp.o) (20), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strcpy.o) (16), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-vsnprintf.o) (114), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strcat.o) (30), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strchr.o) (26), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-memcpy-stub.o) (28), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strlcpy.o) (40), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-abs.o) (8), /nix/store/3ydyllv3y22qpxcgsf9miwq4dkjwjcj2-gcc-arm-embedded-12.2.rel1/bin/../lib/gcc/arm-none-eabi/12.2.1/../../../../arm-none-eabi/lib/thumb/v7e-m+dp/hard/libc_nano.a(libc_a-strncat.o) (42), ...
+initialised data: 518 objects compared, 0 differ
+core:            ARMv7E-M, FPv5-DP FPU, from build attributes
+compiler:        GCC: (Arm GNU Toolchain 12.2.Rel1 (Build arm-12.24)) 12.2.1 20221205
+declared flags:  GNU C99 12.2.1 20221205 -mthumb -mcpu=cortex-m7 -mfloat-abi=hard -mfpu=fpv5-d16 -mtune=cortex-m7 -march=armv7e-m+fp.dp -g3 -Os -std=gnu99 -fno-common -fsingle-precision-constant -fdata-sections -ffunction-sections -ffreestanding -fstack-protector
+target:          ARMv7E-M or ARMv8-M Mainline with DSP and FPU; declared CPU 7E-M
+optimisation:    -Os (39%), -Oz (35%); recorded goal: -Os/-Oz
+flags in effect: -momit-leaf-frame-pointer (80%), -fstack-protector (95%), -g (100%)
+flags not used:  -fropi (85%), -frwpi (90%), -fno-jump-tables (95%), -mfloat-abi=soft (90%)
+declared only:   -mno-unaligned-access off, -fshort-enums on, -ffunction-sections on, -fdata-sections on
+likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -momit-leaf-frame-pointer -ffunction-sections -fdata-sections -fstack-protector -g
+source read as:  GCC 12.2.1, v7E-M, optimising for size, __STDC_VERSION__ 199901, freestanding, hard float (taken from the image's records; -D and -U override)
+aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
+linker stubs:    11 (each proved to be a jump to its target; a call to one is a call to the target)
+score:           0.0 / 100
+verdict:         MISMATCH - the binary does not match the source
+not in binary:   233 source functions (4011 statements and branches) have no code in this image: not verified, not counted (-v lists them)

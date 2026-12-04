@@ -1,0 +1,119 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "onekey/pro-bootloader",
+ "version": "2.8.4",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "title": "The bootloader build reproduces the published image",
+   "summary": "Building tag `bootloader-v2.8.4` (commit 3542e8c) with OneKey's CI recipe (`build-pro.yml`: `ci/shell.nix`, `make -C core build_boardloader build_bootloader`) in a pinned Nix container gives the published image byte for byte once the fields written by CI's last steps are zeroed on both sides: the signature and sigmask, the code hashes and `hash_block` (`headertool.py -h`), and `hdrlen`. The build writes `hdrlen` 0x3f8 (the length of `header.S`'s bytes); `headertool.py` rewrites it to 0x400, which is what the boardloader requires. All 16 BLAKE2s chunk hashes in the header match the code.",
+   "confidence": "high"
+  },
+  {
+   "id": "app-channel",
+   "kind": "integrity",
+   "severity": "info",
+   "title": "The OneKey app installs exactly this file",
+   "summary": "The app's update channel (`data.onekey.so/config.json`, `pro.firmware-v8[].bootloaderResource`) serves `pro.bootloader.2.8.4-Stable-0420-3542e8c.signed.bin` from `web.onekey-asset.com`, byte-identical to the GitHub release asset (sha256 `25b8dbd2...`). The channel lists it as `bootloaderVersion` 2.8.3 and `displayBootloaderVersion` 2.8.4; the image header says 2.8.4.",
+   "confidence": "high"
+  },
+  {
+   "id": "cmsis-at-sign",
+   "kind": "coverage",
+   "severity": "info",
+   "title": "86 of 135 units skipped: '@' in a CMSIS #if branch",
+   "summary": "cverif rejects the `@` in the `__CSMC__` branch of `vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227`, which GCC never reads. Every unit that includes the STM32 HAL is skipped: the bootloader's own logic (`main.c`, `messages.c`, `bootui.c`), the eMMC and SE drivers (`se_thd89.c`), USB, the HAL. Their code counts as unproved; this is most of the 67% of code bytes not proved. The constant-time marks of `se_thd89.c` (the SE session key) were dropped for the same reason.",
+   "cverif_issue": 6,
+   "confidence": "high"
+  },
+  {
+   "id": "file-macro-path",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "assert/ensure messages: __FILE__ is the path the compiler was given",
+   "summary": "The binary passes `\"vendor/trezor-crypto/bignum.c\"` (and `ecdsa.c`, `chacha_drbg.c`, `embed/trezorhal/thd89_boot.c`) to `__assert_func`/`__fatal_error`: `__FILE__` as GCC expands it, relative to `core/` where SCons runs the compiler. cverif reads the bundle's copy of the file and expands `__FILE__` to that copy's path, so the literals differ. The string in the image is the right one; the call is otherwise the source's.",
+   "detail_match": "(__assert_func|__fatal_error): binary passes 0x[0-9a-f]+, which does not hold the source's string literal",
+   "cverif_issue": 14
+  },
+  {
+   "id": "stack-protector",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Stack-protector epilogues (-fstack-protector)",
+   "summary": "The bootloader is built with `-fstack-protector`: functions with local arrays compare the frame's canary with `__stack_chk_guard` before returning and call `__stack_chk_fail` if it changed. cverif does not model the canary and reports the call. Checked in `pb_read`'s published code: the extra code is the load of `__stack_chk_guard`, the compare with the copy at `[sp, #20]` and `bl __stack_chk_fail`.",
+   "detail_match": "binary calls __stack_chk_fail, which the source does not call at this point",
+   "cverif_issue": 8
+  },
+  {
+   "id": "thunks",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Calls through one-instruction thunks (explicit_bzero, hal_delay)",
+   "summary": "newlib's `explicit_bzero` falls into `bzero`, and `hal_delay` (`embed/trezorhal/common.c:310`, `{ HAL_Delay(ms); }`) is a tail jump to `HAL_Delay`. cverif names a call by the end of the chain, so the binary's call to the symbol the source names is reported as a call to another function.",
+   "detail_match": "binary calls (bzero|HAL_Delay) where the source is calling (explicit_bzero|hal_delay)",
+   "cverif_issue": 11
+  },
+  {
+   "id": "asm-branch-to-self",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Assembly `b .` (branch to itself) read as a symbol named '.'",
+   "summary": "`shutdown_privileged` (`embed/trezorhal/util.s`) ends in `b .`, the GNU assembler's branch to the current location (an endless loop after the shutdown). cverif reads `.` as a symbol and reports that the binary neither defines nor refers to it. The image has the loop.",
+   "functions": [
+    "shutdown_privileged"
+   ],
+   "cverif_issue": 15
+  },
+  {
+   "id": "ct-key-range-check",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "Private-key range checks branch on the key (k = 0 or k >= n)",
+   "summary": "`point_multiply` (`ecdsa.c:413`, `if (!bn_is_less(k, &curve->order)) return 1;`), `ecdh_multiply` (`ecdsa.c:644`) and `ecdsa_get_public_key65` (`ecdsa.c:816`) reject a scalar that is zero or not below the group order before using it, and `scalar_multiply` inherits `point_multiply`'s check. The branch reveals only whether the key is valid, which the function's result reveals anyway; a valid key never takes it. The point multiplication after the check was not reached by the analysis (the first violation ends it), so its constant time is not established here.",
+   "functions": [
+    "point_multiply",
+    "scalar_multiply",
+    "ecdh_multiply",
+    "ecdsa_get_public_key65"
+   ]
+  },
+  {
+   "id": "ct-aes-key-length",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "AES: the branch is on the key schedule's length field, not on key material",
+   "summary": "`aes_encrypt`/`aes_decrypt` start with `if (cx->inf.b[0] != 10*16 && ...) return EXIT_FAILURE;` (`aescrypt.c:104`, `:239`): `cx[240]` is the key length in the schedule, public. The spec marks the whole `cx` secret, so the check is flagged; `aes_cbc_encrypt` then branches on `aes_encrypt`'s return value, which depends only on that field. The spec should mark only the round keys. As above, the table-driven rounds after the check were not analysed; Gladman AES uses lookup tables indexed by the state, so they are not constant time by construction.",
+   "functions": [
+    "aes_encrypt",
+    "aes_decrypt",
+    "aes_cbc_encrypt"
+   ]
+  },
+  {
+   "id": "ct-aes-sbox",
+   "kind": "ct-triage",
+   "severity": "low",
+   "verdict": "timing-leak",
+   "confidence": "medium",
+   "title": "AES key expansion looks up the S-box with key bytes",
+   "summary": "`aes_encrypt_key128` (`aeskey.c:91`, the `ke4` round of Gladman's key schedule) loads from the table `t_fl` at an address computed from the key's bytes. In this bootloader AES is used with the SE session key (the AES-CBC-MAC and encryption of SE commands, `se_thd89.c`). The tables are built at boot into RAM at 0x2000xxxx (`STATIC_TABLES=0`), which on the STM32H747's Cortex-M7 is DTCM: uncached, fixed latency, so the dependency should not show in timing on this chip, short of bus contention. It is a timing leak in cverif's model (any secret-dependent address) and would be one on a core with a data cache in front of the table.",
+   "functions": [
+    "aes_encrypt_key128"
+   ]
+  }
+ ]
+}
