@@ -129,7 +129,7 @@ mismatches and constant-time violations in the result's `findings.json`, see
    cverif issues 16 and 17, as on Trezor One: docs/vendors/keepkey.md)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 23 open in 0.1.3).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 23 found with 0.1.3; 17 fixed in 0.1.4, the others to be checked on the 0.1.4 runs).
 
 ## Layout
 
