@@ -23,6 +23,12 @@ import subprocess
 import sys
 import time
 
+# cverif takes the C standard from the image's records, one for the whole image; a unit built
+# with its own -std is read with that standard through -D__STDC_VERSION__ (-D overrides).
+STD_VERSION = {"c99": "199901L", "gnu99": "199901L", "c9x": "199901L", "gnu9x": "199901L",
+               "c11": "201112L", "gnu11": "201112L", "c1x": "201112L", "gnu1x": "201112L",
+               "c17": "201710L", "gnu17": "201710L", "c18": "201710L", "gnu18": "201710L",
+               "c2x": "202311L", "gnu2x": "202311L", "c23": "202311L", "gnu23": "202311L"}
 CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing"}
 STATUS_ORDER = ["mismatch", "proved", "bounded", "inconclusive", "unsupported"]
 
@@ -61,6 +67,9 @@ def norm_flags(entry, root, toolchain):
             continue
         elif x in CVERIF_F_FLAGS:
             flags.append(x)
+        elif x.startswith("-std=") and x[5:] in STD_VERSION:
+            std = "-D__STDC_VERSION__=" + STD_VERSION[x[5:]]
+            flags = [f for f in flags if not f.startswith("-D__STDC_VERSION__=")] + [std]
         i += 1
     for inc in toolchain.get("include_dirs", []):
         flags.append("-I" + root + inc)
