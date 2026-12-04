@@ -295,15 +295,26 @@ def main():
         while True:
             r = run_group(i, g, a, image, outdir)
             bad = None
+            err = ""
             if r["exit"] == 2:
                 with open(os.path.join(outdir, "group%d.err" % i)) as f:
-                    bad = ctmarks.bad_mark(f.read())
+                    err = f.read()
+                bad = ctmarks.bad_mark(err)
             if not bad or any(d["name"] == bad[0] for d in drop):
                 break
             # A mark the source or image contradicts (a parameter the function doesn't have):
             # drop it, say so in the report, and run the group again.
             print("verify: dropping the constant-time mark of %s: %s" % bad, file=sys.stderr)
             drop.append({"name": bad[0], "error": bad[1]})
+            # Marks in units cverif skipped (a parse error) would each fail the same way, one
+            # run at a time: drop them all now.
+            skipped = set(re.findall(r"warning: skipping (\S+?): ", err))
+            for m in (ctreport or {}).get("marked", []):
+                if m.get("group") == i and m["name"] not in {d["name"] for d in drop} and \
+                        any(s.endswith(m.get("source") or "\0") for s in skipped):
+                    print("verify: dropping the constant-time mark of %s: its unit %s was skipped"
+                          % (m["name"], m["source"]), file=sys.stderr)
+                    drop.append({"name": m["name"], "error": "unit skipped by cverif: %s" % m["source"]})
             ctreport = ctmarks.marks_for_groups(entries, groups, a.run, outdir, drop)
         runs.append(r)
     ctreport["specs"] = specs

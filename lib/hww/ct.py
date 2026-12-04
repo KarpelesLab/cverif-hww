@@ -190,13 +190,17 @@ def marks_for_groups(entries, groups, run, outdir, drop=()):
 
 
 BAD_MARK = re.compile(r"--(?:constant-time|secret) ([^:\s]+)\S*: .*\(a mark of the symbol table\)")
+# "--constant-time: no function NAME in the sources (a mark of the symbol table)": the
+# marked function's unit was skipped (a parse error) or is not among the sources.
+BAD_MARK_NOSRC = re.compile(r"--(?:constant-time|secret): no (?:function|object) (\S+) in the sources"
+                            r".*\(a mark of the symbol table\)")
 
 
 def bad_mark(stderr):
     """(name, message) of a mark cverif refused (its error ends "(a mark of the symbol
     table)"), or None."""
     for line in stderr.splitlines():
-        m = BAD_MARK.search(line)
+        m = BAD_MARK.search(line) or BAD_MARK_NOSRC.search(line)
         if m:
             return m.group(1), line.strip()
     return None
