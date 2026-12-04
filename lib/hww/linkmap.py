@@ -178,9 +178,10 @@ def part_composition(run, part, claimed):
         else:
             merged.append([a, b])
     for osect, isect, addr, size, path in contribs:
-        sec = [s for s in secs if s[0] == osect and s[1] <= addr and addr + size <= s[1] + s[3]]
+        sec = [s for s in secs if s[0] == osect and s[1] <= addr < s[1] + s[3]]
         if not sec:
             continue  # not in the image (.bss, RAM-only, discarded)
+        size = min(size, sec[0][1] + sec[0][3] - addr)  # merged strings listed past the end
         lma = sec[0][2] + addr - sec[0][1]
         if any(s <= lma and lma + size <= e for s, e in merged):
             continue

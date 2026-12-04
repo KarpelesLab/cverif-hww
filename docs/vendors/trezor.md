@@ -1,0 +1,225 @@
+# Trezor (SatoshiLabs)
+
+Repository: <https://github.com/trezor/trezor-firmware> (GPLv3, monorepo: `legacy/` for the
+Model One, `core/` for every later model). Facts below were checked against the tags
+`legacy/v1.14.3` and `core/v2.13.1` (both commit `4289e23b`), `core/bl2.1.16` (commit
+`764df17a`), and the files published on data.trezor.io. Research date: 2026-12-04.
+
+**Verdict.** The release channel and the reproducible build are as good as it gets: every
+release names its commit and the fingerprint of the image, and the vendor's one-command
+Docker build reproduces the published images byte for byte (signatures aside) for the
+Model One and, checked here, the Safe 5. The Model One is C only and fully in scope. The
+core models are about one third C code (kernel, drivers, trezor-crypto, the MicroPython
+interpreter); the rest is Rust (UI, protobuf, much of the logic) and MicroPython bytecode,
+out of cverif's scope. The bootloaders are published as separate images with a source tag
+and are the most valuable core targets (small, C with a Rust UI). On core, the pinned cverif
+currently skips most of the C (see [results](#results)): it cannot read CMSIS's
+`cmsis_compiler.h` or `enum : int32_t`.
+
+## 1. Devices
+
+| model (internal) | device | MCU | core | targets here |
+|---|---|---|---|---|
+| T1B1 | Model One | STM32F205 | Cortex-M3 | `trezor/t1b1` |
+| T2T1 | Model T | STM32F427 | Cortex-M4F | `trezor/t2t1` |
+| T2B1 | Safe 3 rev. A | STM32F427 | Cortex-M4F | `trezor/t2b1` |
+| T3B1 | Safe 3 rev. B | STM32U585 | Cortex-M33 | `trezor/t3b1` |
+| T3T1 | Safe 5 | STM32U585 | Cortex-M33 | `trezor/t3t1`, `trezor/t3t1boot` (bootloader) |
+| T3W1 | Safe 7 | STM32U5G9 (+ nRF52832 for Bluetooth, Tropic01 secure element) | Cortex-M33 | not yet (see §7) |
+
+The Safe 3/5/7 also have a secure element (Optiga Trust M, Tropic01 on the Safe 7): its
+firmware is not published and is out of scope.
+
+## 2. Release channel
+
+- **Firmware**: `https://data.trezor.io/firmware/<model>/releases.json` lists every release:
+  `version`, `firmware_revision` (the source commit), `url` (relative to the data
+  repository, `data/firmware/<model>/trezor-<model>-<version>.bin`, served at
+  `https://data.trezor.io/firmware/<model>/...`), `fingerprint` (below), and the Bitcoin-only
+  variant (`url_bitcoinonly`, `fingerprint_bitcoinonly`). It also gives `bootloader_version`
+  (the bootloader the firmware embeds and installs) and `min_bootloader_version`. The same
+  files are in the git repository <https://github.com/trezor/data> (git LFS).
+- **Fingerprint**: trezorlib's `FirmwareImage.digest()`: the hash (the model's hash
+  function, below) of the firmware header with its signature fields zeroed and its chunk
+  hashes in place. It commits to the whole code through the chunk hashes. `fwimage.py`
+  computes it and the pipeline checks it against `releases.json` (`trezor-core`).
+- **Source**: tag `legacy/v<version>` (Model One) or `core/v<version>` (the others); the tag
+  is an annotated tag object, its commit is the `firmware_revision`. One commit can carry
+  releases of every model: core 2.13.1 for all five core models and legacy 1.14.3 are all
+  `4289e23b`.
+- **Bootloaders** (core models): `https://data.trezor.io/bootloader/<model>/bootloader-<model>-<version>.bin`
+  (in the data repository under `bootloader/<model>/`), source tag `core/bl<version>`.
+  Published versions on 2026-12-04: T2T1 2.0.1 to 2.1.16 (7 files), T3T1 2.1.16, T3W1 2.1.16;
+  T2B1 and T3B1 have directories as well. No metadata names the source commit of a
+  bootloader: the tag is the only link. The signed image is also committed in the firmware
+  tree (`core/embed/models/<MODEL>/bootloaders/bootloader_<MODEL>.bin`) and embedded in the
+  firmware image, which installs it: in core 2.13.1 for T3T1 the embedded copy is a raw
+  deflate stream that decompresses to exactly `bootloader-t3t1-2.1.16.bin` (the pipeline
+  checks this, `linkmap.py`). `releases.json` says T3W1 2.13.1 embeds bootloader 2.1.17,
+  which is not in the data repository; the tree's `bootloader_T3W1.bin` is a `TRZQ`
+  (post-quantum signed) image.
+- The Model One bootloader is not published separately (it is in the factory image and in
+  firmware that updates it).
+
+## 3. Image formats
+
+### Model One (`legacy/`)
+
+The v2 header (`TRZF`, 1024 bytes, `legacy/firmware/header.S`) followed by the code at
+`0x08010400`; firmware older than 1.12 adds a 256-byte `TRZR` header in front, which the
+pipeline strips. Three signatures (`sig1..sig3` at `0x220`, key indices at `0x2E0`) are
+zeroed to compare with a local build.
+
+`docs/legacy/firmware-format.md` is stale on two points (checked at `legacy/v1.14.3`):
+
+- offset 4 is documented as `hdrlen`; `header.S` stores the **reset handler's address**
+  there (`.word reset_handler // reset handler, replace later with ... hdrlen`). The header
+  is always 1024 bytes;
+- the code hashes are documented over 128 KiB chunks ("first chunk 129792 B"); trezorlib
+  (`_modeldata/T1B1.py`) and the bootloader use **64 KiB** chunks, the first shorter by the
+  1024-byte header, the last non-empty one padded to 64 KiB with `0xff`. The document also
+  calls `0x18..0x20` reserved, where `hw_model` and `hw_revision` are.
+
+### Core models
+
+`vendor header (TRZV) | firmware header (TRZF, 1024 bytes) | code`, as
+`docs/core/misc/boot.md` describes. Vendor header lengths (`docs/common/reproducible-build.md`):
+T2T1 4608, T2B1 and T3B1 512, T3T1 and T3W1 1024. The vendor header is SatoshiLabs' own,
+signed by the boardloader keys, and identical in the build. The firmware header holds
+16 chunk hashes and a 65-byte `sigmask` + signature at offset `0x3BF` (zeroed to compare).
+
+Code hashes, from trezorlib `_modeldata/<MODEL>.py` `hash_params` (no padding on core):
+
+| model | hash | chunk |
+|---|---|---|
+| T1B1 | SHA-256 | 64 KiB, `0xff` padded |
+| T2T1, T2B1 | BLAKE2s | 128 KiB |
+| T3B1, T3T1 | SHA-256 | 128 KiB |
+| T3W1 | SHA-256 | 256 KiB |
+
+The chunks are laid on the flash sector grid from the start of the vendor header: the first
+chunk is shorter by both headers. `boot.md` says 128 KiB for every model, which is not true
+of T3W1. All five core 2.13.1 images check out: every chunk hash matches and the computed
+fingerprint is the one `releases.json` gives.
+
+What the code holds (core 2.13.1), in flash order:
+
+- **kernel**: a separately linked program (`core/embed/projects/kernel`, C only, plus Rust's
+  `compiler_builtins`), embedded as a binary in the firmware at the start of the code. It
+  runs privileged and does the drivers, storage, secrets, and the syscall interface.
+  On T3W1 it embeds in turn the **secure monitor** (secmon, TrustZone secure world), a
+  separately signed image committed in the tree (`models/T3W1/secmon/secmon.bin`).
+- **coreapp**: the application, linked as `firmware.elf`: the MicroPython interpreter (C),
+  trezor-crypto (C), the Rust library (UI, protobuf, translations, much of the logic), and
+  the frozen MicroPython bytecode of `core/src` (`frozen_mpy.c`, a generated C file holding
+  bytecode as data).
+- **bootloader**: the signed bootloader image (deflated unless the model has `boot_ucb`).
+- **nRF application** (T3W1): the Bluetooth chip's firmware, a Zephyr image for the nRF52832
+  built from `nordic/` (`build-docker.sh --nrf`), not Arm Thumb for this MCU's purposes and
+  out of scope here.
+
+T2T1 and T2B1 (STM32F4): the firmware does not fit in the first flash area. xtask's
+`elf_to_bin` pads `.flash` (kernel, coreapp code) to `0x08100000` and appends `.flash2`
+(read-only data, frozen bytecode first), which the device holds at `FIRMWARE_P2_START`
+(`0x08120000`, after the second storage area). The file is therefore not one contiguous
+image: `fwimage.py transplant --segment` maps the file to the two flash areas (the
+pipeline derives them from the model's `memory.ld`).
+
+Core bootloader images (`TRZB`) have the firmware header's layout without a vendor header,
+signed by SatoshiLabs' bootloader keys (checked by the boardloader); the T3W1 bootloader
+uses the newer `TRZQ` boot header (Merkle root over SLH-DSA + Ed25519 signatures,
+trezorlib `BootableImage`), which `fwimage.py` does not parse yet.
+
+## 4. Build
+
+`build-docker.sh [--models M] [--targets T] [--skip-bitcoinonly] <tag>` at the repository
+root, as `docs/common/reproducible-build.md` says. It builds an Alpine image with Nix
+(`shell.nix`/`flake.nix`, pinned by `flake.lock`), checks out the tag inside, initialises
+submodules, `uv sync --locked`, `cargo fetch`, and commits that container as the image
+`<CONTAINER_NAME>-<tag>-x86_64` (`CONTAINER_NAME` defaults to `trezor-firmware-env.nix`;
+concurrent builds of different tags must set different names, since the base image is
+rebuilt under it). It then runs, per model, `uv run make clean vendor build_<target>...`
+in that image and prints the fingerprints.
+
+- **Legacy** (Model One): `legacy/script/cibuild`, a make build; gcc links, so the link is
+  replayed with `-Wl,-Map` (`export_bundle.py`).
+- **Core, from early 2026** (core 2.13.x): `make build_firmware` runs `xtask build firmware`
+  (Rust, `core/embed/xtask` + `core/embed/xbuild`). Each component is a cargo package whose
+  `build.rs` compiles its C sources (xbuild, through the `cc` crate's compiler,
+  `arm-none-eabi-gcc` from the Nix store, found on `PATH`) into `lib<name>.a`; rustc then
+  links everything with `arm-none-eabi-gcc` as linker (`.cargo/config.toml`), the C
+  archives `+whole-archive`, with `-Wl,-Map` and `--gc-sections`. xtask writes
+  `build/artifacts/<MODEL>/<name>.{elf,map,cc.json,bin}`. The link can't be replayed (rustc
+  links from temporary files), so `export_bundle.py --map` takes the linked units from the
+  map xtask wrote: an input is linked when it gives bytes to an output section. Archive
+  members with the same name (`base58.o` of `trezor-crypto/` and `trezor-crypto/monero/`)
+  are told apart by the sections the map took from them. The archiver is not called by
+  name, so `ar` calls are not logged; members are matched to objects by name.
+- The build fetches crates at build time (`cargo -Zbuild-std` for Rust's `core`), which the
+  environment's init does not cache: the instrumented rebuild needs the network, as the
+  vendor's does.
+- **Core bootloader tags up to `core/bl2.1.16`** are still the SCons build (`SConscript.*`);
+  gcc links, and the bootloader links a Rust static library for its UI.
+- `--targets`: the default (`boardloader,bootloader,secmon,firmware`) **fails for T3T1** at
+  `core/v2.13.1` (secmon is built for every model and doesn't compile without the secmon
+  layout); the targets here build `--targets firmware` (the bootloader in the firmware is the
+  committed binary, not the one built). `reproducible-build.md` also spells the option
+  `--models=T3T1`, which the script doesn't parse (it wants `--models T3T1`).
+
+## 5. Reproducibility
+
+| image | result |
+|---|---|
+| T1B1 firmware 1.14.3 | reproduces (signatures zeroed), see `results/trezor/t1b1/1.14.3` |
+| T3T1 firmware 2.13.1 | **reproduces**: the published image with its signature zeroed is byte-identical to `build-docker.sh --models T3T1 --targets firmware core/v2.13.1`; the build's fingerprint is the one `releases.json` gives |
+| T3T1 bootloader 2.1.16 | see `results/trezor/t3t1boot/2.1.16` |
+| T2T1, T2B1, T3B1 2.13.1 | targets written, not run yet; their published headers check out (chunk hashes, fingerprints) |
+
+The instrumented rebuild (same image, same commands, compiler calls logged) is
+byte-identical to the official build in every run so far.
+
+## 6. In scope, out of scope
+
+cverif verifies C (and assembly) compiled for Arm Thumb. What the T3T1 2.13.1 image is made
+of, from the link maps (`linkmap.py`, every byte of the image counted once):
+
+| origin | code | read-only data | other | total | share |
+|---|---:|---:|---:|---:|---:|
+| C (kernel, drivers, HAL, trezor-crypto, MicroPython VM, ...) | 409,200 | 170,613 | 521 (`.data`) | 580,334 | 36.5% |
+| Rust (`firmware` crate: UI, protobuf, ...) | 245,314 | 297,992 | 246 (`.data`) | 543,552 | 34.1% |
+| MicroPython frozen bytecode (`frozen_mpy.c`, generated C data) | | 352,306 | | 352,306 | 22.1% |
+| embedded bootloader (deflated) | | | 93,849 | 93,849 | 5.9% |
+| linker fill | | | 10,038 | 10,038 | 0.6% |
+| Rust `compiler_builtins`, newlib | 6,104 | 257 | | 6,361 | 0.4% |
+| assembly (startup, vector tables) | 3,284 | | 1,060 (headers) | 4,344 | 0.3% |
+| vendor header | | | 1,024 | 1,024 | 0.1% |
+| **total** | | | | **1,591,808** | |
+
+So about 412 KB of the 655 KB of code in the image is C or assembly that cverif can
+verify; the C read-only data (tables, constants, the MicroPython qstr pool) is compared as
+data where the source defines it. Out of scope:
+
+- Rust code and data (34% of the image): cverif reads C;
+- MicroPython bytecode (22%): it is data to the C interpreter, which is verified; what the
+  bytecode does is not;
+- the embedded bootloader: verified as its own target (`trezor/t3t1boot`), and identified
+  in the firmware by hash;
+- T3W1: the nRF52832 firmware (Zephyr, built from `nordic/`), the secure monitor (C; a
+  separately signed image, a later target), the Tropic01 and Optiga secure elements;
+- the boardloader (never published as an image: factory-written, write-protected);
+- toolchain libraries (newlib, libgcc, Rust's `compiler_builtins`): no source in the tree.
+
+## 7. Targets and status
+
+RESULTS_PLACEHOLDER
+
+## 8. Open questions
+
+- The T3W1 bootloader 2.1.17 (`releases.json` for core 2.13.1) is not in the data
+  repository; the T3W1 bootloader embedded in the firmware is a `TRZQ` image.
+- T3W1: secmon is committed signed in the tree and embedded by the kernel; is the committed
+  `secmon.bin` the one `build_secmon` builds at the same tag (`build-docker.sh` builds both)?
+  The T3W1 target needs a third part (secmon) and a `TRZQ` parser.
+- The bootloader tags carry no vendor metadata linking them to the published image; the
+  link here is the reproducible build itself.
+- Boardloaders: not published.

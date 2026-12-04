@@ -7,7 +7,7 @@ for a target in this repository.
 
 | document | devices | feasibility, in one line |
 |---|---|---|
-| [trezor.md](trezor.md) | Model One, Model T, Safe 3/5/7 | see the document |
+| [trezor.md](trezor.md) | Model One, Model T, Safe 3/5/7 | **High** for the Model One (C only, reproduces) and the core bootloaders (published, tagged); **medium** for core firmware: reproduces, commit and fingerprint in releases.json, but about a third C (the rest Rust and MicroPython bytecode), and cverif does not yet read CMSIS headers or model the stack protector. |
 | [onekey-legacy.md](onekey-legacy.md) | OneKey devices on the Trezor One (legacy) code base | see the document |
 | [onekey-core.md](onekey-core.md) | OneKey devices on the Trezor core code base | see the document |
 | [keepkey.md](keepkey.md) | KeepKey | **High.** C only, Cortex-M3, Trezor One-derived; Docker image pinned by digest, release notes give commit and payload hash; needs a 256-byte header parser and libopencm3 (prebuilt in the image) in the bundle. |

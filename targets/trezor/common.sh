@@ -239,8 +239,13 @@ trezor_core_extract() {
         parts=$(jq -c --arg n "$p" --arg e "$elf" --arg b "$bundle" --slurpfile t "$ex/$elf.json" \
             '. + [{name: $n, elf: $e, bundle: $b, sections: $t[0].sections}]' <<<"$parts")
     done
-    local gaps
-    gaps=$(jq '[.uncovered[] | select(.all_ff | not)] | length' "$ex/firmware.elf.json")
+    # Allowed: erased flash (0xff), and on split images the zeros objcopy --pad-to puts
+    # between the end of the first part and the end of FIRMWARE_P1.
+    local gaps p1end=-1
+    [ -n "$p2" ] && p1end=$((0x$start + 0x$(trezor_layout FIRMWARE_P1_MAXSIZE)))
+    gaps=$(jq --argjson e "$p1end" \
+        '[.uncovered[] | select((.all_ff or (.all_zero and .addr + .size == $e)) | not)] | length' \
+        "$ex/firmware.elf.json")
     [ "$gaps" = 0 ] || die "$gaps range(s) of the published image are in no section of the firmware ELF"
     jq --argjson parts "$parts" --slurpfile t "$ex/firmware.elf.json" \
         '. + {elf: "firmware.elf", transplant: $t[0], parts: $parts}' \
