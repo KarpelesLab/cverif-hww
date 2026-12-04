@@ -24,6 +24,7 @@ export interface Release {
   findings: number
   by_severity: Record<string, number>
   cverif: string | null
+  cverif_pin: string | null
   ct_counts: Record<string, number>
   ct_marked: number
   ct_verdicts: Record<string, number>

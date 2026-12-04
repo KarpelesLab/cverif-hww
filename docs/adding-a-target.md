@@ -77,3 +77,7 @@ recovers the functions from the image itself. Say which was done in the results.
 `results/<target>/<version>/` is written by `report.py`. A hand-written `findings.md` next
 to it holds the triage of each mismatch (and anything else learned); the README links it.
 Don't commit `work/`.
+
+Each result records the cverif that verified it (`summary.json` → `cverif`: version, work
+limit, deadline, as the verify step ran them). When `tools/cverif.pin` moves to a new release,
+`bin/hww stale` lists the results to re-run, and the results index and site mark them.

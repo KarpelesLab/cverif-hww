@@ -114,8 +114,9 @@ def summarise(a, root):
             "inputs_without_source": len(link.get("inputs_without_source", [])),
             "toolchains": [t.get("version") for t in tools],
         },
-        "cverif": {"version": p.get("CVERIF_VERSION"),
-                   "work_limit": os.environ.get("HWW_WORK_LIMIT") or "default"},
+        # As recorded by the verify step; older runs predate that record: the pin then.
+        "cverif": merged.get("cverif") or {"version": p.get("CVERIF_VERSION"),
+                                            "work_limit": os.environ.get("HWW_WORK_LIMIT") or "default"},
         "verify": {
             "groups": len(groups),
             "function_counts": merged.get("function_counts", {}),
@@ -285,25 +286,29 @@ def readme(s, has_findings, tri=None):
 
 
 def index(results_root):
+    cur = pin(os.path.dirname(os.path.abspath(results_root))).get("CVERIF_VERSION")
     rows = []
     for f in sorted(glob.glob(os.path.join(results_root, "*", "*", "*", "summary.json"))):
         s = load(f)
         v = s["verify"]
         c = v["function_counts"]
         rel = os.path.relpath(os.path.dirname(f), results_root)
-        rows.append("| [%s](%s/) | %s | %s | %s | %d / %d | %s | %d | %d | %s |" % (
+        rows.append("| [%s](%s/) | %s | %s | %s | %d / %d | %s | %d | %d | %s | %s |" % (
             s["target"], rel, s["version"],
             {True: "yes", False: "**no**", None: "n/a"}[s["image"].get("rebuild_identical")],
             "yes" if s.get("header_hashes_ok") else "n/a" if s.get("header_hashes_ok") is None else "**no**",
             c.get("proved", 0), v["functions"],
             pct(v["binary_proved_bytes"] or 0, v["binary_counted_bytes"] or 0),
-            len(v["mismatches"]), (s.get("findings") or {}).get("verdicts", {}).get("untriaged", len(v["mismatches"])),
+            len(v["mismatches"]), (s["findings"]["verdicts"].get("untriaged", 0) if s.get("findings") else len(v["mismatches"])),
+            (s.get("cverif") or {}).get("version") or "?" if (s.get("cverif") or {}).get("version") == cur
+            else "**%s** (pin %s: rerun)" % ((s.get("cverif") or {}).get("version") or "?", cur),
             s["date"]))
     text = ["# Results", "",
+            "`bin/hww stale` lists the results verified with a cverif other than the pinned one (%s)." % cur, "",
             "One directory per target and published version. Mismatches are listed as cverif reports them; "
             "each result's `findings.json` holds their triage (docs/findings.md).", "",
-            "| target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | date |",
-            "|---|---|---|---|---|---|---|---|---|"] + rows + [""]
+            "| target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |",
+            "|---|---|---|---|---|---|---|---|---|---|"] + rows + [""]
     with open(os.path.join(results_root, "README.md"), "w") as f:
         f.write("\n".join(text))
 

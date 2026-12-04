@@ -33,7 +33,7 @@ const d = p.d
         <td class="num">{{ pct(r.binary_coverage) }}</td>
         <td class="num">{{ r.source_total ? pct((100 * (r.source_proved || 0)) / r.source_total) : 'n/a' }}</td>
         <td class="num">{{ r.mismatches }}<div v-if="r.verdicts.untriaged" style="font-size: 12px; color: var(--hww-warn)">{{ r.verdicts.untriaged }} untriaged</div></td>
-        <td class="hww-muted">{{ r.cverif }}</td>
+        <td class="hww-muted">{{ r.cverif }}<span v-if="r.cverif !== r.cverif_pin" class="hww-pill warn" :title="`verified with cverif ${r.cverif}; the current pin is ${r.cverif_pin}: to be re-run`">older</span></td>
         <td class="hww-muted">{{ r.date }}</td>
       </tr>
     </tbody>

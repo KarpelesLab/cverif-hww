@@ -56,6 +56,12 @@ def targets(root):
     return out
 
 
+def cverif_pin(root):
+    with open(os.path.join(root, "tools", "cverif.pin")) as f:
+        m = re.search(r"^CVERIF_VERSION=(\S+)", f.read(), re.M)
+    return m.group(1) if m else None
+
+
 def headline(s, tri):
     v = s.get("verify", {})
     c = v.get("function_counts", {})
@@ -105,6 +111,7 @@ def main():
     os.makedirs(os.path.join(out, "results"))
     os.makedirs(os.path.join(out, "vendor-findings"))
     tg = targets(root)
+    pin = cverif_pin(root)
     results = os.path.join(root, "results")
 
     devices = {}
@@ -119,12 +126,12 @@ def main():
         tri = F.triage(dirpath)
         dev = devices.setdefault(t, {"target": t, "vendor": t.split("/")[0], "model": t.split("/")[1],
                                      "name": t, "desc": "", "releases": []})
-        dev["releases"].append(headline(s, tri))
+        dev["releases"].append(dict(headline(s, tri), cverif_pin=pin))
         fdoc = load(os.path.join(dirpath, "findings.json"), {"findings": []})
         rel = os.path.relpath(dirpath, results)
         has_md = os.path.exists(os.path.join(dirpath, "findings.md"))
         page = {"target": t, "name": dev["name"], "desc": dev["desc"], "summary": s, "triage": tri,
-                "findings": fdoc.get("findings", []), "findings_md": has_md, "path": rel,
+                "findings": fdoc.get("findings", []), "findings_md": has_md, "path": rel, "cverif_pin": pin,
                 "functions": functions(dirpath, tri)}
         p = os.path.join(out, "results", t, s["version"] + ".json")
         os.makedirs(os.path.dirname(p), exist_ok=True)

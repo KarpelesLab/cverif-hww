@@ -325,6 +325,11 @@ def main():
         json.dump(ctreport, f, indent=1)
     sel = [g for i, g in enumerate(groups) if not a.group or i in a.group]
     merged = merge(runs, sel)
+    # What ran, so a result says which cverif proved it (and stale results can be found).
+    ver = subprocess.run([a.cverif, "--version"], capture_output=True, text=True).stdout.split()
+    merged["cverif"] = {"version": ver[-1] if ver else None,
+                        "work_limit": os.environ.get("HWW_WORK_LIMIT") or "default",
+                        "timeout": os.environ.get("HWW_TIMEOUT", "1800") or "0"}
     with open(os.path.join(outdir, "merged.json"), "w") as f:
         json.dump(merged, f, indent=1)
     c = merged["function_counts"]

@@ -5,6 +5,7 @@
 #   hww releases <target>                  published versions of a target
 #   hww run <target> <version> [steps...]  run the pipeline (default: every step)
 #   hww setup                              build the pinned cverif
+#   hww stale                              results verified with a cverif other than the pin
 #
 # Steps, in order: fetch source build extract verify report
 #   fetch    download the published image and check it against the vendor's metadata
@@ -50,6 +51,17 @@ case "$cmd" in
         ;;
     setup)
         cverif_bin
+        ;;
+    stale)
+        # Which cverif each committed result was verified with (summary.json), against the pin.
+        . "$HWW_ROOT/tools/cverif.pin"
+        for f in "$HWW_ROOT"/results/*/*/*/summary.json; do
+            [ -e "$f" ] || continue
+            v=$(python3 -I -c 'import json,sys; print((json.load(open(sys.argv[1])).get("cverif") or {}).get("version") or "?")' "$f")
+            r=${f#"$HWW_ROOT"/results/}
+            r=${r%/summary.json}
+            [ "$v" = "$CVERIF_VERSION" ] || printf '%-36s cverif %s (pin %s)\n' "$r" "$v" "$CVERIF_VERSION"
+        done
         ;;
     releases)
         [ $# -eq 1 ] || usage 1

@@ -68,6 +68,9 @@ const verdictLine = computed(() =>
     The published firmware image, checked against its published source.
     <span class="hww-pill" :class="reproLabel(r.reproducible).tone">{{ reproLabel(r.reproducible).text }}</span>
   </p>
+  <div v-if="s.cverif?.version !== page.cverif_pin" class="warning custom-block">
+    <p>Verified with cverif {{ s.cverif?.version || '?' }}; this repository now uses cverif {{ page.cverif_pin }}, which may prove more and report fewer false alarms. This result is due to be re-run.</p>
+  </div>
 
   <div class="hww-stats">
     <div class="hww-stat"><div class="v">{{ num(r.proved) }}<span class="hww-muted" style="font-size: 16px"> / {{ num(r.functions) }}</span></div><div class="l">functions proved equal to the source</div></div>
