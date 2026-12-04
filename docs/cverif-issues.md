@@ -5,8 +5,9 @@ file, an unproved function) or produces a false `MISMATCH`. They are reported to
 this list says which results they affect and whether this repository works around them.
 
 **cverif 0.1.2** (changelog of 2026-12-04) addresses 1, 2, 3, 5 (`--compile-commands`),
-6, 7, 8, 9, 10 and 11, and 12 for callers passing array lengths. 13, 14 and 15 are not
-in it. Each entry stays here until a rerun of the result it names confirms the fix.
+6, 7, 8, 9, 10 and 11, and 12 for callers passing array lengths. **cverif 0.1.3** addresses
+13 (attributes wherever GCC takes them), 14 (`__FILE__` as the build named it) and 15 (`.` in
+assembly). Each entry stays here until a rerun of the result it names confirms the fix.
 
 | # | Issue | Seen in | Effect | Workaround here |
 |---|---|---|---|---|
