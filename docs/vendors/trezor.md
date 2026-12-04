@@ -172,8 +172,9 @@ in that image and prints the fingerprints.
 |---|---|
 | T1B1 firmware 1.14.3 | reproduces (signatures zeroed), see `results/trezor/t1b1/1.14.3` |
 | T3T1 firmware 2.13.1 | **reproduces**: the published image with its signature zeroed is byte-identical to `build-docker.sh --models T3T1 --targets firmware core/v2.13.1`; the build's fingerprint is the one `releases.json` gives |
-| T3T1 bootloader 2.1.16 | see `results/trezor/t3t1boot/2.1.16` |
-| T2T1, T2B1, T3B1 2.13.1 | targets written, not run yet; their published headers check out (chunk hashes, fingerprints) |
+| T3T1 bootloader 2.1.16 | **reproduces**: `build-docker.sh --models T3T1 --targets bootloader core/bl2.1.16`, with the signature and the code hashes zeroed (the SCons build leaves the code hashes to the signing tool; the fingerprint it prints, which recomputes them, is the published header's) |
+| T2T1 firmware 2.13.1 | **reproduces** (`--targets firmware`), fingerprint as in `releases.json` |
+| T2B1, T3B1, T3W1 2.13.1 | not built yet; their published headers check out (chunk hashes, fingerprints) |
 
 The instrumented rebuild (same image, same commands, compiler calls logged) is
 byte-identical to the official build in every run so far.
@@ -195,7 +196,7 @@ of, from the link maps (`linkmap.py`, every byte of the image counted once):
 | vendor header | | | 1,024 | 1,024 | 0.1% |
 | **total** | | | | **1,591,808** | |
 
-So about 412 KB of the 655 KB of code in the image is C or assembly that cverif can
+So about 412 KB of the 664 KB of code in the image is C or assembly that cverif can
 verify; the C read-only data (tables, constants, the MicroPython qstr pool) is compared as
 data where the source defines it. Out of scope:
 
