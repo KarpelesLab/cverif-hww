@@ -215,9 +215,9 @@ data where the source defines it. Out of scope:
 | target | what | status |
 |---|---|---|
 | `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
-| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end: reproduces; 113 functions proved, 9.3% of code bytes; 102 mismatches, all cverif false alarms (`results/trezor/t3t1boot/2.1.16/findings.md`) |
-| `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; verification in progress, see `results/trezor/t3t1/` when published |
-| `trezor/t2t1` | Model T firmware 2.13.1 | reproduces; verification in progress |
+| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.1): reproduces; 114 functions proved, 9.3% of code bytes; 102 mismatches, all cverif false alarms; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
+| `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; **kernel verified** (cverif 0.1.1): 15 functions proved, 124 mismatches all cverif false alarms, 3 constant-time violations (AES key expansion's table lookups: a timing leak in cverif's model; the other two a too-broad mark and a false alarm); the coreapp's groups still to run (`results/trezor/t3t1/2.13.1/`) |
+| `trezor/t2t1` | Model T firmware 2.13.1 | reproduces (fingerprint as published); extract done (split image handled); verify not run yet |
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), not run |
 | T3W1 | Safe 7 | not written: needs a third part (secmon), the `TRZQ` boot header, and `--targets secmon,firmware` |
 

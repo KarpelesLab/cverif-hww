@@ -1,0 +1,165 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "trezor/t3t1",
+ "version": "2.13.1",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The firmware build reproduces the published image",
+   "summary": "`build-docker.sh --models T3T1 --skip-bitcoinonly --targets firmware core/v2.13.1` gives the published image byte for byte once the 65-byte signature is zeroed; its fingerprint is the one `releases.json` gives. The script's default target list fails for this model (it includes `secmon`).",
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "header",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The header commits to the code and matches releases.json",
+   "summary": "All 16 SHA-256 chunk hashes (128 KiB chunks) match the code, and the computed fingerprint equals the one `releases.json` publishes. The bootloader embedded in the image decompresses to exactly the published bootloader 2.1.16."
+  },
+  {
+   "id": "kernel-only",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "This run covers the kernel only",
+   "summary": "The image is a kernel (C) and an application (MicroPython, trezor-crypto, Rust). The cverif runs were stopped before the application's flag groups finished, so the figures here are the kernel's: 151 units, 15 functions proved, 4.5% of the counted code bytes. The application is left for a later run.",
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "cmsis-enum",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "116 of the kernel's 151 units skipped by cverif",
+   "summary": "79 units include CMSIS's `cmsis_compiler.h`, whose `__CSMC__` branch (never read by GCC) contains `@`; 37 include `rtl/error_handling.h`, which uses `typedef enum : int32_t`. cverif 0.1.1 rejects both. What remains is mostly trezor-crypto.",
+   "cverif_issue": 6
+  },
+  {
+   "id": "composition",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "About a third of the image is C",
+   "summary": "From the link maps: C 36.5% of the image (409 KB of code), Rust 34% (245 KB of code), frozen MicroPython bytecode 22%, the embedded bootloader 6%. Rust and the bytecode's meaning are out of cverif's scope. `memcpy` and `memset` are Rust `compiler_builtins` code here."
+  },
+  {
+   "id": "stack-protector",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Stack-protector canary checks",
+   "summary": "Every unit is built with `-fstack-protector-all`. The epilogue compares `__stack_chk_guard` with its saved copy and calls `__stack_chk_fail` if they differ; cverif lets the guard change across a call and reports that call as one the source doesn't make.",
+   "detail_match": "binary calls __stack_chk_fail",
+   "cverif_issue": 8,
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "thunk-compiler-builtins",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Calls through compiler_builtins' memcpy/memset wrappers",
+   "summary": "`memcpy` and `memset` are 12-byte weak wrappers that tail-jump to Rust's `compiler_builtins`; cverif names a call by the end of the tail-call chain and compares names. The binary calls the symbol the source names (or the `memset` GCC emits for a zero-initialised aggregate).",
+   "detail_match": "compiler_builtins3mem6",
+   "cverif_issue": 11,
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "thunk-bzero",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "explicit_bzero falls into bzero",
+   "summary": "newlib's `explicit_bzero` is laid out immediately before `bzero` and falls into it; the call is the source's, named by where it ends.",
+   "detail_match": "binary calls bzero where the source is calling explicit_bzero",
+   "cverif_issue": 11
+  },
+  {
+   "id": "rust-mem-model",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "memcpy/memset thunks: counterexample overlaps the callee's own frame",
+   "summary": "Rust `compiler_builtins` thunks with no C source, compared with cverif's library model; the counterexample puts the destination at 0xffffffff, where the thunk's `push {r7, lr}` writes.",
+   "functions": [
+    "memcpy",
+    "memset",
+    "__aeabi_memcpy",
+    "__aeabi_memcpy4",
+    "__aeabi_memclr",
+    "__aeabi_memclr4"
+   ]
+  },
+  {
+   "id": "poly1305-wrap",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "poly1305_update: counterexample object wraps the address space",
+   "summary": "The counterexample places the context at 0xffffffc4, so its fields run past 0xffffffff and wrap to address 0; no C object can. Not re-examined in detail (a 20-minute proof attempt).",
+   "functions": [
+    "poly1305_update"
+   ],
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "ct-aes-key-expansion",
+   "kind": "ct-triage",
+   "severity": "low",
+   "verdict": "timing-leak",
+   "confidence": "high",
+   "title": "AES key expansion indexes a table with key bytes",
+   "summary": "`aes_encrypt_key128` (Gladman's table-based AES) loads an S-box entry at an address computed from a key byte (`ldrb sl, [r0, r3]`). cverif counts any secret-dependent address as a violation; on this MCU the table is in flash, and whether that changes the timing depends on the memory system, which is not settled here.",
+   "functions": [
+    "aes_encrypt_key128"
+   ],
+   "references": [
+    "findings.md"
+   ]
+  },
+  {
+   "id": "ct-aes-encrypt-length",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "aes_encrypt branches on the key length",
+   "summary": "The reported branch reads `cx->inf.b[0]` (offset 240 of the context), the number of rounds, which is public; the spec marks the whole key schedule secret and cannot exclude one field. The table lookups after it are secret-indexed as in the key expansion.",
+   "functions": [
+    "aes_encrypt"
+   ]
+  },
+  {
+   "id": "ct-consteq-canary",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "consteq: secret in a register passed to __stack_chk_fail",
+   "summary": "The call to `__stack_chk_fail` only happens when the stack canary was overwritten, and passes whatever `r0` holds; it is not a timing dependency.",
+   "functions": [
+    "consteq"
+   ],
+   "cverif_issue": 8
+  }
+ ]
+}
