@@ -212,7 +212,22 @@ data where the source defines it. Out of scope:
 
 ## 7. Targets and status
 
-RESULTS_PLACEHOLDER
+| target | what | status |
+|---|---|---|
+| `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
+| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end: reproduces; 113 functions proved, 9.3% of code bytes; 102 mismatches, all cverif false alarms (`results/trezor/t3t1boot/2.1.16/findings.md`) |
+| `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; verification in progress, see `results/trezor/t3t1/` when published |
+| `trezor/t2t1` | Model T firmware 2.13.1 | reproduces; verification in progress |
+| `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), not run |
+| T3W1 | Safe 7 | not written: needs a third part (secmon), the `TRZQ` boot header, and `--targets secmon,firmware` |
+
+On core, what cverif proves is bounded today by its own limits, not by the code
+(`docs/cverif-issues.md` 6 to 12): CMSIS's `cmsis_compiler.h` makes every unit including
+the STM32 HAL unreadable (the kernel, drivers, most of the bootloader), `enum : int32_t` and
+`__FILE_NAME__` take out more of `embed/`, the `-fstack-protector-all` canary check and
+calls to `memcpy`/`memset` (which are Rust `compiler_builtins` thunks in these images) are
+reported as mismatches. None of the mismatches triaged so far is a difference between
+the published code and its source.
 
 ## 8. Open questions
 
