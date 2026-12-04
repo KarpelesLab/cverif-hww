@@ -17,7 +17,11 @@ Writes, in OUT:
   manifest.tsv           sha256 and path of every file under root/
   root/                  the files themselves
 
-Usage: export_bundle.py --log DIR [--compdb FILE]... --elf FILE --out DIR
+Usage: export_bundle.py --log DIR [--compdb FILE]... --elf FILE [--map FILE] --out DIR
+
+With --map (the map the build wrote with the ELF), the linked units are read from that
+map instead of a relink: for links that cannot be replayed (rustc links from temporary
+files). A unit is linked when it gives bytes to an output section.
 """
 
 import argparse
@@ -250,11 +254,58 @@ def parse_map(text, cwd):
     return objs
 
 
+def parse_map_contributions(text, cwd):
+    """Linked inputs from the memory map part of a GNU ld map: every input that gives
+    bytes to an output section (an input section line with a non-zero size). Unlike the
+    "Archive member included" list, this also sees members linked with --whole-archive,
+    and leaves out inputs whose sections --gc-sections dropped entirely."""
+    objs = []
+    seen = set()
+    on = False
+    pending = None  # input section name alone on its line; address, size, file follow
+    for line in text.splitlines():
+        if not on:
+            on = line.startswith("Linker script and memory map")
+            continue
+        m = re.match(r"^ (\S+)\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*)$", line)
+        if m is None and pending is not None:
+            m2 = re.match(r"^\s+0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*)$", line)
+            if m2:
+                m = (pending,) + m2.groups()
+        pending = None
+        if m is None:
+            m1 = re.match(r"^ (\.\S+|COMMON)$", line)
+            if m1:
+                pending = m1.group(1)
+            continue
+        sect, _addr, size, path = m if isinstance(m, tuple) else m.groups()
+        if sect.startswith("*") or int(size, 16) == 0:
+            continue
+        path = path.strip()
+        am = re.match(r"^(.+\.(?:a|rlib))\((.+)\)$", path)
+        key = (("member", absp(cwd, am.group(1)), am.group(2)) if am
+               else ("object", absp(cwd, path), None))
+        if key not in seen:
+            seen.add(key)
+            objs.append(key)
+    return objs
+
+
+def archive_fallback(compiles, arc, member):
+    """The compile output an archive member came from, when no archiver call was logged:
+    the one object of that name in the archive's directory tree."""
+    d = os.path.dirname(arc) + os.sep
+    cands = [o for o in compiles if o.startswith(d) and os.path.basename(o) == member]
+    return cands[0] if len(cands) == 1 else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log")
     ap.add_argument("--compdb", action="append", default=[])
     ap.add_argument("--elf", required=True)
+    ap.add_argument("--map", help="the link map the build itself wrote with the ELF; for links "
+                    "that can't be replayed (driven by rustc, with temporary inputs)")
     ap.add_argument("--out", required=True)
     o = ap.parse_args()
 
@@ -289,9 +340,41 @@ def main():
     for inv in links:
         if os.path.realpath(output_of(inv)) == elf:
             link = inv
+    if o.map and link is None:
+        # The ELF may be a copy of the link output: find the link by the map it wrote.
+        want = os.path.realpath(o.map)
+        for inv in links:
+            for x in inv["args"]:
+                if x.startswith(("-Wl,-Map=", "-Wl,--Map=")) and \
+                        os.path.realpath(absp(inv["directory"], x.split("=", 1)[1])) == want:
+                    link = inv
     linkinfo = {"elf": elf}
     linked = []
-    if link is not None:
+    if o.map:
+        # The build's own map, written by the same link as the ELF: no relink.
+        mapf = os.path.join(out, "link.map")
+        shutil.copyfile(o.map, mapf)
+        cwd = link["directory"] if link else os.path.dirname(os.path.realpath(o.map))
+        linkinfo.update({"map_from_build": os.path.realpath(o.map), "relink_identical": None,
+                         "directory": link["directory"] if link else None,
+                         "command": [link["tool"]] + link["args"] if link else None})
+        no_source = []
+        with open(mapf) as f:
+            for kind, path, member in parse_map_contributions(f.read(), cwd):
+                if kind == "object":
+                    obj = os.path.realpath(path)
+                else:
+                    arc = os.path.realpath(path)
+                    obj = archives.get(arc, {}).get(member) or archive_fallback(compiles, arc, member)
+                    if obj is None:
+                        no_source.append("%s(%s)" % (path, member))
+                        continue
+                if obj in compiles:
+                    linked.append(obj)
+                else:
+                    no_source.append(obj)
+        linkinfo["inputs_without_source"] = sorted(set(no_source))
+    elif link is not None:
         relinked = os.path.join(scratch, "relink.elf")
         mapf = os.path.join(out, "link.map")
         args = []
