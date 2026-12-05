@@ -253,8 +253,8 @@ data where the source defines it. Out of scope:
 | `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; **kernel verified** (cverif 0.1.1): 15 functions proved, 124 mismatches all cverif false alarms, 3 constant-time violations (AES key expansion's table lookups: a timing leak in cverif's model; the other two a too-broad mark and a false alarm); the coreapp's groups still to run (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | reproduces (fingerprint as published); extract done (split image handled); verify not run yet |
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |
-| `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` | Model T, Safe 3 rev. A/B bootloaders (2.1.16, 2.1.18, 2.1.18) | written; 2.1.18 is the first xtask-built bootloader |
-| `trezor/t3w1boot` | Safe 7 bootloader 2.1.16 (`TRZQ`) | reproduces; extract done; verify queued |
+| `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` | Model T, Safe 3 rev. A/B bootloaders (2.1.16, 2.1.18, 2.1.18) | end to end (cverif 0.1.4): reproduce; 445/455/507 functions proved; every mismatch a cverif false alarm (canary aliasing, `__weak` HAL callbacks, the 64-bit `boot_command_t`, `__atomic`, identical-code folding, Rust memory thunks); 2.1.18 is the first xtask-built bootloader |
+| `trezor/t3w1boot` | Safe 7 bootloader 2.1.16 (`TRZQ`) | end to end (cverif 0.1.4): reproduces; 762 functions proved, 38.8% of code bytes; 59 mismatches: cverif false alarms, the battery model's fused multiply-adds (C allows contraction), and `fb_queue_take` with an out-of-range index; the one data difference is `sigmask`, set by the signing tool |
 | `trezor/t3w1` | Safe 7 firmware 2.13.1 (secmon + kernel + coreapp) | reproduces, fingerprint as in `releases.json`; the embedded secmon 1.0.16 is the committed binary and reproduces from the same tag; extract done; verify queued |
 
 On core, what cverif proves is bounded today by its own limits, not by the code

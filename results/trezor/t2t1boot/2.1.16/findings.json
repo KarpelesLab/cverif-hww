@@ -1,0 +1,144 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "trezor/t2t1boot",
+ "version": "2.1.16",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published bootloader reproduces",
+   "summary": "`build-docker.sh --models T2T1 --targets bootloader core/bl2.1.16` (commit `764df17a`) gives the published image `bootloader-t2t1-2.1.16.bin` once the signature fields (`sigmask`, signature) are zeroed; the instrumented rebuild (compiler calls logged) is byte-identical to it. Fingerprint `8dab2b56…4d269a`."
+  },
+  {
+   "id": "rust-share",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Rust UI and memory functions out of scope",
+   "summary": "The bootloader UI is Rust, out of cverif's scope (see the README's composition table), and so are `memcpy`, `memset`, `memmove`, `strlen` and the `__aeabi_mem*` helpers: weak C-ABI wrappers that tail-jump to Rust's `compiler_builtins`."
+  },
+  {
+   "id": "canary-alias",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Counterexample points an argument at __stack_chk_guard",
+   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard`; the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `systask_exit_fatal`). No caller can pass the address of the guard, an object the compiler introduces (issue 23); every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
+   "cverif_issue": 23,
+   "functions": [
+    "blake2s_init_param",
+    "curve25519_contract",
+    "decode_basic_field",
+    "ed25519_cosi_combine_publickeys",
+    "encode_field",
+    "expand256_modm",
+    "pb_decode_bool",
+    "pb_decode_fixed32",
+    "pb_decode_fixed64",
+    "pb_decode_svarint",
+    "pb_decode_tag",
+    "pb_decode_varint",
+    "pb_encode_submessage",
+    "pb_make_string_substream",
+    "pb_read",
+    "pb_skip_field",
+    "recv_msg_firmware_erase",
+    "recv_msg_firmware_upload",
+    "recv_msg_get_features",
+    "recv_msg_initialize",
+    "recv_msg_ping",
+    "recv_msg_wipe_device"
+   ]
+  },
+  {
+   "id": "weak-callbacks",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "HAL callbacks and handlers compared with their __weak defaults",
+   "summary": "The STM32 HAL defines these callbacks `__weak` and empty (and `vectortable.S` declares the interrupt handlers as weak aliases of `default_handler`); the firmware's drivers (`usbd_conf.c`, and on T3W1 `nrf_spi.c`, `display_fb.c`, `display_driver.c`) define them for real. The link map keeps the drivers' definitions and discards the HAL's (`0x0 0x2 ...hal_*.o`); cverif compares the binary with the weak definition (issue 24).",
+   "cverif_issue": 24,
+   "functions": [
+    "HAL_PCD_DataInStageCallback",
+    "HAL_PCD_DataOutStageCallback",
+    "HAL_PCD_DisconnectCallback",
+    "HAL_PCD_MspDeInit",
+    "HAL_PCD_MspInit",
+    "HAL_PCD_ResetCallback",
+    "HAL_PCD_ResumeCallback",
+    "HAL_PCD_SOFCallback",
+    "HAL_PCD_SetupStageCallback",
+    "HAL_PCD_SuspendCallback"
+   ]
+  },
+  {
+   "id": "boot-command-64bit",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "boot_command_t is a 64-bit enumeration",
+   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (issue 25): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
+   "cverif_issue": 25,
+   "functions": [
+    "bootargs_init"
+   ]
+  },
+  {
+   "id": "atomics",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "__atomic built-ins expanded inline",
+   "summary": "`rdi.c` guards the random-delay generator with `__atomic_test_and_set`; GCC expands it to `dmb` and exclusive loads/stores, which cverif compares with a call (issue 22; `USBD_StdDevReq` inlines `drbg_random8`).",
+   "functions": [
+    "USBD_StdDevReq",
+    "drbg_random8",
+    "rdi_handler"
+   ],
+   "cverif_issue": 22
+  },
+  {
+   "id": "aeabi-mem",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's own frame",
+   "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
+   "functions": [
+    "__aeabi_memclr",
+    "__aeabi_memclr4",
+    "__aeabi_memcpy",
+    "__aeabi_memcpy4",
+    "memcpy",
+    "memset"
+   ]
+  },
+  {
+   "id": "ct-memzero",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memzero calls explicit_bzero on secret memory",
+   "summary": "`memzero` is `explicit_bzero(pnt, len)`. newlib's `explicit_bzero` falls through into `bzero`, which tail-calls `memset` (the `compiler_builtins` one): its branches depend on the pointer's alignment and the length, never on the bytes it overwrites. cverif has no constant-time knowledge of the library function.",
+   "functions": [
+    "memzero"
+   ]
+  },
+  {
+   "id": "constant-time",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "No constant-time violation in the bootloader",
+   "summary": "The bootloader holds no signing key or PIN. The one violation reported, `memzero` passing secret memory to `explicit_bzero`, is a library call whose timing depends on alignment and length only (above)."
+  }
+ ]
+}

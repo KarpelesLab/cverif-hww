@@ -1,0 +1,218 @@
+PROVED       tc_fault_handler                         12 bytes     1 paths      28 ms
+PROVED       blake2s_Init                            148 bytes     3 paths     535 ms  (modulo memzero: CT-VIOLATION, blake2s_init_param: MISMATCH, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      blake2s_Update                           12 bytes   256 paths  300035 ms  time limit; 256 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-join  (modulo blake2s_compress: BOUNDED, memcpy: MISMATCH)
+BOUNDED      blake2s_Final                           192 bytes     3 paths  310014 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo memset: MISMATCH)
+PROVED       blake2s                                 108 bytes     4 paths    4120 ms  (modulo blake2s_Update: BOUNDED, blake2s_Final: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+CT-VIOLATION memzero                                   4 bytes     1 paths      49 ms  argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time at 0x8034a46 <memzero+0x0> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c:55): any input
+MISMATCH     blake2s_init_param                      168 bytes     1 paths   18891 ms  binary calls __stack_chk_fail, which the source does not call at this point
+BOUNDED      blake2s_compress                       3776 bytes     0 paths  302687 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       ECRYPT_keysetup                          72 bytes     2 paths   11677 ms  [constant time]
+PROVED       ECRYPT_ivsetup                           16 bytes     1 paths    1222 ms
+PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths     508 ms
+BOUNDED      ECRYPT_encrypt_bytes                   1272 bytes     1 paths  358233 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join  (modulo memset: MISMATCH)
+PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths    1190 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
+BOUNDED      sha256_Transform                        488 bytes     0 paths  359021 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha256_Init                               8 bytes     2 paths     151 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
+BOUNDED      sha256_Update                           238 bytes     3 paths  300083 ms  time limit; 3 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0x8034cd8 0x8034cf8 0x8034d4c); joins no-join  (modulo sha256_Transform: BOUNDED, memcpy: MISMATCH)
+PROVED       sha256_Final                            160 bytes     3 paths   11117 ms  (modulo memzero: CT-VIOLATION, sha256_Transform: BOUNDED, memcpy: MISMATCH)
+BOUNDED      sha512_Transform                       1244 bytes     0 paths  345477 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join  [constant time on the explored paths only]
+PROVED       sha512_Init                               8 bytes     2 paths     234 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
+BOUNDED      sha512_Update                           346 bytes     1 paths  300072 ms  time limit; 1 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x8035364 0x803538a 0x803540c); joins no-join  (modulo sha512_Transform: BOUNDED, memcpy: MISMATCH)
+PROVED       sha512_Final                            186 bytes     3 paths   21665 ms  (modulo memzero: CT-VIOLATION, sha512_Transform: BOUNDED, memcpy: MISMATCH)
+PROVED       chacha_drbg_init                         96 bytes     1 paths    1524 ms  (modulo chacha_drbg_reseed: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_generate                     52 bytes     3 paths     359 ms
+BOUNDED      chacha_drbg_reseed                      236 bytes     0 paths  362994 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       chacha_drbg_update                      120 bytes     2 paths    2283 ms  (modulo memzero: CT-VIOLATION, ECRYPT_encrypt_bytes: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       consteq                                  60 bytes     7 paths    1144 ms  [constant time (every loop iteration, by induction)]
+PROVED       curve25519_copy                          42 bytes     1 paths    2032 ms
+PROVED       curve25519_add                           84 bytes     1 paths    3567 ms
+PROVED       curve25519_add_after_basic              170 bytes     1 paths    5341 ms
+PROVED       curve25519_add_reduce                     4 bytes     1 paths    8363 ms
+PROVED       curve25519_sub                          176 bytes     1 paths    6211 ms
+PROVED       curve25519_sub_after_basic              230 bytes     1 paths    6637 ms
+PROVED       curve25519_sub_reduce                     4 bytes     1 paths   10239 ms
+PROVED       curve25519_neg                          168 bytes     1 paths    4642 ms
+BOUNDED      curve25519_mul                         1140 bytes     0 paths   51552 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square                       722 bytes     0 paths   46626 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square_times                 740 bytes     0 paths  346762 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+PROVED       curve25519_expand                       122 bytes     1 paths    2959 ms
+MISMATCH     curve25519_contract                     668 bytes     1 paths   11757 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       curve25519_swap_conditional             186 bytes     1 paths    7406 ms
+BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  359321 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_recip                        180 bytes     0 paths  352860 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths  352833 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+PROVED       reduce256_modm                          288 bytes     1 paths     403 ms
+BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  264245 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+MISMATCH     expand256_modm                          484 bytes     1 paths   13117 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       expand_raw256_modm                      184 bytes     1 paths     267 ms
+BOUNDED      is_reduced256_modm                       60 bytes  1066 paths  300094 ms  time limit; 1066 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x803494c); joins no-join
+BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  300217 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths    1162 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths    1154 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_full_to_pniels                   64 bytes     1 paths    3901 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double_p1p1                     184 bytes     1 paths    5102 ms  (modulo curve25519_square: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd_p1p1                  288 bytes     1 paths    7604 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_double                           72 bytes     1 paths    1341 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd                       332 bytes     1 paths   10316 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      ge25519_pack                            144 bytes     0 paths  178574 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join  (modulo curve25519_recip: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_unpack_negative_vartime         416 bytes     5 paths   25658 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_contract: MISMATCH, curve25519_pow_two252m3: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_set_neutral                      18 bytes     1 paths      64 ms  (modulo memzero: CT-VIOLATION)
+BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  300273 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
+UNSUPPORTED  ed25519_sign_open                       232 bytes     0 paths    5657 ms  memory at return: 4-byte value stored at (16*zext32((SP0 - 521)[31:4]) + 160): the address of a local object escapes
+MISMATCH     ed25519_cosi_combine_publickeys         200 bytes     1 paths    4446 ms  binary calls __stack_chk_fail, which the source does not call at this point
+PROVED       ed25519_hram                            104 bytes     1 paths    4103 ms  (modulo sha512_Update: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       U8TO32_LE                                 4 bytes     1 paths     113 ms
+PROVED       __aeabi_llsl                             12 bytes     3 paths      96 ms  (library: 64-bit shift left)
+MISMATCH     __aeabi_memclr                           12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
+MISMATCH     __aeabi_memclr4                          12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
+MISMATCH     __aeabi_memcpy                           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
+MISMATCH     __aeabi_memcpy4                          12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
+MISMATCH     memcpy                                   12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x40 for r0=0xffffffff r1=0x84481048 r2=0x1 mem[0x84481048]=0x84 mem[0xffffffff]=0x40  (library: memcpy)
+MISMATCH     memset                                   12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08  (library: memset)
+
+functions:       39 proved, 20 bounded, 10 mismatched, 0 inconclusive, 1 unsupported
+constant time:   2 proved, 2 bounded, 1 violations, 0 not established
+                 of the proved, 19 rest only on proved functions; 20 call a function that is not
+source coverage:  25.9%  (715 of 2760 statements and branches proved)
+binary coverage:   6.6%  (6446 of 97400 code bytes proved)
+  1316 of the proved bytes are constants among the code, equal to the source's
+  libsys.a(vectortable.o)                                         0.9%  (4 of 432)
+  bootloader-7965b95f13f2c1b3.bootloader.6d83235466576e18-cgu.0.rcgu.o    0.0%  (0 of 27916)
+  libbootloader.a(bootui.o)                                       2.7%  (56 of 2054)
+  libbootloader.a(fw_check.o)                                     0.0%  (0 of 930)
+  libbootloader.a(main.o)                                         0.0%  (0 of 710)
+  libbootloader.a(ui_helpers.o)                                   0.0%  (0 of 156)
+  libbootloader.a(version_check.o)                                0.0%  (0 of 300)
+  libbootloader.a(wf_firmware_update.o)                           0.3%  (4 of 1292)
+  libbootloader.a(wf_image_upload.o)                              0.0%  (0 of 1094)
+  libbootloader.a(wf_wipe_device.o)                               0.0%  (0 of 172)
+  libbootloader.a(wf_get_features.o)                              0.0%  (0 of 64)
+  libbootloader.a(wf_initialize.o)                                0.0%  (0 of 64)
+  libbootloader.a(wf_ping.o)                                      0.0%  (0 of 80)
+  libbootloader.a(wf_bootloader.o)                                0.0%  (0 of 480)
+  libbootloader.a(wf_empty_device.o)                              0.0%  (0 of 176)
+  libbootloader.a(wf_auto_update.o)                               0.0%  (0 of 128)
+  libbootloader.a(wf_host_control.o)                              0.0%  (0 of 282)
+  libbootloader.a(codec_v1.o)                                     0.0%  (0 of 676)
+  libbootloader.a(wire_iface_usb.o)                               0.0%  (0 of 284)
+  libbootloader.a(protob.o)                                       0.0%  (0 of 1550)
+  libbootloader.a(wf_unlock_bootloader.o)                         0.0%  (0 of 84)
+  libbootloader.a(pb_common.o)                                    1.0%  (8 of 796)
+  libbootloader.a(pb_decode.o)                                    0.0%  (0 of 3402)
+  libbootloader.a(pb_encode.o)                                    0.0%  (0 of 1802)
+  libio.a(button_poll.o)                                          0.0%  (0 of 436)
+  libio.a(button.o)                                               0.0%  (0 of 304)
+  libio.a(display_utils.o)                                        0.0%  (0 of 2)
+  libio.a(compatibility.o)                                        0.0%  (0 of 12)
+  libio.a(display_driver.o)                                       0.0%  (0 of 1252)
+  libio.a(gfx_bitblt_mono8.o)                                     0.0%  (0 of 582)
+  libio.a(gfx_bitblt.o)                                           0.0%  (0 of 6)
+  libio.a(rsod.o)                                                 0.0%  (0 of 338)
+  libio.a(notify.o)                                               0.0%  (0 of 2)
+  libio.a(usb_class_webusb.o)                                     1.1%  (8 of 702)
+  libio.a(usb.o)                                                  0.0%  (0 of 1914)
+  libio.a(usbd_conf.o)                                            0.0%  (0 of 1000)
+  libio.a(usbd_core.o)                                            0.0%  (0 of 694)
+  libio.a(usbd_ctlreq.o)                                          0.0%  (0 of 984)
+  libio.a(usbd_ioreq.o)                                           0.0%  (0 of 102)
+  libio.a(usb_config.o)                                           0.0%  (0 of 256)
+  libsec.a(consumption_mask.o)                                    0.0%  (0 of 472)
+  libsec.a(monoctr.o)                                             0.0%  (0 of 358)
+  libsec.a(image.o)                                               0.0%  (0 of 1586)
+  libsec.a(random_delays.o)                                       0.0%  (0 of 580)
+  libsec.a(rsod_special.o)                                        0.0%  (0 of 24)
+  libsec.a(secret.o)                                              1.4%  (4 of 282)
+  libsec.a(unit_properties.o)                                     0.0%  (0 of 422)
+  libsys.a(stm32f4xx_hal_cortex.o)                                0.0%  (0 of 36)
+  libsys.a(stm32f4xx_hal_dma.o)                                   0.0%  (0 of 304)
+  libsys.a(stm32f4xx_hal_gpio.o)                                  0.0%  (0 of 478)
+  libsys.a(stm32f4xx_hal_pcd_ex.o)                                0.0%  (0 of 70)
+  libsys.a(stm32f4xx_hal_pwr.o)                                   0.0%  (0 of 138)
+  libsys.a(stm32f4xx_hal_rcc.o)                                   0.0%  (0 of 152)
+  libsys.a(stm32f4xx_hal_spi.o)                                   0.0%  (0 of 650)
+  libsys.a(stm32f4xx_hal_tim.o)                                   0.5%  (4 of 844)
+  libsys.a(stm32f4xx_ll_usb.o)                                    0.0%  (0 of 2070)
+  libsys.a(stm32f4xx_hal_pcd.o)                                   0.0%  (0 of 2220)
+  libsys.a(stm32f4xx_hal_flash.o)                                 0.0%  (0 of 528)
+  libsys.a(stm32f4xx_hal_flash_ex.o)                              0.0%  (0 of 388)
+  libsys.a(flash_utils.o)                                         0.0%  (0 of 236)
+  libsys.a(flash_area.o)                                          0.0%  (0 of 786)
+  libsys.a(flash.o)                                               0.0%  (0 of 392)
+  libsys.a(flash_otp.o)                                           0.0%  (0 of 234)
+  libsys.a(linker_utils.o)                                        0.0%  (0 of 252)
+  libsys.a(mpu.o)                                                 0.5%  (4 of 728)
+  libsys.a(pvd.o)                                                 0.0%  (0 of 124)
+  libsys.a(rng.o)                                                 0.0%  (0 of 168)
+  libsys.a(rng_use_flags.o)                                       0.0%  (0 of 20)
+  libsys.a(stack_utils.o)                                         0.0%  (0 of 18)
+  libsys.a(startup_args.o)                                        0.0%  (0 of 12)
+  libsys.a(bootutils.o)                                           0.0%  (0 of 796)
+  libsys.a(sysutils.o)                                            0.0%  (0 of 564)
+  libsys.a(startup_init.o)                                        0.0%  (0 of 420)
+  libsys.a(pminfo.o)                                              0.0%  (0 of 2)
+  libsys.a(system.o)                                              0.0%  (0 of 463)
+  libsys.a(sysevent.o)                                            0.0%  (0 of 860)
+  libsys.a(systask.o)                                             0.0%  (0 of 772)
+  libsys.a(systick.o)                                             0.9%  (4 of 424)
+  libsys.a(systimer.o)                                            0.0%  (0 of 318)
+  librtl.a(error_handling.o)                                      0.0%  (0 of 156)
+  librtl.a(strutils.o)                                            0.0%  (0 of 246)
+  librtl.a(tinflate.o)                                            0.0%  (0 of 1541)
+  libcrypto.a(fault_handler.o)                                  100.0%  (12 of 12)
+  libcrypto.a(blake2s.o)                                         10.2%  (464 of 4528)
+  libcrypto.a(chacha_merged.o)                                   15.9%  (228 of 1430)
+  libcrypto.a(chacha_drbg.o)                                     51.4%  (258 of 502)
+  libcrypto.a(consteq.o)                                        100.0%  (58 of 58)
+  libcrypto.a(curve25519-donna-32bit.o)                          26.6%  (1186 of 4456)
+  libcrypto.a(curve25519-donna-helpers.o)                         0.0%  (0 of 576)
+  libcrypto.a(ed25519-donna-impl-base.o)                         70.2%  (1464 of 2084)
+  libcrypto.a(ed25519.o)                                         18.4%  (98 of 534)
+  libcrypto.a(modm-donna-32bit.o)                                21.7%  (572 of 2634)
+  libcrypto.a(memzero.o)                                        100.0%  (4 of 4)
+  libcrypto.a(sha2.o)                                            41.8%  (1564 of 3746)
+  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)   11.7%  (158 of 1352)
+  libc_nano.a(libc_a-abs.o)                                       0.0%  (0 of 8)
+  libc_nano.a(libc_a-strncmp.o)                                   0.0%  (0 of 36)
+  libc_nano.a(libc_a-strncpy.o)                                   0.0%  (0 of 38)
+  libc_nano.a(libc_a-strnlen.o)                                   0.0%  (0 of 24)
+  libc_nano.a(libc_a-explicit_bzero.o)                          100.0%  (4 of 4)
+  libc_nano.a(libc_a-bzero.o)                                     0.0%  (0 of 8)
+  libbootloader.a(messages.pb.o)                                  0.0%  (0 of 408)
+  libsys.a(flash_layout.o)                                        0.0%  (0 of 34)
+  libcrypto.a(ed25519-donna-32bit-tables.o)                     100.0%  (280 of 280)
+code by source directory:
+  (no source function)           0.7%  (538 of 76836 bytes, 92 object(s))
+  core/vendor/trezor-crypto/ed25519-donna  32.3%  (3320 of 10284 bytes, 5 object(s))
+  core/vendor/trezor-crypto  26.6%  (2348 of 8838 bytes, 5 object(s))
+  core/vendor/trezor-crypto/chacha20poly1305  15.9%  (228 of 1430 bytes, 1 object(s))
+  core/embed/crypto/src 100.0%  (12 of 12 bytes, 1 object(s))
+most unproved code, by object with source:
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(blake2s.o)   4064 bytes unproved  (10.2% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(curve25519-donna-32bit.o)   3270 bytes unproved  (26.6% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(sha2.o)   2182 bytes unproved  (41.8% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(modm-donna-32bit.o)   2062 bytes unproved  (21.7% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(chacha_merged.o)   1202 bytes unproved  (15.9% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(ed25519-donna-impl-base.o)    620 bytes unproved  (70.2% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(curve25519-donna-helpers.o)    576 bytes unproved  (0.0% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(ed25519.o)    436 bytes unproved  (18.4% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(chacha_drbg.o)    244 bytes unproved  (51.4% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(fault_handler.o)      0 bytes unproved  (100.0% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(consteq.o)      0 bytes unproved  (100.0% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(memzero.o)      0 bytes unproved  (100.0% proved)
+no source function (not verified): 92 object(s), 76836 bytes: /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sys-5a7e61ea3df111a4/out/libsys.a(vectortable.o) (432), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/deps/bootloader-7965b95f13f2c1b3.bootloader.6d83235466576e18-cgu.0.rcgu.o (27916), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(bootui.o) (2054), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(fw_check.o) (930), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(main.o) (710), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(ui_helpers.o) (156), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(version_check.o) (300), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_firmware_update.o) (1292), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_image_upload.o) (1094), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_wipe_device.o) (172), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_get_features.o) (64), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_initialize.o) (64), ...
+initialised data: 11 objects compared, 0 differ
+core:            ARMv7E-M, FPv4-SP FPU, from build attributes
+compiler:        rustc version 1.96.0-nightly (1e2183119 2026-03-15); GCC: (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
+declared flags:  GNU C11 13.3.1 20240614 -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -mtune=cortex-m4 -march=armv7e-m+fp -g -Os -std=gnu11 -fomit-frame-pointer -fno-common -fdata-sections -ffunction-sections -fshort-enums -fstack-protector-strong -ftrivial-auto-var-init=zero -ffreestanding
+target:          ARMv7E-M or ARMv8-M Mainline with DSP; declared CPU cortex-m4
+optimisation:    -Os (40%), -Oz (36%); recorded goal: -Os/-Oz
+flags in effect: -fstack-protector (95%), -g (100%)
+flags not used:  -momit-leaf-frame-pointer (80%), -fropi (85%), -frwpi (90%), -fno-jump-tables (95%)
+declared only:   -fomit-frame-pointer on, -mno-unaligned-access off, -fshort-enums on, -ffunction-sections on, -fdata-sections on, -mfloat-abi=soft off
+likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -ffunction-sections -fdata-sections -fstack-protector -g
+source read as:  GCC 13.3.1, v7E-M, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float (taken from the image's records; -D and -U override)
+aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
+linker stubs:    23 (each proved to be a jump to its target; a call to one is a call to the target)
+score:           0.0 / 100
+verdict:         MISMATCH - the binary does not match the source
+not in binary:   93 source functions (1343 statements and branches) have no code in this image: not verified, not counted (-v lists them)

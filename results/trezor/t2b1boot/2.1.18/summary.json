@@ -1,0 +1,480 @@
+{
+ "target": "trezor/t2b1boot",
+ "version": "2.1.18",
+ "date": "2026-12-05",
+ "published": {
+  "url": "https://data.trezor.io/bootloader/t2b1/bootloader-t2b1-2.1.18.bin",
+  "file": "bootloader-t2b1-2.1.18.bin",
+  "sha256": "2bd714bccce87b63a7cfcbf80cb0bbfebcb3464159ea1ebd61fd7ae67675b2e8",
+  "source_commit": null,
+  "note": "no release metadata names the source commit; the source is the tag core/bl<version>"
+ },
+ "source": {
+  "repo": "https://github.com/trezor/trezor-firmware.git",
+  "tag": "core/bl2.1.18",
+  "commit": "57998a4f71472781387b03b1b7c2260e9d406557",
+  "tag_object": "ef6b375194777a8bf305cbd4bdc3da5614271d0b"
+ },
+ "image": {
+  "format": "trezor-boot",
+  "version": "2.1.18",
+  "header_addr": 134348800,
+  "code_addr": 134349824,
+  "code_len": 100352,
+  "signed": true,
+  "image_sha256": "2bd714bccce87b63a7cfcbf80cb0bbfebcb3464159ea1ebd61fd7ae67675b2e8",
+  "unsigned_sha256": "e29fe50e03477131ebdc44983e695d77c30e66386592f5fb1b597c2655878b9b",
+  "code_sha256": "0543a855a4410b4f17be92b8f76fe0a439c6a3a05e72a35e289009289f2ef8d6",
+  "rebuild_identical": true,
+  "rebuild_sha256": "e29fe50e03477131ebdc44983e695d77c30e66386592f5fb1b597c2655878b9b",
+  "cpu": "cortex-m4",
+  "fingerprint": "e098606678d596d680bdbdf73b024a01a85b46a6656dc1e38f6ef14e888b3857",
+  "fingerprint_matches_vendor": null
+ },
+ "parts": [],
+ "composition": {
+  "total_bytes": 101375,
+  "image_code_len": 100352,
+  "per_part": {
+   "firmware": 101375
+  },
+  "embedded": [],
+  "by_origin": {
+   "C": {
+    "code": 63474,
+    "initialised data": 290,
+    "read-only data": 5090
+   },
+   "Rust": {
+    "code": 22274,
+    "read-only data": 6642
+   },
+   "Rust compiler_builtins (toolchain)": {
+    "code": 1352
+   },
+   "assembly": {
+    "code": 432,
+    "header": 1024
+   },
+   "linker fill": {
+    "fill": 679
+   },
+   "toolchain libraries (newlib, libgcc)": {
+    "code": 118
+   }
+  }
+ },
+ "header_hashes_ok": true,
+ "transplant": {
+  "sections": [
+   {
+    "name": ".data",
+    "addr": 268460032,
+    "load_addr": 134449368,
+    "size": 296,
+    "bytes_changed": 0
+   },
+   {
+    "name": ".flash",
+    "addr": 134349824,
+    "load_addr": 134349824,
+    "size": 99544,
+    "bytes_changed": 0
+   },
+   {
+    "name": ".header",
+    "addr": 134348800,
+    "load_addr": 134348800,
+    "size": 1024,
+    "bytes_changed": 32
+   },
+   {
+    "name": ".flash",
+    "addr": 134449664,
+    "load_addr": 134449664,
+    "size": 512,
+    "bytes_changed": 0
+   }
+  ],
+  "uncovered": []
+ },
+ "build": {
+  "relink_identical": null,
+  "map_from_build": true,
+  "translation_units": 98,
+  "inputs_without_source": 8,
+  "toolchains": [
+   "arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614"
+  ]
+ },
+ "cverif": {
+  "version": "0.1.4",
+  "work_limit": "default",
+  "timeout": "0"
+ },
+ "verify": {
+  "groups": 6,
+  "function_counts": {
+   "proved": 455,
+   "bounded": 65,
+   "unsupported": 16,
+   "mismatch": 35,
+   "inconclusive": 5,
+   "ct-violation": 1
+  },
+  "functions": 577,
+  "binary_proved_bytes": 39473,
+  "binary_counted_bytes": 97859,
+  "binary_coverage": 40.33660675052882,
+  "source_proved": 5273,
+  "source_total": 8983,
+  "data_compared": 36,
+  "data_issues": 0,
+  "mismatches": [
+   {
+    "name": "fw_check",
+    "address": "0x8025f2c",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "fw_run_prepare",
+    "address": "0x8026084",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "main",
+    "address": "0x8026314",
+    "detail": "binary calls screen_boot_stage_1 where the source is calling erase_storage"
+   },
+   {
+    "name": "fw_on_headers",
+    "address": "0x80267a4",
+    "detail": "binary calls secret_bootloader_locked where the source is calling blake2s_Init"
+   },
+   {
+    "name": "recv_msg_initialize",
+    "address": "0x8027cd0",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "recv_msg_get_features",
+    "address": "0x8027d24",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "recv_msg_wipe_device",
+    "address": "0x8027d78",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "recv_msg_firmware_erase",
+    "address": "0x8027e30",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_varint32_eof",
+    "address": "0x8028354",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_read",
+    "address": "0x8028404",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_varint",
+    "address": "0x8028488",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_tag",
+    "address": "0x8028504",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_make_string_substream",
+    "address": "0x80285e8",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_bool",
+    "address": "0x8028658",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_svarint",
+    "address": "0x8028694",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_fixed32",
+    "address": "0x80286e0",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "pb_decode_fixed64",
+    "address": "0x8028718",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "decode_basic_field",
+    "address": "0x8028754",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "decode_field",
+    "address": "0x8028a6c",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "USBD_StdDevReq",
+    "address": "0x802b280",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "read_vendor_header",
+    "address": "0x802bc68",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "drbg_random8",
+    "address": "0x802c084",
+    "detail": "binary executes `dmb` where the source is calling __atomic_test_and_set"
+   },
+   {
+    "name": "rdi_handler",
+    "address": "0x802c168",
+    "detail": "binary executes `dmb` where the source is calling __atomic_test_and_set"
+   },
+   {
+    "name": "bootargs_init",
+    "address": "0x802f260",
+    "detail": "memory at return: 4-byte value stored at 0x100081fc: source gives 0x1, binary gives 0x0 for mem[0x100081fc]=0x01 mem[0x100081fd]=0x00 mem[0x100081fe]=0x00 mem[0x100081ff]=0x00"
+   },
+   {
+    "name": "__assert_impl",
+    "address": "0x8030240",
+    "detail": "argument 1 of call #1 to strlen: source gives 0x40000, binary gives 0x8037aba for r0=0x40000"
+   },
+   {
+    "name": "blake2s_init_param",
+    "address": "0x8031810",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "curve25519_contract",
+    "address": "0x8033044",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "ed25519_cosi_combine_publickeys",
+    "address": "0x8033f58",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "expand256_modm",
+    "address": "0x80346a4",
+    "detail": "binary calls __stack_chk_fail, which the source does not call at this point"
+   },
+   {
+    "name": "__aeabi_memclr",
+    "address": "0x80359b2",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
+   },
+   {
+    "name": "__aeabi_memclr4",
+    "address": "0x80359be",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
+   },
+   {
+    "name": "__aeabi_memcpy",
+    "address": "0x80359ca",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42"
+   },
+   {
+    "name": "__aeabi_memcpy4",
+    "address": "0x80359d6",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42"
+   },
+   {
+    "name": "memcpy",
+    "address": "0x8035a0e",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x40 for r0=0xffffffff r1=0x84481048 r2=0x1 mem[0x84481048]=0x84 mem[0xffffffff]=0x40"
+   },
+   {
+    "name": "memset",
+    "address": "0x8035a1a",
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08"
+   }
+  ],
+  "constant_time": {
+   "specs": [
+    "trezor-crypto",
+    "secp256k1-zkp",
+    "trezor-storage"
+   ],
+   "marked": [
+    {
+     "name": "sha256_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data: the compression function hashes secrets"
+    },
+    {
+     "name": "sha512_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data"
+    },
+    {
+     "name": "ECRYPT_keysetup",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "k: ChaCha20 key"
+    },
+    {
+     "name": "memzero",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "pnt: wiping must not depend on what is wiped"
+    },
+    {
+     "name": "consteq",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "s1, s2: the constant-time comparison itself"
+    }
+   ],
+   "absent": [
+    "aes_cbc_decrypt",
+    "aes_cbc_encrypt",
+    "aes_decrypt",
+    "aes_decrypt_key256",
+    "aes_encrypt",
+    "aes_encrypt_key128",
+    "aes_encrypt_key256",
+    "curve25519_scalarmult",
+    "curve25519_scalarmult_basepoint",
+    "derive_kek",
+    "derive_kek_set",
+    "derive_kek_unlock",
+    "derive_kek_v4",
+    "ecdh_multiply",
+    "ecdsa_get_public_key33",
+    "ecdsa_get_public_key65",
+    "ecdsa_sign_digest",
+    "ed25519_cosi_sign",
+    "ed25519_publickey",
+    "ed25519_publickey_keccak",
+    "ed25519_scalarmult",
+    "ed25519_sign",
+    "ed25519_sign_ext",
+    "ed25519_sign_keccak",
+    "generate_k_rfc6979",
+    "hmac_drbg_generate",
+    "hmac_drbg_init",
+    "hmac_sha256",
+    "hmac_sha256_Init",
+    "hmac_sha512",
+    "hmac_sha512_Init",
+    "init_rfc6979",
+    "is_not_wipe_code",
+    "mcu_pin_stretch",
+    "pbkdf2_hmac_sha256",
+    "pbkdf2_hmac_sha512",
+    "point_multiply",
+    "poly1305_auth",
+    "poly1305_verify",
+    "rfc7539_init",
+    "scalar_multiply",
+    "secequal",
+    "secequal32",
+    "secp256k1_ec_pubkey_create",
+    "secp256k1_ec_seckey_tweak_add",
+    "secp256k1_ec_seckey_verify",
+    "secp256k1_ecdh",
+    "secp256k1_ecdsa_sign",
+    "secp256k1_ecdsa_sign_recoverable",
+    "secp256k1_keypair_create",
+    "secp256k1_keypair_xonly_tweak_add",
+    "secp256k1_schnorrsig_sign32",
+    "xchacha20poly1305_init",
+    "zkp_bip340_get_public_key",
+    "zkp_bip340_sign_digest",
+    "zkp_bip340_tweak_private_key",
+    "zkp_ecdh_multiply",
+    "zkp_ecdsa_get_public_key33",
+    "zkp_ecdsa_get_public_key65",
+    "zkp_ecdsa_sign_digest"
+   ],
+   "dropped": [],
+   "counts": {
+    "violation": 1,
+    "proved": 2,
+    "bounded": 2
+   },
+   "functions": [
+    {
+     "name": "memzero",
+     "address": "0x8034a46",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": null,
+     "violation": {
+      "reason": "argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time",
+      "address": 134433350,
+      "witness": "any input",
+      "symbol": "memzero",
+      "symbol_offset": 0,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c",
+      "line": 55
+     }
+    },
+    {
+     "name": "ECRYPT_keysetup",
+     "address": "0x8031a84",
+     "claim": "proved",
+     "note": "constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "sha256_Transform",
+     "address": "0x8034aa0",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "sha512_Transform",
+     "address": "0x8034e20",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "consteq",
+     "address": "0x80321f4",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction)",
+     "checked_for": null,
+     "violation": null
+    }
+   ]
+  }
+ },
+ "findings": {
+  "verdicts": {
+   "cverif-false-alarm": 35
+  },
+  "ct_verdicts": {
+   "cverif-false-alarm": 1
+  },
+  "findings": 9,
+  "by_severity": {
+   "info": 9
+  }
+ }
+}
