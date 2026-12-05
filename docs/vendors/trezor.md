@@ -276,7 +276,10 @@ the published code and its source.
   the scalar's digit signs) and the secure monitor's `bn_cmov` have the branch. Which
   operations reach `point_multiply` with a secret scalar (secp256k1 signing goes through
   libsecp256k1-zkp) is not traced here. Trezor One defines `NDEBUG`: no branch. Classified low
-  severity. The same code in the OneKey Pro bootloader: `results/onekey/pro-bootloader/2.8.4`.
+  severity. **Fixed upstream** in `7829d7c7` (2026-11-16, "hardening against potential
+  side-channel leakage"): `assert(cond <= 1)`, one test on `cond` that only an invalid value
+  fails, so 0 and 1 take the same path; its message confirms that core's asserts are compiled
+  into production firmware. The fix is after `core/v2.13.1`, the latest core release. The same code in the OneKey Pro bootloader: `results/onekey/pro-bootloader/2.8.4`.
   To check a build: disassemble `bn_cmov` and look for a call to `__assert_impl` or
   `__assert_func`.
 - **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL` finish early on operands below 2^16
