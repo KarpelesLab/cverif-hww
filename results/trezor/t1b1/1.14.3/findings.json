@@ -202,27 +202,189 @@
    ]
   },
   {
-   "id": "ct-aes-cbc-status",
    "kind": "ct-triage",
    "severity": "info",
+   "id": "ct-explicit-bzero",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memzero ends in newlib's explicit_bzero, which cverif doesn't know",
+   "summary": "`memzero` (`trezor-crypto/memzero.c:55`, `HAVE_EXPLICIT_BZERO`) ends with `b.w explicit_bzero` at `0x80378b8`; newlib's `explicit_bzero` (`0x80513e8`) is `b.w bzero`, and `bzero` (`0x80579b4`) is `mov r2, r1; movs r1, #0; b.w memset`. newlib's `memset` (`0x8052338`, `libc_a-memset.o`) branches only on the pointer's alignment and the length, and never reads the bytes it overwrites. cverif trusts `memset` by name but has no source for `explicit_bzero` and doesn't follow the tail calls, so every caller that wipes a secret is reported (`sha256_Final`/`sha512_Final`: \"the call to explicit_bzero may read secrets\"), and the report propagates to every marked function that calls `memzero`. cverif reports the first violation it finds in each function; some of these have others behind this one (the Ed25519 functions also reach `curve25519_mul`, see `ct-umull`).",
+   "functions": [
+    "memzero",
+    "sha256_Final",
+    "sha512_Final",
+    "bn_mod",
+    "ed25519_publickey",
+    "ed25519_sign",
+    "curve25519_scalarmult",
+    "hmac_sha256_Final",
+    "hmac_sha512_Final",
+    "hmac_drbg_init",
+    "hmac_drbg_reseed",
+    "hmac_drbg_generate",
+    "init_rfc6979",
+    "generate_rfc6979",
+    "generate_k_rfc6979",
+    "update_k",
+    "ed25519_publickey_keccak",
+    "ed25519_sign_keccak"
+   ],
+   "cverif_issue": 35
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-coarse-memory",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Public data in memory treated as secret once secrets are anywhere in memory",
+   "summary": "When a caller has left secrets in memory a helper can read, or after a call that stored secrets outside its own frame, cverif treats every byte of memory as secret (cverif's constant-time documentation, \"Functions given secrets\"). That flags branches on public data. (1) SHA-2: `sha256_Update` branches on `usedspace = (context->bitcount >> 3) % 64` (`sha2.c:860`; `ldr r3, [r0, #32]` then `tst.w r3, #504` at `0x803f7f8`), `sha512_Update` the same on `bitcount[0]` (`sha2.c:1174`, `ldr r3, [r0, #64]` at `0x804020c`), and `sha512_Raw` on the carry of `ADDINC128(bitcount, ...)` (`sha2.c:1217`, `adds`/`adcs`/`bcs` at `0x8040506`). The bit count holds only the lengths hashed, which are public. `hmac_sha256` and `hmac_sha512` inherit this. (2) `tc_ecdsa_sign_digest` (`ecdsa.c:698`, `bne` at `0x80360d4`) branches on `bn_is_zero(&z)`, where `z` is read from the digest (public, `bn_read_be(digest)` at `0x80360c8`) after the call to `init_rfc6979`; `ecdsa_sign_digest` inherits this. (3) `nonce_function_bip340` (`schnorrsig/main_impl.h:85`) branches on `secp256k1_memcmp_var(algo, bip340_algo, 13)`, a comparison of two public constants. (4) `secp256k1_ecmult_const` (`ecmult_const_impl.h:200`) branches on `secp256k1_ge_is_infinity(a)` (witness `a+0x50`, the infinity flag), the ECDH peer's public point, which upstream documents as allowed to be variable time. Two of these have a real issue behind the reported one: `tc_ecdsa_sign_digest` and `ecdsa_sign_digest` also give the key to `bn_multiply` (`ct-umull`).",
+   "functions": [
+    "sha256_Update",
+    "sha512_Update",
+    "sha512_Raw",
+    "hmac_sha256",
+    "hmac_sha512",
+    "tc_ecdsa_sign_digest",
+    "ecdsa_sign_digest",
+    "nonce_function_bip340",
+    "secp256k1_ecmult_const"
+   ],
+   "cverif_issue": 34
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-canary-call",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "sha3_Update: the canary's __stack_chk_fail call seen as a call given a secret pointer",
+   "summary": "At `0x8041014` (`sha3.c:338`), `sha3_Update`'s epilogue compares the canary and, on mismatch, calls `bl __stack_chk_fail` while `r1` still holds the data pointer (secret for `keccak_512`'s callers). `__stack_chk_fail(void)` takes no arguments, never returns, and runs only when the canary was overwritten. cverif treats the call as one given a pointer to secret memory, despite its stack-protector assumption. `keccak_512` inherits this.",
+   "functions": [
+    "sha3_Update",
+    "keccak_512"
+   ],
+   "cverif_issue": 36
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "low",
+   "id": "ct-umull",
+   "verdict": "timing-leak",
+   "confidence": "high",
+   "title": "32x32->64 multiplies of secret limbs: UMULL/UMLAL are variable time on the Cortex-M3",
+   "summary": "Trezor One runs on an STM32F205 (Cortex-M3). The Cortex-M3 Technical Reference Manual's instruction timings give UMULL/SMULL 3-5 cycles and UMLAL/SMLAL 4-7, terminating early depending on the size of the source operands (below 64K in magnitude). This is cverif's timing model too. The multi-precision code feeds secret limbs straight into these instructions: `bn_multiply` (`bn_multiply_long`, `bignum.c:570`: `umlal r3, r5, lr, ip` at `0x80348ac`, with `lr = k->val[j]` and `ip = x->val[i-j]`; checked for `tc_ecdsa_sign_digest`, which multiplies by the private key and the nonce); `curve25519_mul` (`curve25519-donna-32bit.c:192`, `umull r1, r4, r2, sl` at `0x8037ea0`) and `curve25519_square` (`:285`), used by X25519 (`curve25519_scalarmult_donna`) and Ed25519; and libsecp256k1's `secp256k1_scalar_mul_512` (`scalar_8x32_impl.h:553`, `umull` at `0x801296c`; through `secp256k1_scalar_mul`, the s = k^-1(m + r*d) of ECDSA signing). So timing depends on secrets in principle. In practice it's small: one or two cycles on a multiply, only when an operand limb is below 2^16. For uniformly random 29-bit (bignum256), 25/26-bit (donna) or 32-bit (scalar 8x32) limbs, that is about 2^-13, 2^-10 or 2^-16 per limb. An attack exploiting it is not established here. It's a property of the core with this C, not a compiler artefact.",
+   "functions": [
+    "bn_multiply",
+    "curve25519_mul",
+    "curve25519_square",
+    "curve25519_scalarmult_donna",
+    "secp256k1_scalar_mul_512",
+    "secp256k1_scalar_mul"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "low",
+   "id": "ct-field-asm",
+   "verdict": "timing-leak",
+   "confidence": "medium",
+   "title": "secp256k1 field arithmetic is ARM assembly (UMULL/UMLAL) that cverif doesn't check",
+   "summary": "Trezor One builds libsecp256k1 with `USE_EXTERNAL_ASM`: `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` are `src/asm/field_10x26_arm.s` (174 `umlal`, 25 `umull`, 4 `mla`). That file is in the compilation database but in no flag group, so cverif reports `secp256k1_gej_rescale`'s call to `secp256k1_fe_sqr_inner` as \"not checked as constant time\" (`field_10x26_impl.h:1011`, call at `0x8015b34`). The call squares `ctx->proj_blind` (the random projective blinding) and multiplies the coordinates of a point derived from the secret scalar (`ecmult_gen_impl.h:261`). The field multiplications of `secp256k1_ecmult_gen` (`gej_add_ge`, `gej_double`, ...) go through the same assembly with operands derived from the secret, on 26-bit limbs. On the Cortex-M3 that is the variable-time multiply of `ct-umull`. Confidence is medium: inferred from the instructions of the assembly and the TRM, not proved by cverif. `secp256k1_ecmult_gen`, `secp256k1_ec_pubkey_create_helper`, `secp256k1_ec_pubkey_create` and `secp256k1_keypair_create` inherit this.",
+   "functions": [
+    "secp256k1_gej_rescale",
+    "secp256k1_ecmult_gen",
+    "secp256k1_ec_pubkey_create_helper",
+    "secp256k1_ec_pubkey_create",
+    "secp256k1_keypair_create"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-key-validity",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "Private-key and scalar range checks",
+   "summary": "These branch on whether the secret scalar is in range, then return an error: `point_multiply` on `!bn_is_less(k, &curve->order)` (`ecdsa.c:416`, `beq` at `0x8035f98`); `ecdh_multiply` (`ecdsa.c:647`: `bn_read_be(priv_key)`, `bn_is_zero`, `cbnz` at `0x8037222`), and `ecdsa_get_public_key33`/`65` (`tc_ecdsa_get_public_key33`/`65` inlined, `ecdsa.c:796`/`822`) on `bn_is_zero(&k) || !bn_is_less(&k, &curve->order)`. `bn_is_zero` and `bn_is_less` compute the verdict without branching (checked as helpers, no violation). The branch reveals only whether the key is 0 or at least n, which a valid key never is, and the function returns that verdict to its caller anyway.",
+   "functions": [
+    "point_multiply",
+    "ecdh_multiply",
+    "ecdsa_get_public_key33",
+    "ecdsa_get_public_key65"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-cross-group",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "zkp_* wrappers call secp256k1 entry points verified in another flag group",
+   "summary": "`zkp_ecdsa.c` and `zkp_bip340.c` (flag group 0) call `secp256k1_ec_pubkey_create`, `secp256k1_keypair_create`, `secp256k1_ecdsa_sign_recoverable` and `secp256k1_ecdh`, which `ct/secp256k1-zkp.ct` marks, but whose source is `secp256k1.c` in flag group 4. Each group's `ct.nm` holds only its own marks, so in group 0 the callee is \"not known to be constant time\". This is a limit of the flag-group split here, not of the code. Re-running `zkp_ecdsa_get_public_key33` with group 0's marks plus `secp256k1_ec_pubkey_create ct=*2` makes cverif accept the call: the next report is the branch on the callee's return value (`zkp_ecdsa.c:85`, whether the key was valid, a `ct-key-validity` case). The callees' own results are in group 4: `ct-field-asm` for the key derivations, `ct-indirect-callback` for signing and ECDH.",
+   "functions": [
+    "zkp_bip340_sign_digest",
+    "zkp_bip340_tweak_private_key",
+    "zkp_ecdsa_get_public_key33",
+    "zkp_ecdsa_get_public_key65",
+    "zkp_ecdsa_sign_digest",
+    "zkp_ecdh_multiply"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-indirect-callback",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "libsecp256k1 hands the secret to a caller-supplied callback",
+   "summary": "`secp256k1_ecdh` passes the shared point's coordinates to `hashfp` (`ecdh/main_impl.h:63`), and `secp256k1_ecdsa_sign_inner` passes the key to `noncefp` (`secp256k1.c:540`, call at `0x8017cf4`). Both are function pointers, so cverif can't check the target. Giving them the secret is the API's purpose. Trezor passes `plain_hash_function` (`zkp_ecdsa.c:412`: `output[0] = 4`, two `memcpy`) and `secp256k1_nonce_function_rfc6979` (`zkp_ecdsa.c:229`, RFC 6979 HMAC-SHA256). Confidence is medium: `nonce_function_rfc6979` was not itself checked as constant time here (it is `BOUNDED` at the time limit).",
+   "functions": [
+    "secp256k1_ecdh",
+    "secp256k1_ecdsa_sign_recoverable"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-public-tweak",
    "verdict": "spec-too-broad",
    "confidence": "high",
-   "title": "aes_cbc_decrypt branches on aes_decrypt's status",
-   "summary": "The branch is `if (aes_decrypt(...) != EXIT_SUCCESS) return EXIT_FAILURE;` (`aes_modes.c:447`). `aes_decrypt` fails only on an invalid round count in the key schedule (`cx->inf.b[0]`), which is public; the spec marks the whole context secret (as in `results/trezor/t3t1/2.13.1`, `ct-aes-encrypt-length`).",
+   "title": "Taproot tweak marked secret, but it's a hash of the public key",
+   "summary": "`ct/secp256k1-zkp.ct` marks `secp256k1_keypair_xonly_tweak_add ct=*1,*2`, the tweak included. Trezor's only caller, `zkp_bip340_tweak_private_key` (`zkp_bip340.c:343`), computes the tweak as TaggedHash(\"TapTweak\", internal public key || root hash) (`zkp_bip340.c:330-337`), which is public. Upstream tweaks the public key with the variable-time `secp256k1_ecmult` on that basis (`eckey_impl.h:65`), and keeps the secret-key tweak constant time (`secp256k1_ec_seckey_tweak_add_helper`). So `secp256k1_ec_pubkey_tweak_add_helper`'s branch on the tweak's overflow (`secp256k1.c:692`) and `secp256k1_ecmult`'s on `secp256k1_scalar_is_zero` (`ecmult_impl.h:270`) are expected. Fix the spec: `ct=*1`.",
    "functions": [
+    "secp256k1_ec_pubkey_tweak_add_helper",
+    "secp256k1_ecmult"
+   ]
+  },
+  {
+   "kind": "ct-triage",
+   "severity": "info",
+   "id": "ct-aes-cbc-status",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "AES branches on the key schedule's round count",
+   "summary": "`aes_encrypt` (`aescrypt.c:104`, `beq` at `0x8043e42`) and `aes_decrypt` (`aescrypt.c:239`, `beq` at `0x8044134`) return `EXIT_FAILURE` unless `cx->inf.b[0]` (byte 240 of the context, the witness) is 10, 12 or 14 times 16: the round count the key schedule stores, set by the key length, and public. The round loops and the key-schedule offset depend on that count too. `aes_cbc_encrypt` (`aes_modes.c:354`) and `aes_cbc_decrypt` (`aes_modes.c:447`) branch on the cipher's status, which depends only on that count. The spec marks the whole context secret, this public byte included (as in `results/trezor/t3t1/2.13.1`, `ct-aes-encrypt-length`).",
+   "functions": [
+    "aes_encrypt",
+    "aes_decrypt",
+    "aes_cbc_encrypt",
     "aes_cbc_decrypt"
    ]
   },
   {
-   "id": "ct-xonly-parity",
    "kind": "ct-triage",
    "severity": "info",
+   "id": "ct-xonly-parity",
    "verdict": "declassified-by-design",
-   "confidence": "medium",
-   "title": "Taproot tweak branches on the parity of the public key's Y",
-   "summary": "`secp256k1_keypair_xonly_tweak_add` (`extrakeys/main_impl.h:269`) branches on `secp256k1_extrakeys_ge_even_y`, the parity of the public key's Y coordinate, to negate the secret key as BIP-340 requires. The parity is part of the public key.",
+   "confidence": "high",
+   "title": "BIP-340: branches on the parity of the public key's Y",
+   "summary": "BIP-340 negates the secret key when the public point has an odd Y, and upstream libsecp256k1 branches on that parity: `secp256k1_extrakeys_ge_even_y` (`extrakeys/main_impl.h:92`, witness `r->y.n[0]`), its caller `secp256k1_keypair_xonly_tweak_add` (`extrakeys/main_impl.h:269`), and `secp256k1_schnorrsig_sign_internal` (`schnorrsig/main_impl.h:161`, `secp256k1_fe_is_odd(&pk.y)`, witness `pk+40`; `secp256k1_schnorrsig_sign32` inherits this). The parity is part of the public key, published with every compressed key, so revealing it reveals nothing.",
    "functions": [
-    "secp256k1_keypair_xonly_tweak_add"
+    "secp256k1_keypair_xonly_tweak_add",
+    "secp256k1_extrakeys_ge_even_y",
+    "secp256k1_schnorrsig_sign_internal",
+    "secp256k1_schnorrsig_sign32"
    ]
   }
  ]

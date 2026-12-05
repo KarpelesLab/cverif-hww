@@ -20,59 +20,178 @@
    "confidence": "high"
   },
   {
-   "id": "cmsis-at-sign",
+   "id": "skipped-units",
    "kind": "coverage",
    "severity": "info",
-   "title": "86 of 135 units skipped: '@' in a CMSIS #if branch",
-   "summary": "cverif rejects the `@` in the `__CSMC__` branch of `vendor/micropython/lib/cmsis/inc/cmsis_compiler.h:227`, which GCC never reads. Every unit that includes the STM32 HAL is skipped: the bootloader's own logic (`main.c`, `messages.c`, `bootui.c`), the eMMC and SE drivers (`se_thd89.c`), USB, the HAL. Their code counts as unproved; this is most of the 67% of code bytes not proved. The constant-time marks of `se_thd89.c` (the SE session key) were dropped for the same reason.",
-   "cverif_issue": 6,
-   "confidence": "high"
+   "confidence": "high",
+   "title": "9 of 135 units skipped by cverif",
+   "summary": "cverif 0.1.4 skips 9 units (`verify/group0.err`). Six define the strong version of an STM32 HAL `__weak` callback and are rejected as `redefinition of HAL_...`: `trezorhal/qspi_flash.c`, `usbd_conf.c`, `spi_legacy.c`, `usart.c`, `camera.c`, `stm32_it_handler.c` (issue 24), so neither those callbacks nor the rest of these units are verified. Two use initializers GCC folds as constants: `mipi_lcd.c:81` (`.end_x = lcd_params.hres - 1`, a member of a `const` struct) and `usbd_msc_storage.c:83` (`TO_CHAR(x)`, `(TO_STR(x))[0]`, a subscripted string literal). `stm32h7xx_ll_fmc.c` fails with `#endif without #if` at its last line; its conditionals are balanced and a reduced copy of the opening `#if` parses, so the cause is not known yet."
   },
   {
-   "id": "file-macro-path",
+   "id": "canary-alias",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "assert/ensure messages: __FILE__ is the path the compiler was given",
-   "summary": "The binary passes `\"vendor/trezor-crypto/bignum.c\"` (and `ecdsa.c`, `chacha_drbg.c`, `embed/trezorhal/thd89_boot.c`) to `__assert_func`/`__fatal_error`: `__FILE__` as GCC expands it, relative to `core/` where SCons runs the compiler. cverif reads the bundle's copy of the file and expands `__FILE__` to that copy's path, so the literals differ. The string in the image is the right one; the call is otherwise the source's.",
-   "detail_match": "(__assert_func|__fatal_error): binary passes 0x[0-9a-f]+, which does not hold the source's string literal",
-   "cverif_issue": 14
-  },
-  {
-   "id": "stack-protector",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Stack-protector epilogues (-fstack-protector)",
-   "summary": "The bootloader is built with `-fstack-protector`: functions with local arrays compare the frame's canary with `__stack_chk_guard` before returning and call `__stack_chk_fail` if it changed. cverif does not model the canary and reports the call. Checked in `pb_read`'s published code: the extra code is the load of `__stack_chk_guard`, the compare with the copy at `[sp, #20]` and `bl __stack_chk_fail`.",
-   "detail_match": "binary calls __stack_chk_fail, which the source does not call at this point",
-   "cverif_issue": 8
-  },
-  {
-   "id": "thunks",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Calls through one-instruction thunks (explicit_bzero, hal_delay)",
-   "summary": "newlib's `explicit_bzero` falls into `bzero`, and `hal_delay` (`embed/trezorhal/common.c:310`, `{ HAL_Delay(ms); }`) is a tail jump to `HAL_Delay`. cverif names a call by the end of the chain, so the binary's call to the symbol the source names is reported as a call to another function.",
-   "detail_match": "binary calls (bzero|HAL_Delay) where the source is calling (explicit_bzero|hal_delay)",
-   "cverif_issue": 11
-  },
-  {
-   "id": "asm-branch-to-self",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Assembly `b .` (branch to itself) read as a symbol named '.'",
-   "summary": "`shutdown_privileged` (`embed/trezorhal/util.s`) ends in `b .`, the GNU assembler's branch to the current location (an endless loop after the shutdown). cverif reads `.` as a symbol and reports that the binary neither defines nor refers to it. The image has the loop.",
+   "title": "Counterexample points an argument at __stack_chk_guard",
+   "summary": "In each counterexample a pointer argument points at `__stack_chk_guard` (`0x20005d60`): `hdr == &__stack_chk_guard` (`load_image_header`), `fp == &__stack_chk_guard` (`f_open`), `stream`, `out`, .... The source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `__fatal_error`, whose first call is `lcd_cover_background_hide`). No caller can pass the address of the guard, an object the compiler introduces (issue 23); every path's binary condition compares `__stack_chk_guard`.",
    "functions": [
-    "shutdown_privileged"
+    "expand256_modm",
+    "pb_read",
+    "pb_decode_fixed64",
+    "load_image_header",
+    "f_open",
+    "emmc_fs_path_type",
+    "emmc_fs_path_info"
    ],
-   "cverif_issue": 15
+   "cverif_issue": 23
+  },
+  {
+   "id": "weak-callbacks",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "HAL callbacks compared with the HAL's empty __weak definitions",
+   "summary": "The STM32H7 HAL defines these callbacks `__weak` and empty; the bootloader's `trezorhal` units define them for real. The link map keeps those (`.text.HAL_QSPI_CmdCpltCallback 0x803c478 ... qspi_flash.o`, `usbd_conf.o`, `spi_legacy.o`, `usart.o`, `camera.o`, `stm32_it_handler.o`) and discards the HAL's (size 2 at address 0). cverif skips the units with the strong definitions (`redefinition of ...`) and compares the binary with the weak ones (issue 24), hence calls (`USBD_LL_StallEP`, `usart_rx_dma_process`, `spi_cs_irq_handler`, `lcd_cover_background_hide` through `__fatal_error`) and stores the empty functions lack. `SPI_DMAError` is the HAL's own static function: it calls `HAL_SPI_ErrorCallback`, the strong one (0x80368c6 `bl 0x803e31c`, which calls `__fatal_error`), where the weak source returns.",
+   "functions": [
+    "HAL_QSPI_CmdCpltCallback",
+    "HAL_QSPI_RxCpltCallback",
+    "HAL_QSPI_TxCpltCallback",
+    "HAL_QSPI_StatusMatchCallback",
+    "HAL_PCD_MspInit",
+    "HAL_PCD_MspDeInit",
+    "HAL_PCD_SetupStageCallback",
+    "HAL_PCD_DataOutStageCallback",
+    "HAL_PCD_DataInStageCallback",
+    "HAL_PCD_SOFCallback",
+    "HAL_PCD_ResetCallback",
+    "HAL_PCD_SuspendCallback",
+    "HAL_PCD_ResumeCallback",
+    "HAL_PCD_ConnectCallback",
+    "HAL_PCD_DisconnectCallback",
+    "HAL_SPI_RxCpltCallback",
+    "HAL_SPI_TxCpltCallback",
+    "HAL_SPI_ErrorCallback",
+    "HAL_SPI_AbortCpltCallback",
+    "HAL_UART_RxCpltCallback",
+    "HAL_UART_RxHalfCpltCallback",
+    "HAL_UART_TxCpltCallback",
+    "HAL_DCMI_FrameEventCallback",
+    "HAL_GPIO_EXTI_Callback",
+    "SPI_DMAError"
+   ],
+   "cverif_issue": 24
+  },
+  {
+   "id": "atomics",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "__atomic built-ins expanded inline",
+   "summary": "`drbg_random8` (`random_delays.c`) guards the DRBG with `__atomic_test_and_set`; GCC expands it to `dmb` and exclusive loads/stores, which cverif compares with a call (issue 22).",
+   "functions": [
+    "drbg_random8"
+   ],
+   "cverif_issue": 22
+  },
+  {
+   "id": "interpolate-color",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "interpolate_color specialised for its callers' step range",
+   "summary": "`static inline uint16_t interpolate_color(color0, color1, uint8_t step)` computes `(... * step + ... * (15 - step)) / 15` in `int`; every caller passes 0 to 15 (`set_color_table`'s `i`, and `d - 16` or `d` in `display.c:433`/`:435` with `d` split at 16), so the sums are never negative and GCC divides with `udiv` (0x8029756). The counterexample has `step = 254`, where the source's signed division gives another result (issue 12: a static function compiled for the arguments its callers pass).",
+   "functions": [
+    "interpolate_color"
+   ],
+   "cverif_issue": 12
+  },
+  {
+   "id": "init-template",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "send_msg_features_simple: `= Features_init_default` done by memcpy",
+   "summary": "`MSG_SEND_INIT(Features)` declares `Features msg_send = Features_init_default`; GCC copies the template from flash with `memcpy` (0x802e2f6), then the binary calls `memzero`, `strncpy`, ... `_send_msg` in the source's order. cverif expects no call for the initializer and reports the `memcpy` where the source calls `explicit_bzero` (as issue 29, with `memcpy` from a constant template instead of `memset`).",
+   "functions": [
+    "send_msg_features_simple"
+   ],
+   "cverif_issue": 29
+  },
+  {
+   "id": "dma-handle-in-mmio",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "HAL_DMA_Start_IT: counterexample puts the DMA handle in peripheral space",
+   "summary": "The counterexample has `hdma = 0x40000000`, inside the default peripheral range (`--mmio 40000000-5fffffff`), with `hdma->Instance` (read from there) equal to `DMA1_Stream0` (`0x40020010`). The binary reads `Instance` once and takes a path specialised for that stream (0x8031b28: `ldr r1, =0x40020000; ldr r2, [r1, #16]`); the source reads `hdma->Instance` again for each access, and a read of an address in the peripheral range gives a fresh value each time, so cverif does not see the same register access. Every `DMA_HandleTypeDef` in the bootloader is a RAM static; no caller passes a handle in peripheral space.",
+   "functions": [
+    "HAL_DMA_Start_IT"
+   ]
+  },
+  {
+   "id": "ct-assert-branch",
+   "kind": "ct-triage",
+   "severity": "low",
+   "verdict": "timing-leak",
+   "confidence": "high",
+   "title": "bn_cmov/bn_cnegate: the assert on the secret condition is compiled into branches",
+   "summary": "`bn_cmov` and `bn_cnegate` (`bignum.c:275`, `:295`) start with `assert((int)(cond == 1) | (int)(cond == 0));`, written with `|` \"to ensure constant time\". The bootloader is built without `NDEBUG` (`-Os`), and GCC compiles it as `cmp cond, #1; beq ok; cbz cond, ok` (0x80246b0, 0x8024bce): `cond = 1` takes the first branch, `cond = 0` executes one more instruction and takes the second. `point_multiply` calls `bn_cnegate((sign ^ nsign) & 1, ...)` once per 4-bit window with `sign` from the secret scalar's digits (`ecdsa.c`), and `bn_mod` calls `bn_cmov` on whether the value is below the prime (`jacobian_to_curve` on the secret-derived result). In this bootloader `point_multiply` runs with a secret scalar in `ecdh_multiply` for the MCU–SE session key (`se_sync_session_key_ex`: a fresh random `prikey_tmp` per session). The difference is about a cycle per call on a Cortex-M7 with branch prediction, on an ephemeral key: hard to exploit, but the code is not constant time as its comment intends.",
+   "functions": [
+    "bn_cmov",
+    "bn_cnegate",
+    "bn_mod",
+    "jacobian_to_curve"
+   ]
+  },
+  {
+   "id": "ct-table-index",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "timing-leak",
+   "confidence": "medium",
+   "title": "point_multiply's table pmult indexed by the secret scalar's digits",
+   "summary": "`point_multiply` reads `pmult[bits >> 1]` (`curve_to_jacobian`, `point_jacobian_add`), `bits` being a digit of the secret scalar; the field arithmetic then loads through that pointer (`bn_multiply_long`, `bignum.c:538`). Secret-dependent addresses are a timing leak in cverif's model. `pmult` is on the stack, and the stack (`.stack` at `0x2000ca50`) is in the STM32H747's DTCM (`0x20000000`–`0x2001ffff`): not behind the Cortex-M7's data cache, fixed latency, so the dependency should not show in timing on this chip, as for `ct-aes-sbox`.",
+   "functions": [
+    "bn_multiply_long",
+    "bn_multiply"
+   ]
+  },
+  {
+   "id": "ct-umull-m7",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "UMULL on the Cortex-M7",
+   "summary": "cverif flags `umull` with secret operands because the image records only ARMv7E-M (`--cpu` not given: Cortex-M4 or M7) and nothing documents its timing as fixed. The STM32H747 is a Cortex-M7, whose multiplier is a pipelined fixed-latency unit with no early termination (unlike the Cortex-M3's); ARM publishes no cycle table for the M7, so this rests on that common understanding, not on a document.",
+   "functions": [
+    "bn_multiply_reduce_step",
+    "bn_multiply_reduce",
+    "bn_fast_mod",
+    "bn_addmod"
+   ]
+  },
+  {
+   "id": "ct-rejection-sampling",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "Rejection sampling of random values",
+   "summary": "`generate_k_random` (`ecdsa.c:181`: `while (bn_is_zero(k) || !bn_is_less(k, prime))`, the random `z` of `curve_to_jacobian`'s blinding) and the hardware RNG's health check (`rng.c:41`, `:51`: a new output equal to the previous one is discarded and read again; `random32`, `rng_get`, `rng_read`) branch on random values only to reject them. The timing reveals that a rejected candidate was drawn, nothing about the value kept.",
+   "functions": [
+    "generate_k_random",
+    "curve_to_jacobian",
+    "random32",
+    "rng_get",
+    "rng_read"
+   ]
   },
   {
    "id": "ct-key-range-check",
@@ -81,12 +200,75 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "Private-key range checks branch on the key (k = 0 or k >= n)",
-   "summary": "`point_multiply` (`ecdsa.c:413`, `if (!bn_is_less(k, &curve->order)) return 1;`), `ecdh_multiply` (`ecdsa.c:644`) and `ecdsa_get_public_key65` (`ecdsa.c:816`) reject a scalar that is zero or not below the group order before using it, and `scalar_multiply` inherits `point_multiply`'s check. The branch reveals only whether the key is valid, which the function's result reveals anyway; a valid key never takes it. The point multiplication after the check was not reached by the analysis (the first violation ends it), so its constant time is not established here.",
+   "summary": "`point_multiply` (`ecdsa.c:413`, `if (!bn_is_less(k, &curve->order)) return 1;`) and `ecdsa_get_public_key65` (`ecdsa.c:816`, `bn_is_zero`) reject a scalar that is zero or not below the group order before using it; `scalar_multiply` inherits `point_multiply`'s check. The branch reveals only whether the key is valid, which the result reveals anyway; a valid key never takes it.",
    "functions": [
     "point_multiply",
     "scalar_multiply",
-    "ecdh_multiply",
     "ecdsa_get_public_key65"
+   ]
+  },
+  {
+   "id": "ct-public-memory",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Public data taken as secret in callees",
+   "summary": "A function cverif checks \"for the secrets its callers give it\" takes as secret every byte its pointers reach that is not shown public, including constants in flash and plain globals. Here that is: the SE's public key and its validation in `ecdh_multiply` (`ecdsa.c:638`, `ecdsa_read_pubkey`), `ecdsa_validate_pubkey`, `uncompress_coords` (the key's parity byte), `bn_sqrt`, `bn_power_mod`, `bn_subi`, `point_is_infinity`; the `secp256k1` constants (`prime->val`, `curve->a` in `point_jacobian_add`/`_double`'s `assert(-3 <= a && a <= 0)`, the exponent `(p+1)/4`) and `bn_mult_k`'s constant multiplier; the precomputation on the public point in `point_multiply` (`point_double`, `point_add`, `point_is_equal`, `point_is_negative_of` on `pmult`, multiples of the SE's public key); and the error path every marked function can reach (`ensure` → `__fatal_error` → `lcd_cover_background_hide`, display, touch, I2C): `__assert_func`, `__fatal_error`, `display_*`, `get_glyph`, `touch_*`, `gt911_*`, `HAL_I2C_Mem_*`, `I2C_RequestMemory*`, `i2c_master_send`/`_recive` (the I2C handle pointer), `dwt_delay_ms` (`SystemCoreClock`). None of these values is secret.",
+   "functions": [
+    "ecdh_multiply",
+    "ecdsa_read_pubkey",
+    "ecdsa_validate_pubkey",
+    "uncompress_coords",
+    "bn_sqrt",
+    "bn_power_mod",
+    "bn_subi",
+    "point_is_infinity",
+    "point_jacobian_add",
+    "point_jacobian_double",
+    "bn_mult_k",
+    "point_double",
+    "point_add",
+    "point_is_equal",
+    "point_is_negative_of",
+    "__assert_func",
+    "__fatal_error",
+    "display_clear",
+    "display_bar",
+    "display_image",
+    "display_text",
+    "display_text_printf",
+    "display_text_render",
+    "get_glyph",
+    "touch_click",
+    "touch_read",
+    "gt911_read_location",
+    "gt911_read",
+    "gt911_write",
+    "HAL_I2C_Mem_Read",
+    "HAL_I2C_Mem_Write",
+    "I2C_RequestMemoryRead",
+    "I2C_RequestMemoryWrite",
+    "i2c_master_send",
+    "i2c_master_recive",
+    "dwt_delay_ms"
+   ]
+  },
+  {
+   "id": "ct-se-wire",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "medium",
+   "title": "SE protocol: branches on lengths and transfer status",
+   "summary": "`se_transmit_mac_ex` (`se_thd89.c:168`), `se_random_encrypted_ex` (`:317`) and `thd89_transmit_ex` (`thd89.c:549`) branch on whether an I2C exchange with the SE succeeded; `cal_mac` (`:139`), `aes_ecb_decrypt` and `aes_cbc_decrypt` (`aes_modes.c:203`, `:363`, `len & 15`) on a message length. Both are visible on the I2C bus (the frames and their lengths), as the spec's comment says of lengths; the session key only enters the bytes, which are encrypted and MACed.",
+   "functions": [
+    "se_transmit_mac_ex",
+    "se_random_encrypted_ex",
+    "thd89_transmit_ex",
+    "cal_mac",
+    "aes_ecb_decrypt",
+    "aes_cbc_decrypt"
    ]
   },
   {
@@ -113,6 +295,18 @@
    "summary": "`aes_encrypt_key128` (`aeskey.c:91`, the `ke4` round of Gladman's key schedule) loads from the table `t_fl` at an address computed from the key's bytes. In this bootloader AES is used with the SE session key (the AES-CBC-MAC and encryption of SE commands, `se_thd89.c`). The tables are built at boot into RAM at 0x2000xxxx (`STATIC_TABLES=0`), which on the STM32H747's Cortex-M7 is DTCM: uncached, fixed latency, so the dependency should not show in timing on this chip, short of bus contention. It is a timing leak in cverif's model (any secret-dependent address) and would be one on a core with a data cache in front of the table.",
    "functions": [
     "aes_encrypt_key128"
+   ]
+  },
+  {
+   "id": "ct-memzero",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memzero calls explicit_bzero on secret memory",
+   "summary": "`memzero` is `explicit_bzero(pnt, len)`; newlib's `explicit_bzero` falls into `bzero`, then `memset`, whose branches depend on the pointer's alignment and the length only. cverif has no constant-time knowledge of the library function.",
+   "functions": [
+    "memzero"
    ]
   }
  ]

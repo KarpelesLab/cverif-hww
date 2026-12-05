@@ -176,29 +176,41 @@ fingerprint library, the toolchain libraries, and everything that runs on the ot
 
 ## 6. Results
 
-With cverif 0.1.1 (`tools/cverif.pin`). Triage of every mismatch and constant-time
-violation is in each result's `findings.json`; vendor-wide findings in
+With the cverif in `tools/cverif.pin` (0.1.4 for the bootloader). Triage of every mismatch
+and constant-time violation is in each result's `findings.json`; vendor-wide findings in
 [results/onekey/findings.json](../../results/onekey/findings.json).
 
-**Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/)): reproduces
-(fields of the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from
-0x3f8 to 0x400). 169 functions proved, 53 bounded, 28 mismatches (all cverif false alarms:
-stack-protector epilogues, `__FILE__` paths, thunks, `b .` in assembly), 5 inconclusive, 3
-unsupported; 32.6% of code bytes proved; 518 initialised objects compared, none differs. 86
-of 135 units were skipped by cverif (the `@` in CMSIS's `cmsis_compiler.h`, cverif issue
-6), including the bootloader's own logic and the SE driver. Constant time: 8 violations, the
-private-key range checks (by design), AES branches on the key-length field (spec too broad),
-and one real secret-indexed S-box lookup in `aes_encrypt_key128` (table in DTCM, uncached,
-on this chip).
+**Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/),
+[findings](../../results/onekey/pro-bootloader/2.8.4/findings.md)): reproduces (fields of
+the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from 0x3f8 to
+0x400). With cverif 0.1.4: 700 functions proved, 67.5% of code bytes (58.0% of source
+statements and branches; 32.6% with 0.1.1, when the CMSIS units were skipped); 678
+initialised objects compared, none differs. 36 mismatches, all cverif false alarms (an
+argument pointed at the stack guard, HAL `__weak` callbacks compared in place of the
+bootloader's, an inline atomic, a static function fitted to its callers, a struct template
+copied by `memcpy`, a DMA handle placed in peripheral space). 9 of 135 units are still
+skipped, six of them for defining a HAL callback the HAL defines `__weak` (cverif issue 24).
+
+Constant time, 57 violations: one small **timing leak**: trezor-crypto's `bn_cmov` and
+`bn_cnegate` open with `assert((int)(cond == 1) | (int)(cond == 0))`, meant to be
+branch-free; the bootloader is built without `NDEBUG` and GCC compiles it into two branches
+on the secret `cond`, which `point_multiply` passes from the scalar's digits once per window.
+The secret scalar here is the ephemeral ECDH key of the MCU–SE session-key exchange
+(`se_sync_session_key_ex`), a fresh key per session, and the difference is about a cycle per
+call. Secret-indexed loads (`pmult[digit]` in `point_multiply`, Gladman AES's tables in
+`aes_encrypt_key128`) are in DTCM, uncached on the Cortex-M7, so they should not show in
+timing. The rest: rejection sampling and key-range checks (by design), branches on SE frame
+lengths and transfer status (on the wire), and public data cverif takes as secret in
+callees (curve constants in flash, the SE's public key, the `ensure`/`__fatal_error` path
+through display, touch and I2C).
 
 **Firmware 4.21.0**: reproduces (same comparison: the published image with signature,
 sigmask, code hashes, hash_block and hdrlen zeroed is byte-identical to the build, sha256
 `29b83635...`). cverif has not finished on it yet: the 529 C units are one flag group, and
 a run with the default budget did not complete in four hours on a shared machine. The
 target is set up to run with `HWW_WORK_LIMIT=30000`; results go to
-`results/onekey/pro/4.21.0/` when a run completes. Expect the same CMSIS skips as the
-bootloader (cverif issue 6), which would leave out the HAL, the SE driver and much of
-`embed/`.
+`results/onekey/pro/4.21.0/` when a run completes. With cverif 0.1.4 the CMSIS units are read (issue 6 fixed); units
+that define a HAL `__weak` callback are still skipped (issue 24).
 
 ## 7. Open questions
 

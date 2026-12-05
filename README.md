@@ -28,7 +28,7 @@ how it is done, and the [results](results/).
 
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.4, full run: 753 functions proved, 59.5% of code bytes; 207 mismatches, none a real difference (cverif false alarms, or inputs needing undefined behaviour); constant-time violations being triaged |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.4, full run: 753 functions proved, 59.5% of code bytes; 207 mismatches, none a real difference (cverif false alarms, or inputs needing undefined behaviour); constant time: low-severity timing dependence of the Cortex-M3's variable-time multiplies (`umull`/`umlal`) on secret limbs in `bn_multiply`, curve25519 and libsecp256k1 |
 | Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.4: 491 functions proved, 37.9% of code bytes (62.8% of source statements); 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1 and without `-mcmse` read as secure: re-run queued |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
@@ -36,7 +36,7 @@ how it is done, and the [results](results/).
 | Trezor | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` bootloaders | C + Rust UI | reproduce (2.1.16, 2.1.18, 2.1.18); cverif 0.1.4: 445, 455, 507 functions proved (33.4%, 40.3%, 45.8% of code bytes); 42, 35, 37 mismatches, all cverif false alarms; no constant-time violation |
 | Trezor | `trezor/t3w1boot` Safe 7 bootloader | C + Rust UI, `TRZQ` header | reproduces (2.1.16); cverif 0.1.4: 762 functions proved, 38.8% of code bytes; 59 mismatches: 51 cverif false alarms, 7 floating-point contractions C allows, 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3w1` Safe 7 | core: secmon + kernel + coreapp | reproduces (2.13.1), embedded secmon reproduces too; verify queued |
-| OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); published, cverif 0.1.1: re-run |
+| OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); cverif 0.1.4: 700 functions proved, 67.5% of code bytes; 36 mismatches, all cverif false alarms; constant time: one low-severity timing leak (trezor-crypto's `bn_cmov`/`bn_cnegate` asserts compiled into branches on the secret condition, built without `NDEBUG`; reached with the MCU–SE session's ephemeral ECDH key) |
 | OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
 | OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork | reproduces (3.21.0); verify to run |
 | KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); verify to run |
@@ -120,7 +120,7 @@ mismatches and constant-time violations in the result's `findings.json`, see
 [docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`).
 Every result is being produced again with cverif 0.1.4, in this order (64 jobs, no deadline):
 
-1. done: `trezor/t3t1boot 2.1.16`, `trezor/t1b1 1.14.3`, `onekey/pro-bootloader 2.8.4`,
+1. done and triaged: `trezor/t3t1boot 2.1.16`, `trezor/t1b1 1.14.3`, `onekey/pro-bootloader 2.8.4`,
    `trezor/t3w1boot 2.1.16`, `trezor/t2t1boot 2.1.16`, `trezor/t2b1boot 2.1.18`,
    `trezor/t3b1boot 2.1.18`
 2. (running) `onekey/classic1s 3.21.0`
@@ -129,7 +129,7 @@ Every result is being produced again with cverif 0.1.4, in this order (64 jobs, 
    `trezor/t3b1 2.13.1` (large: kernel and application)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 34 open; 17 fixed in 0.1.4).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 36 open; 17 fixed in 0.1.4).
 
 ## Layout
 

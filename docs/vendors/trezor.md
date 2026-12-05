@@ -265,6 +265,26 @@ calls to `memcpy`/`memset` (which are Rust `compiler_builtins` thunks in these i
 reported as mismatches. None of the mismatches triaged so far is a difference between
 the published code and its source.
 
+### Constant-time observations
+
+- **Asserts in the constant-time bignum helpers.** trezor-crypto's `bn_cmov` and `bn_cnegate`
+  start with `assert((int)(cond == 1) | (int)(cond == 0))` (bitwise `|`, "to ensure
+  constant-time"). Built without `NDEBUG`, GCC compiles it to `cmp #1; beq; cbz`: a branch on
+  the secret condition, about one cycle. Core builds don't define `NDEBUG` (core's
+  `rtl/inc/assert.h` then calls `__assert_impl`): in the Safe 7 firmware 2.13.1 the
+  application's `bn_cmov` and `bn_cnegate` (called by `point_multiply`, once per window, with
+  the scalar's digit signs) and the secure monitor's `bn_cmov` have the branch. Which
+  operations reach `point_multiply` with a secret scalar (secp256k1 signing goes through
+  libsecp256k1-zkp) is not traced here. Trezor One defines `NDEBUG`: no branch. Classified low
+  severity. The same code in the OneKey Pro bootloader: `results/onekey/pro-bootloader/2.8.4`.
+  To check a build: disassemble `bn_cmov` and look for a call to `__assert_impl` or
+  `__assert_func`.
+- **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL` finish early on operands below 2^16
+  (TRM instruction timings), and secret limbs reach them in `bn_multiply`, curve25519 and
+  libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which the pipeline
+  doesn't give cverif). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
+  (`results/trezor/t1b1/1.14.3`, `ct-umull`, `ct-field-asm`).
+
 ## 8. Open questions
 
 - The T3W1 bootloader 2.1.17 (`releases.json` for core 2.13.1) is not in the data
