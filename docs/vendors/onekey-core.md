@@ -197,7 +197,8 @@ branch-free; the bootloader is built without `NDEBUG` and GCC compiles it into t
 on the secret `cond`, which `point_multiply` passes from the scalar's digits once per window.
 The secret scalar here is the ephemeral ECDH key of the MCU–SE session-key exchange
 (`se_sync_session_key_ex`), a fresh key per session, and the difference is about a cycle per
-call. Secret-indexed loads (`pmult[digit]` in `point_multiply`, Gladman AES's tables in
+call. Trezor fixed the assert upstream (`assert(cond <= 1)`, trezor-firmware `7829d7c7`,
+2026-11-16); OneKey was pointed to that commit on 2026-12-06. Secret-indexed loads (`pmult[digit]` in `point_multiply`, Gladman AES's tables in
 `aes_encrypt_key128`) are in DTCM, uncached on the Cortex-M7, so they should not show in
 timing. The rest: rejection sampling and key-range checks (by design), branches on SE frame
 lengths and transfer status (on the wire), and public data cverif takes as secret in
