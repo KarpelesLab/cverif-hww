@@ -62,12 +62,17 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Zero-fill of an uninitialised VLA (-ftrivial-auto-var-init=zero)",
-   "summary": "`b58tobin` (`b58_almostmaxint_t outi[outisz]`), `base58_encode_check` (`uint8_t buf[datalen + 32]`) and `base58_decode_check` (`uint8_t d[datalen + 4]`) declare a VLA without initialiser; the binary first calls `memset(v, 0, size)` on it, as `-ftrivial-auto-var-init=zero` requires, then makes the source's calls in the source's order.",
+   "title": "Zero-fill of uninitialised locals (-ftrivial-auto-var-init=zero)",
+   "summary": "The binary zero-fills, with `memset`, the locals the source leaves uninitialised, as `-ftrivial-auto-var-init=zero` requires: the VLAs of `b58tobin` (`outi[outisz]`), `base58_encode_check` (`buf[datalen + 32]`), `base58_decode_check` (`d[datalen + 4]`), and the `ALIGN(16)` ge25519 points and bignums of the ed25519 functions (`curve25519_scalarmult_basepoint` starts with four `memset` calls: `s`, `yplusz`, `zminusy`, `p`; `ed25519_sign_ext*` with five). The counterexamples are a call made before the source writes the local (`yplusz` at the aligned frame's offset 208 when `memzero(&s, ...)` runs), where the source's bytes are unspecified and the binary's are zero. The calls are otherwise the source's, in its order.",
    "functions": [
     "b58tobin",
     "base58_encode_check",
-    "base58_decode_check"
+    "base58_decode_check",
+    "ed25519_sign_ext",
+    "ed25519_sign_ext_sha3",
+    "ed25519_sign_ext_keccak",
+    "ed25519_scalarmult_keccak",
+    "curve25519_scalarmult_basepoint"
    ],
    "cverif_issue": 20
   },
@@ -77,10 +82,13 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "recovery_word: a repeated strlen() folded into one call",
-   "summary": "`recovery_scrambledword` (inlined into `recovery_word`) computes `strlen(word)` and then calls `memcpy(buffer, word, strlen(word))`; GCC reuses the first result, so the binary calls `strlen` once and then `memcpy` with that length (issue 21).",
+   "title": "Library calls treated as writing memory (strlen, memcmp)",
+   "summary": "GCC knows `strlen` writes no memory and returns the same value for an unchanged string; cverif treats it as any call (issue 21). `recovery_word`: `recovery_scrambledword` (inlined) computes `strlen(word)` and calls `memcpy(buffer, word, strlen(word))`; the binary calls `strlen` once. `webusb_control_vendor_request`: the binary loads `webusb_https_url` once (`ldr r4` at 0x804f66a) and passes it to both `strlen` and `memcpy`; in the counterexample the static changes during `strlen` (0xd7660005 → 0x528a0000). `render_address_dialog`: `coin->cashaddr_prefix` is kept in `r9` across `strlen` and passed to `strncmp` (0x8024072–0x802408a); the source reads it again, and in the counterexample `strlen` changed it. `tx_input_verify_nonownership`: the binary loads `txinput->ownership_proof.size` once (`ldrh sl` at 0x8022ce0) and tests it after the first `memcmp`; the source reads it again, and in the counterexample `memcmp` changed it (`>= 4` before, `< 6` after), so the source returns early where the binary goes on to the second `memcmp`.",
    "functions": [
-    "recovery_word"
+    "recovery_word",
+    "webusb_control_vendor_request",
+    "render_address_dialog",
+    "tx_input_verify_nonownership"
    ],
    "cverif_issue": 21
   },
@@ -120,6 +128,77 @@
    "summary": "The counterexample has `area->num_subareas == 5` (the path in cverif's explanation takes the loop at `flash_area.c:261` five times), so the source reads `area->subarea[4]`, past `flash_subarea_t subarea[4]`: undefined behaviour, from which GCC may assume at most 4 iterations. Every `flash_area_t` in the firmware has at most 4 sub-areas.",
    "functions": [
     "flash_area_erase"
+   ]
+  },
+  {
+   "id": "canary-alias",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Counterexample points an argument at __stack_chk_guard",
+   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard` (`0x2001fff8`, a linker-script address): `key == 0x2001ffdc`, `session == 0x2001ff92`, `out == 0x2001fffb`, `norcow_version == 0x2001fff8`, `len == 0x2001fffa`, `r == 0x2001fff8`, .... The source's stores through it overwrite the canary, the binary's epilogue check fails and calls `__stack_chk_fail` (named `memzero` in flag group 1, issue 19). No caller can pass the address of the guard, an object the compiler introduces (issue 23); every path's binary condition compares `*(u32 *)0x2001fff8`. In `get_features` the pointer (`resp`, 0x2001ffa9–0x2001ffac) lands on the function's own copy of the canary in its frame, which no caller can point at either.",
+   "functions": [
+    "pbkdf2_hmac_sha256_Final",
+    "pbkdf2_hmac_sha512_Final",
+    "session_clearCache",
+    "serialize_p2tr_witness",
+    "op_return_to_script_pubkey",
+    "norcow_init",
+    "winusb_descriptor_request",
+    "winusb_control_vendor_request",
+    "secp256k1_keypair_load",
+    "secp256k1_gej_double",
+    "tx_serialize_output",
+    "base32_8to5",
+    "get_features"
+   ],
+   "cverif_issue": 23
+  },
+  {
+   "id": "ecmult-table-size",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "secp256k1_ecmult_odd_multiples_table specialised for its callers",
+   "summary": "The static function's two callers pass `ECMULT_TABLE_SIZE(WINDOW_A)` and `ECMULT_CONST_TABLE_SIZE` (`1L << (w - 2)`, at least 8); GCC compiled the loop for `n >= 2`. cverif's counterexample has `n = 0x80000000` (negative), where the source skips the loop (issue 12: 0.1.2 fits static functions to array lengths their callers pass, not to shifted constants).",
+   "functions": [
+    "secp256k1_ecmult_odd_multiples_table"
+   ],
+   "cverif_issue": 12
+  },
+  {
+   "id": "static-same-name",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Two static functions named erase_sector",
+   "summary": "`norcow.c` (flag group 0) and `flash_area.c` (flag group 1) each define a static `erase_sector`; GCC inlined `flash_area.c`'s, so the binary's only `erase_sector` (0x8049934, `.text.erase_sector` from `norcow.o` in the link map) is `norcow.c`'s, which group 0 proves. Group 1 compared it with `flash_area.c`'s source and reported a mismatch (`binary returns without executing svc 0`). `verify.py` now keeps, for a function two groups report, the result of the group holding the unit the link map names (from 2026-12-05)."
+  },
+  {
+   "id": "zero-init-memset",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "u2fhid_read_start: `= {0}` of a 7.6 KB local done by memset",
+   "summary": "`U2F_ReadBuffer readbuffer = {0}; memzero(&readbuffer, sizeof(readbuffer));` (`u2f.c:187`): the binary calls `memset(sp+4, 0, 7624)`, then `memzero(sp+4, 7624)` (0x802e482–0x802e498), the source's two steps in its order. cverif expects no call for the initializer and reports the `memset` where the source calls `explicit_bzero` (issue 29).",
+   "functions": [
+    "u2fhid_read_start"
+   ],
+   "cverif_issue": 29
+  },
+  {
+   "id": "poly1305-leftover",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "medium",
+   "title": "poly1305_update: counterexample has leftover >= 16",
+   "summary": "The path has `st->leftover != 0` and `bytes < 16 - st->leftover` with the subtraction wrapping, i.e. `leftover > 16`: then `st->buffer[st->leftover + i]` writes past the 16-byte buffer (undefined behaviour), and the binary's equivalent test `bytes + leftover >= 16` decides otherwise. `leftover` is only ever stored as 0 or a count below 16 (`poly1305-donna.c`).",
+   "functions": [
+    "poly1305_update"
    ]
   },
   {

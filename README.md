@@ -28,7 +28,7 @@ how it is done, and the [results](results/).
 
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); published: first pass with cverif 0.1.3 (30-min deadline), 679 functions proved, 56.7% of code bytes, 11 mismatches still to triage; full run with 0.1.4 running |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.4, full run: 753 functions proved, 59.5% of code bytes; 207 mismatches, none a real difference (cverif false alarms, or inputs needing undefined behaviour); constant-time violations being triaged |
 | Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.4: 491 functions proved, 37.9% of code bytes (62.8% of source statements); 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1 and without `-mcmse` read as secure: re-run queued |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
@@ -128,7 +128,7 @@ Every result is being produced again with cverif 0.1.4, in this order (64 jobs, 
    `trezor/t3b1 2.13.1` (large: kernel and application)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 28 open; 17 fixed in 0.1.4).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 29 open; 17 fixed in 0.1.4).
 
 ## Layout
 

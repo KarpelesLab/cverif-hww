@@ -1,108 +1,111 @@
-PROVED       nmi_handler                                        68 bytes     2 paths      98 ms
-PROVED       hard_fault_handler                                 28 bytes     1 paths      27 ms
-PROVED       sys_tick_handler                                   56 bytes     1 paths      28 ms
-PROVED       mem_manage_handler                                 28 bytes     1 paths      29 ms
-PROVED       layoutButtonNo                                    100 bytes     2 paths     179 ms  (modulo oledDrawString: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       layoutButtonYes                                   104 bytes     2 paths     179 ms  (modulo oledDrawStringRight: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      layoutDialog                                      420 bytes    52 paths  429266 ms  path limit; 52 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins no-cut-pair  (modulo oledDrawString: BOUNDED, oledDrawStringCenter: BOUNDED, oledDrawStringRight: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      layoutDialogEx                                    428 bytes    52 paths  427580 ms  path limit; 52 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large  (modulo oledDrawString: BOUNDED, oledDrawStringCenter: BOUNDED, oledDrawStringRight: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      layoutProgressUpdate                              176 bytes    26 paths  300051 ms  time limit; 26 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      layoutProgress                                    284 bytes   722 paths  437459 ms  path limit; 722 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large  (modulo oledDrawStringCenter: BOUNDED, oledBox: BOUNDED, oledFrame: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     random_buffer                                     148 bytes     1 paths  404388 ms  binary calls memzero, which the source does not call at this point
-PROVED       setupApp                                          156 bytes     1 paths     135 ms  (modulo random_buffer: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-UNSUPPORTED  mpu_config_firmware                               260 bytes     0 paths     137 ms  instruction `msr CONTROL, r3` at 0x804c9ce: switching stacks is not modelled
-PROVED       timer_init                                         80 bytes     1 paths      66 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       delay                                              52 bytes     7 paths    1125 ms
-MISMATCH     data2hex                                          100 bytes     0 paths   12370 ms  binary calls memzero, which the source does not call at this point
-PROVED       fault_handler                                      72 bytes     1 paths      63 ms  (modulo layoutDialog: BOUNDED)
-PROVED       __stack_chk_fail                                   28 bytes     1 paths      30 ms
-PROVED       buttonUpdate                                      188 bytes    25 paths    2890 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      __fatal_error                                     296 bytes     0 paths  300065 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-PROVED       error_shutdown                                     68 bytes     1 paths      64 ms  (modulo layoutDialog: BOUNDED)
-PROVED       show_wipe_code_screen                              48 bytes     1 paths      32 ms
-PROVED       show_pin_too_many_screen                           48 bytes     1 paths      33 ms
-PROVED       hal_delay                                          68 bytes     7 paths    2889 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       hal_ticks_ms                                       44 bytes     1 paths     109 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       drbg_init                                          80 bytes     1 paths     262 ms  (modulo random_buffer: MISMATCH, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       tc_fault_handler                                   32 bytes     1 paths      36 ms  (modulo __fatal_error: BOUNDED)
-PROVED       fontCharWidth                                      80 bytes     3 paths     398 ms
-PROVED       fontCharData                                       84 bytes     3 paths     339 ms
-PROVED       oledClear                                          56 bytes     1 paths      46 ms
-BOUNDED      oledRefresh                                       196 bytes    38 paths  300078 ms  time limit; 38 paths proved; induction step-failed: argument 2 of call #1 to spi_send: source gives 0x7f, binary gives 0x80 for mem[0x200171a9]=0x01 mem[0x87efe672]=0x7f mem[0x98081e22]=0x80 (step, cut at 0x804de0e 0x804de1e 0x804de26 0x804de52 0x804de62 0x804de6a); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       oledClearPixel                                     88 bytes     6 paths    1002 ms
-PROVED       oledStringWidth                                   152 bytes    18 paths    3421 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      oledDrawString                                    240 bytes   368 paths  300063 ms  path limit; 368 paths proved; induction base-failed: binary calls fontCharWidth, which the source does not call at this point (base case, cut at 0x804df96); joins no-cut-pair  (modulo oledBox: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      oledDrawStringCenter                              172 bytes   683 paths  263320 ms  path limit; 683 paths proved; induction callee-loop: the function's own body has no loop; oledDrawString, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-cut-pair  (modulo oledDrawString: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      oledDrawStringRight                               168 bytes   683 paths  230984 ms  path limit; 683 paths proved; induction callee-loop: the function's own body has no loop; oledDrawString, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-cut-pair  (modulo oledDrawString: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       oledDrawBitmap                                     52 bytes     1 paths      52 ms  (modulo oled_draw_bitmap_flip: BOUNDED)
-PROVED       oledDrawBitmapFlip                                 52 bytes     1 paths      47 ms  (modulo oled_draw_bitmap_flip: BOUNDED)
-BOUNDED      oledInvert                                        136 bytes     6 paths  314283 ms  step limit; 6 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804e232 0x804e234); joins no-join
-BOUNDED      oledBox                                           196 bytes    15 paths  302408 ms  step limit; 15 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804e30c 0x804e30e); joins no-join
-PROVED       oledHLine                                         104 bytes     3 paths  222202 ms
-BOUNDED      oledFrame                                         826 bytes    23 paths  304487 ms  time limit; 23 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x804e41c 0x804e474); joins no-join
-BOUNDED      oledSwipeLeft                                      88 bytes     0 paths  300030 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-BOUNDED      oledSCA                                           236 bytes     3 paths  300066 ms  work limit; 3 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair
-BOUNDED      oledSCAInside                                     248 bytes     3 paths  300251 ms  work limit; 3 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair
-PROVED       flash_sector_size                                  68 bytes     2 paths     194 ms
-PROVED       flash_sector_find                                  88 bytes     8 paths    2755 ms
-PROVED       flash_get_address                                  76 bytes     3 paths     440 ms
-PROVED       flash_unlock_write                                 48 bytes     1 paths      75 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       flash_lock_write                                   56 bytes     2 paths     173 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     flash_write_byte                                   96 bytes     4 paths    1724 ms  binary reads 1 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804cf88) where the source does not
-MISMATCH     flash_write_word                                  100 bytes     5 paths    2058 ms  binary reads 4 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804cfee) where the source does not
-PROVED       flash_sector_erase                                 52 bytes     1 paths      77 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     flash_write_block                                 100 bytes     5 paths    2483 ms  binary reads 4 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804d054) where the source does not
-PROVED       flash_area_get_address                            116 bytes    10 paths    2210 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      flash_area_write_byte                             148 bytes    40 paths   27748 ms  loop bound (40 branches per path); 40 paths proved; induction callee-loop: the function's own body has no loop; get_sector_and_offset, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo flash_write_byte: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      flash_area_write_word                             148 bytes    40 paths   27935 ms  loop bound (40 branches per path); 40 paths proved; induction callee-loop: the function's own body has no loop; get_sector_and_offset, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo flash_write_word: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      flash_area_write_block                            152 bytes    40 paths   41763 ms  loop bound (40 branches per path); 40 paths proved; induction callee-loop: the function's own body has no loop; get_sector_and_offset, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo flash_write_block: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     flash_area_erase                                  288 bytes    15 paths  248377 ms  argument 2 of call #1 to <indirect call>: source gives 0x1, binary gives 0x0 for r0=0x10012 r1=0xa68001cc mem[0x10014]=0x00 mem[0x10015]=0x00 mem[0x10018]=0x00 mem[0x10019]=0x00 mem[0x1001c]=0x00 mem[0x1001d]=0x00 mem[0x10020]=0x00 mem[0x10021]=0x00
-PROVED       memory_write_unlock                                60 bytes     1 paths      60 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       memory_bootloader_hash                             68 bytes     1 paths      60 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       memory_firmware_hash                              188 bytes    14 paths   43258 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       bn_format_amount                                   88 bytes     1 paths     297 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       compute_firmware_fingerprint                      112 bytes     1 paths   46067 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-UNSUPPORTED  compute_firmware_fingerprint_for_verifymessage    228 bytes     0 paths      23 ms  array initializer must be brace-enclosed (legacy/fw_signatures.c:142)
-BOUNDED      signatures_match                                  424 bytes   210 paths  300037 ms  time limit; 210 paths proved; induction callee-loop: the function's own body has no loop; signatures_ok, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join  (modulo compute_firmware_fingerprint_for_verifymessage: UNSUPPORTED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      oled_draw_bitmap_flip                             304 bytes   143 paths  433113 ms  path limit; 143 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804db14); joins no-cut-pair  (for flip in {0, 1}: all callers)
-PROVED       wait_random                                       108 bytes     8 paths    1367 ms  (modulo random_buffer: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     svc_handler_main                                  248 bytes     1 paths    7378 ms  binary calls memzero, which the source does not call at this point
-PROVED       time_estimate_clock_cycles_ms                      56 bytes     1 paths      71 ms
-PROVED       time_estimate_pbkdf2_ms                            64 bytes     1 paths     185 ms
-MISMATCH     usbd_register_set_config_callback                 108 bytes     1 paths    2767 ms  binary calls memzero, which the source does not call at this point
-PROVED       usb21_setup                                        80 bytes     1 paths     127 ms  (modulo usbd_register_set_config_callback: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     usb21_standard_get_descriptor                     292 bytes    37 paths  341621 ms  binary calls memzero, which the source does not call at this point
-PROVED       usb21_set_config                                   56 bytes     1 paths      38 ms
-PROVED       _usbd_standard_request                            280 bytes    32 paths    4539 ms  (modulo usb_standard_get_descriptor: MISMATCH, usb_standard_set_address: MISMATCH, usb_standard_set_configuration: BOUNDED, usb_standard_get_configuration: MISMATCH, usb_standard_set_interface: MISMATCH, usb_standard_get_interface: MISMATCH, usb_standard_device_get_status: MISMATCH, usb_standard_interface_get_status: MISMATCH, usb_standard_endpoint_get_status: MISMATCH)
-MISMATCH     usb_standard_get_descriptor                       760 bytes     0 paths  403381 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_set_address                           80 bytes     3 paths   10579 ms  binary calls memzero, which the source does not call at this point
-BOUNDED      usb_standard_set_configuration                    204 bytes    25 paths  305075 ms  time limit; 25 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     usb_standard_get_configuration                     80 bytes     0 paths   16959 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_set_interface                        128 bytes     3 paths   41219 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_get_interface                        112 bytes     1 paths   20652 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_device_get_status                     64 bytes     0 paths   15676 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_interface_get_status                  64 bytes     0 paths   15671 ms  binary calls memzero, which the source does not call at this point
-MISMATCH     usb_standard_endpoint_get_status                   80 bytes     0 paths   38207 ms  binary calls memzero, which the source does not call at this point
-PROVED       usb_standard_endpoint_stall                        56 bytes     1 paths      44 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       usb_standard_endpoint_unstall                      56 bytes     1 paths      42 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       webusb_setup                                       60 bytes     1 paths      41 ms  (modulo usbd_register_set_config_callback: MISMATCH)
-MISMATCH     webusb_control_vendor_request                     132 bytes    37 paths  133494 ms  argument 2 of call #2 to memcpy: source gives 0x0, binary gives 0x2422c101 for r0=0x455fc r1=0x1f262fee r2=0x1f266ff0 r3=0xcce02006 ret0:strlen=0x9 ret1:memcpy=0x80000003 stk0=0x7febafe7 mem[0x1f262fef]=0x01 mem[0x1f262ff0]=0x01 mem[0x1f262ff1]=0x00 mem[0x1f262ff2]=0x02 mem[0x1f262ff3]=0x00 mem[0x1f266ff0]=0x00 mem[0x1f266ff1]=0x00 mem[0x1f266ff2]=0x00
-PROVED       webusb_set_config                                  56 bytes     1 paths      36 ms
-MISMATCH     erase_sector                                      188 bytes     0 paths     926 ms  binary returns without executing `svc 0`
-BOUNDED      memcpy                                            236 bytes    44 paths     296 ms  work limit; 44 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x8050a84); joins no-cut-pair  (library: memcpy)
-BOUNDED      strlen                                             92 bytes    26 paths     231 ms  work limit; 26 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8050b1c); joins no-cut-pair  (library: strlen)
-BOUNDED      memset                                            160 bytes    84 paths     308 ms  work limit; 84 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x80523ba); joins no-cut-pair  (library: memset)
+PROVED       nmi_handler                                        68 bytes     2 paths      92 ms  (cached)
+PROVED       hard_fault_handler                                 28 bytes     1 paths      24 ms  (cached)
+PROVED       sys_tick_handler                                   56 bytes     1 paths      35 ms  (cached)
+PROVED       mem_manage_handler                                 28 bytes     1 paths      24 ms  (cached)
+PROVED       layoutButtonNo                                    100 bytes     2 paths    1600 ms  (cached)  (modulo oledDrawString: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       layoutButtonYes                                   104 bytes     2 paths    1468 ms  (cached)  (modulo oledDrawStringRight: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      layoutDialog                                      420 bytes     0 paths  300056 ms  time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo oledDrawString: BOUNDED, oledDrawStringCenter: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      layoutDialogEx                                    428 bytes    52 paths  426895 ms  path limit; 52 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large  (modulo oledDrawString: BOUNDED, oledDrawStringCenter: BOUNDED, oledDrawStringRight: BOUNDED, oledInvert: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      layoutProgressUpdate                              176 bytes     2 paths  300048 ms  time limit; 2 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      layoutProgress                                    284 bytes   722 paths  441569 ms  path limit; 722 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large  (modulo oledDrawStringCenter: BOUNDED, oledBox: BOUNDED, oledFrame: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     random_buffer                                     148 bytes     1 paths  402475 ms  binary calls memzero, which the source does not call at this point
+PROVED       setupApp                                          156 bytes     1 paths     518 ms  (cached)  (modulo random_buffer: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+UNSUPPORTED  mpu_config_firmware                               260 bytes     0 paths     143 ms  (cached)  instruction `msr CONTROL, r3` at 0x804c9ce: switching stacks is not modelled
+PROVED       timer_init                                         80 bytes     1 paths     119 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       delay                                              52 bytes     7 paths    1073 ms  (cached)
+MISMATCH     data2hex                                          100 bytes     0 paths    1536 ms  binary calls memzero, which the source does not call at this point
+PROVED       fault_handler                                      72 bytes     1 paths     104 ms  (cached)  (modulo layoutDialog: BOUNDED)
+PROVED       __stack_chk_fail                                   28 bytes     1 paths      24 ms  (cached)
+PROVED       buttonUpdate                                      188 bytes    25 paths    2674 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      __fatal_error                                     296 bytes     0 paths  300054 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       error_shutdown                                     68 bytes     1 paths     100 ms  (cached)  (modulo layoutDialog: BOUNDED)
+PROVED       show_wipe_code_screen                              48 bytes     1 paths      30 ms  (cached)
+PROVED       show_pin_too_many_screen                           48 bytes     1 paths      27 ms  (cached)
+PROVED       hal_delay                                          68 bytes     7 paths    2811 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       hal_ticks_ms                                       44 bytes     1 paths      96 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       drbg_init                                          80 bytes     1 paths     450 ms  (cached)  (modulo random_buffer: MISMATCH, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       tc_fault_handler                                   32 bytes     1 paths      27 ms  (cached)  (modulo __fatal_error: BOUNDED)
+PROVED       fontCharWidth                                      80 bytes     3 paths     376 ms  (cached)
+PROVED       fontCharData                                       84 bytes     3 paths     321 ms  (cached)
+PROVED       oledClear                                          56 bytes     1 paths      63 ms  (cached)
+PROVED       oledRefresh                                       196 bytes    11 paths  117842 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       oledClearPixel                                     88 bytes     6 paths     967 ms  (cached)
+PROVED       oledStringWidth                                   152 bytes    18 paths    3132 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      oledDrawString                                    240 bytes   368 paths  239556 ms  (cached)  path limit; 368 paths proved; induction base-failed: binary calls fontCharWidth, which the source does not call at this point (base case, cut at 0x804df96); joins no-cut-pair  (modulo oledBox: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      oledDrawStringCenter                              172 bytes   683 paths  202842 ms  (cached)  path limit; 683 paths proved; induction callee-loop: the function's own body has no loop; oledDrawString, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-cut-pair  (modulo oledDrawString: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      oledDrawStringRight                               168 bytes   683 paths  172398 ms  (cached)  path limit; 683 paths proved; induction callee-loop: the function's own body has no loop; oledDrawString, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-cut-pair  (modulo oledDrawString: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       oledDrawBitmap                                     52 bytes     1 paths     549 ms  (cached)  (modulo oled_draw_bitmap_flip: BOUNDED)
+PROVED       oledDrawBitmapFlip                                 52 bytes     1 paths     545 ms  (cached)  (modulo oled_draw_bitmap_flip: BOUNDED)
+BOUNDED      oledInvert                                        136 bytes     0 paths  300699 ms  time limit; 0 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804e232 0x804e234); joins no-join
+BOUNDED      oledBox                                           196 bytes     0 paths  300091 ms  time limit; 0 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804e30c 0x804e30e); joins no-join
+PROVED       oledHLine                                         104 bytes     3 paths  140602 ms  (cached)
+BOUNDED      oledFrame                                         826 bytes    55 paths  323599 ms  work limit; 55 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x804e41c 0x804e474); joins no-join
+BOUNDED      oledSwipeLeft                                      88 bytes     0 paths  300104 ms  time limit; 0 paths proved; induction budget: time limit (base case, cut at 0x804e6fa 0x804e6fa); joins no-join  (modulo memmove: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      oledSCA                                           236 bytes     3 paths  300810 ms  (cached)  work limit; 3 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair
+BOUNDED      oledSCAInside                                     248 bytes     3 paths  301175 ms  (cached)  work limit; 3 paths proved; induction budget: work limit (step, cut at 0x804e886); joins no-cut-pair
+PROVED       flash_sector_size                                  68 bytes     2 paths     167 ms  (cached)
+PROVED       flash_sector_find                                  88 bytes     8 paths    2469 ms  (cached)
+PROVED       flash_get_address                                  76 bytes     3 paths     405 ms  (cached)
+PROVED       flash_unlock_write                                 48 bytes     1 paths      72 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_lock_write                                   56 bytes     2 paths     191 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     flash_write_byte                                   96 bytes     4 paths     320 ms  binary reads 1 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804cf88) where the source does not
+MISMATCH     flash_write_word                                  100 bytes     5 paths     342 ms  binary reads 4 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804cfee) where the source does not
+PROVED       flash_sector_erase                                 52 bytes     1 paths      75 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     flash_write_block                                 100 bytes     5 paths     438 ms  binary reads 4 byte(s) of the volatile object at (r1 + mem0.32[(4*zext32(r0:16) + 134754284)]) (instruction at 0x804d054) where the source does not
+PROVED       flash_area_get_address                            116 bytes    10 paths    2246 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_byte                             148 bytes     8 paths    2336 ms  (cached)  (modulo flash_write_byte: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_word                             148 bytes     8 paths    2420 ms  (cached)  (modulo flash_write_word: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_block                            152 bytes     9 paths    2751 ms  (cached)  (modulo flash_write_block: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     flash_area_erase                                  288 bytes    15 paths  179242 ms  argument 2 of call #1 to <indirect call>: source gives 0x1, binary gives 0x0 for r0=0x10012 r1=0xa68001cc mem[0x10014]=0x00 mem[0x10015]=0x00 mem[0x10018]=0x00 mem[0x10019]=0x00 mem[0x1001c]=0x00 mem[0x1001d]=0x00 mem[0x10020]=0x00 mem[0x10021]=0x00
+PROVED       memory_write_unlock                                60 bytes     1 paths      87 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       memory_bootloader_hash                             68 bytes     1 paths      68 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       memory_firmware_hash                              188 bytes    14 paths   38543 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       bn_format_amount                                   88 bytes     1 paths     789 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       compute_firmware_fingerprint                      112 bytes     1 paths   42688 ms  (cached)  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+UNSUPPORTED  compute_firmware_fingerprint_for_verifymessage    228 bytes     0 paths      20 ms  (cached)  array initializer must be brace-enclosed (legacy/fw_signatures.c:142)
+BOUNDED      signatures_match                                  424 bytes   379 paths  300451 ms  work limit; 379 paths proved; induction callee-loop: the function's own body has no loop; signatures_ok, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins budget  (modulo compute_firmware_fingerprint_for_verifymessage: UNSUPPORTED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      oled_draw_bitmap_flip                             304 bytes   143 paths  333435 ms  (cached)  path limit; 143 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x804db14); joins no-cut-pair  (for flip in {0, 1}: all callers)
+PROVED       wait_random                                       108 bytes     8 paths    1604 ms  (cached)  (modulo random_buffer: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     svc_handler_main                                  248 bytes     1 paths    2593 ms  binary calls memzero, which the source does not call at this point
+PROVED       time_estimate_clock_cycles_ms                      56 bytes     1 paths      67 ms  (cached)
+PROVED       time_estimate_pbkdf2_ms                            64 bytes     1 paths     177 ms  (cached)
+MISMATCH     usbd_register_set_config_callback                 108 bytes     1 paths     486 ms  binary calls memzero, which the source does not call at this point
+PROVED       usb21_setup                                        80 bytes     1 paths     605 ms  (cached)  (modulo usbd_register_set_config_callback: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     usb21_standard_get_descriptor                     292 bytes    37 paths  330819 ms  binary calls memzero, which the source does not call at this point
+PROVED       usb21_set_config                                   56 bytes     1 paths     292 ms  (cached)
+PROVED       _usbd_standard_request                            280 bytes    32 paths    6061 ms  (cached)  (modulo usb_standard_get_descriptor: MISMATCH, usb_standard_set_address: MISMATCH, usb_standard_set_configuration: BOUNDED, usb_standard_get_configuration: MISMATCH, usb_standard_set_interface: MISMATCH, usb_standard_get_interface: MISMATCH, usb_standard_device_get_status: MISMATCH, usb_standard_interface_get_status: MISMATCH, usb_standard_endpoint_get_status: MISMATCH)
+MISMATCH     usb_standard_get_descriptor                       760 bytes     0 paths  396254 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_set_address                           80 bytes     3 paths    1524 ms  binary calls memzero, which the source does not call at this point
+BOUNDED      usb_standard_set_configuration                    204 bytes    25 paths  300138 ms  time limit; 25 paths proved; induction budget: work limit (step, cut at 0x804edbc 0x804edde 0x804ee26); joins no-join  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+MISMATCH     usb_standard_get_configuration                     80 bytes     0 paths    1864 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_set_interface                        128 bytes     3 paths    4756 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_get_interface                        112 bytes     1 paths    2431 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_device_get_status                     64 bytes     0 paths    1121 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_interface_get_status                  64 bytes     0 paths    1113 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     usb_standard_endpoint_get_status                   80 bytes     0 paths    3560 ms  binary calls memzero, which the source does not call at this point
+PROVED       usb_standard_endpoint_stall                        56 bytes     1 paths     217 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       usb_standard_endpoint_unstall                      56 bytes     1 paths     211 ms  (cached)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       webusb_setup                                       60 bytes     1 paths     266 ms  (cached)  (modulo usbd_register_set_config_callback: MISMATCH)
+MISMATCH     webusb_control_vendor_request                     132 bytes    37 paths   99422 ms  argument 2 of call #2 to memcpy: source gives 0x528a0000, binary gives 0xd7660005 for r0=0x455fc r1=0x1f260fe4 r2=0x1f260fe0 r3=0xcee00006 ret1:memcpy=0x1 stk0=0x7febefe7 mem[0x1f260fe0]=0xfe mem[0x1f260fe1]=0xff mem[0x1f260fe2]=0xff mem[0x1f260fe3]=0xff mem[0x1f260fe5]=0x01 mem[0x1f260fe6]=0x01 mem[0x1f260fe7]=0x00 mem[0x1f260fe8]=0x02
+PROVED       webusb_set_config                                  56 bytes     1 paths     286 ms  (cached)
+PROVED       winusb_setup                                       96 bytes     0 paths      28 ms  (cached)
+MISMATCH     winusb_descriptor_request                         104 bytes    40 paths   51936 ms  binary calls memzero, which the source does not call at this point
+MISMATCH     winusb_control_vendor_request                     144 bytes    31 paths   97147 ms  binary calls memzero, which the source does not call at this point
+PROVED       winusb_set_config                                  56 bytes     1 paths     282 ms  (cached)
+MISMATCH     erase_sector                                      188 bytes     0 paths     231 ms  binary returns without executing `svc 0`
+BOUNDED      memcpy                                            236 bytes    44 paths     178 ms  work limit; 44 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x8050a84); joins no-cut-pair  (library: memcpy)
+BOUNDED      strlen                                             92 bytes    26 paths     151 ms  work limit; 26 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8050b1c); joins no-cut-pair  (library: strlen)
+BOUNDED      memmove                                           252 bytes    39 paths     251 ms  work limit; 39 paths proved; induction budget: work limit (base case, cut at 0x8052274); joins no-cut-pair  (library: memmove)
+BOUNDED      memset                                            160 bytes    84 paths     183 ms  work limit; 84 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x80523ba); joins no-cut-pair  (library: memset)
 DATA         __stack_chk_guard: object at 0x2001fff8 is outside the image
-SKIPPED      legacy/winusb.c: legacy/winusb.c:72: expression expected, found '.'
 
-functions:       49 proved, 24 bounded, 19 mismatched, 0 inconclusive, 2 unsupported
-                 of the proved, 29 rest only on proved functions; 20 call a function that is not
+functions:       55 proved, 21 bounded, 21 mismatched, 0 inconclusive, 2 unsupported
+                 of the proved, 32 rest only on proved functions; 23 call a function that is not
                  1 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
-source coverage:  53.6%  (497 of 927 statements and branches proved)
-  1 more statements have no code: a constant condition rules them out (-v lists them)
-  1 source file(s) could not be read: what they define is not in these figures
-binary coverage:   2.9%  (13344 of 466329 code bytes proved)
-  5157 of the proved bytes are constants among the code, equal to the source's
+source coverage:  48.5%  (473 of 975 statements and branches proved)
+  4 more statements have no code: a constant condition rules them out (-v lists them)
+binary coverage:   2.8%  (13266 of 466335 code bytes proved)
+  5317 of the proved bytes are constants among the code, equal to the source's
   libopencm3_stm32f2.a(vector.o)               0.0%  (0 of 372)
   field_10x26_arm.o                            0.0%  (1 of 2614)
   secp256k1-zkp.o                              0.0%  (22 of 65674)
@@ -185,20 +188,20 @@ binary coverage:   2.9%  (13344 of 466329 code bytes proved)
   libtrezor.a(buttons.o)                      97.9%  (184 of 188)
   libtrezor.a(common.o)                       54.4%  (368 of 676)
   libtrezor.a(flash.o)                        59.0%  (460 of 780)
-  libtrezor.a(fw_signatures.o)                69.6%  (595 of 855)
-  libtrezor.a(layout.o)                       88.6%  (1336 of 1508)
+  libtrezor.a(fw_signatures.o)                70.1%  (599 of 855)
+  libtrezor.a(layout.o)                       59.9%  (904 of 1508)
   libtrezor.a(memory.o)                       96.2%  (302 of 314)
-  libtrezor.a(oled.o)                         64.6%  (2357 of 3649)
+  libtrezor.a(oled.o)                         66.1%  (2411 of 3649)
   libtrezor.a(random_delays.o)                96.3%  (104 of 108)
   libtrezor.a(rng.o)                           0.0%  (0 of 148)
   libtrezor.a(supervise.o)                     0.0%  (0 of 248)
   libtrezor.a(time_estimate.o)                93.1%  (108 of 116)
   libtrezor.a(usb21_standard.o)               29.9%  (128 of 428)
-  libtrezor.a(usb_standard.o)                 27.1%  (560 of 2066)
+  libtrezor.a(usb_standard.o)                 27.7%  (572 of 2066)
   libtrezor.a(util.o)                         31.6%  (48 of 152)
   libtrezor.a(webusb.o)                       48.5%  (132 of 272)
-  libtrezor.a(winusb.o)                        0.0%  (0 of 550)
-  libtrezor.a(flash_area.o)                   63.8%  (542 of 850)
+  libtrezor.a(winusb.o)                       37.9%  (212 of 560)
+  libtrezor.a(flash_area.o)                   64.1%  (542 of 846)
   libtrezor.a(fonts.o)                        99.2%  (995 of 1003)
   libopencm3_stm32f2.a(desig_common_v1.o)      0.0%  (0 of 28)
   libopencm3_stm32f2.a(flash.o)                0.0%  (0 of 62)
@@ -234,7 +237,7 @@ binary coverage:   2.9%  (13344 of 466329 code bytes proved)
   libc.a(libc_a-tzset.o)                       0.0%  (0 of 12)
   libc.a(libc_a-mlock.o)                       0.0%  (0 of 24)
   libc.a(libc_a-memcmp.o)                      0.0%  (0 of 92)
-  libc.a(libc_a-memmove.o)                     0.0%  (0 of 252)
+  libc.a(libc_a-memmove.o)                    28.6%  (72 of 252)
   libc.a(libc_a-memset.o)                    100.0%  (160 of 160)
   libc.a(libc_a-strchr.o)                      0.0%  (0 of 206)
   libc.a(libc_a-tzset_r.o)                     0.0%  (0 of 1168)
@@ -346,27 +349,26 @@ binary coverage:   2.9%  (13344 of 466329 code bytes proved)
   libc.a(libc_a-timelocal.o)                   0.0%  (0 of 252)
   libc.a(libc_a-month_lengths.o)               0.0%  (0 of 48)
 code by source directory:
-  (no source function)           1.0%  (4597 of 447208 bytes, 219 object(s))
-  legacy  58.3%  (7210 of 12374 bytes, 18 object(s))
+  (no source function)           1.0%  (4669 of 447208 bytes, 219 object(s))
+  legacy  54.6%  (7060 of 12934 bytes, 19 object(s))
   legacy/vendor/trezor-crypto   0.0%  (0 of 4344 bytes, 2 object(s))
   legacy/gen  99.2%  (995 of 1003 bytes, 1 object(s))
-  legacy/vendor/trezor-storage  63.8%  (542 of 850 bytes, 1 object(s))
-  .                              0.0%  (0 of 550 bytes, 1 object(s))
+  legacy/vendor/trezor-storage  64.1%  (542 of 846 bytes, 1 object(s))
 most unproved code, by object with source:
   ../vendor/trezor-crypto/bignum.o   4196 bytes unproved  (0.0% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(usb_standard.o)   1506 bytes unproved  (27.1% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(oled.o)   1292 bytes unproved  (64.6% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(winusb.o)    550 bytes unproved  (0.0% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(usb_standard.o)   1494 bytes unproved  (27.7% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(oled.o)   1238 bytes unproved  (66.1% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(layout.o)    604 bytes unproved  (59.9% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(winusb.o)    348 bytes unproved  (37.9% proved)
   /reproducible-build/trezor-firmware/legacy//libtrezor.a(flash.o)    320 bytes unproved  (59.0% proved)
   /reproducible-build/trezor-firmware/legacy//libtrezor.a(common.o)    308 bytes unproved  (54.4% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(flash_area.o)    308 bytes unproved  (63.8% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(flash_area.o)    304 bytes unproved  (64.1% proved)
   /reproducible-build/trezor-firmware/legacy//libtrezor.a(usb21_standard.o)    300 bytes unproved  (29.9% proved)
   /reproducible-build/trezor-firmware/legacy//libtrezor.a(setup.o)    268 bytes unproved  (60.0% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(fw_signatures.o)    260 bytes unproved  (69.6% proved)
+  /reproducible-build/trezor-firmware/legacy//libtrezor.a(fw_signatures.o)    256 bytes unproved  (70.1% proved)
   /reproducible-build/trezor-firmware/legacy//libtrezor.a(supervise.o)    248 bytes unproved  (0.0% proved)
-  /reproducible-build/trezor-firmware/legacy//libtrezor.a(layout.o)    172 bytes unproved  (88.6% proved)
 no source function (not verified): 219 object(s), 447208 bytes: /reproducible-build/trezor-firmware/legacy/vendor/libopencm3/lib/libopencm3_stm32f2.a(vector.o) (372), field_10x26_arm.o (2614), secp256k1-zkp.o (65674), ../vendor/trezor-crypto/zkp_bip340.o (1172), ../vendor/trezor-crypto/zkp_context.o (472), ../vendor/trezor-crypto/zkp_ecdsa.o (1797), usb.o (32132), bl_check.o (817), otp.o (320), startup.o (168), messages.o (2382), config.o (5520), ...
-initialised data: 65 objects compared, 1 differ
+initialised data: 68 objects compared, 1 differ
 core:            ARMv7-M, no FPU, from build attributes
 compiler:        GCC: (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
 declared flags:  GNU C11 13.3.1 20240614 -mcpu=cortex-m3 -mthumb -mfloat-abi=soft -march=armv7-m -g -Os -std=gnu11 -fno-common -fno-exceptions -fvisibility=internal -ffunction-sections -fdata-sections -fstack-protector-all -ftrivial-auto-var-init=zero
@@ -381,4 +383,4 @@ aliasing:        strict, as GCC and clang implement it (default; -fno-strict-ali
 linker stubs:    7 (each proved to be a jump to its target; a call to one is a call to the target)
 score:           0.0 / 100
 verdict:         MISMATCH - the binary does not match the source
-not in binary:   54 source functions (262 statements and branches) have no code in this image: not verified, not counted (-v lists them)
+not in binary:   54 source functions (267 statements and branches) have no code in this image: not verified, not counted (-v lists them)
