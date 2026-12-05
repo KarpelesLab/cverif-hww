@@ -281,8 +281,8 @@ the published code and its source.
   `__assert_func`.
 - **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL` finish early on operands below 2^16
   (TRM instruction timings), and secret limbs reach them in `bn_multiply`, curve25519 and
-  libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which the pipeline
-  doesn't give cverif). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
+  libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which cverif rejects:
+  issue 27). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
   (`results/trezor/t1b1/1.14.3`, `ct-umull`, `ct-field-asm`).
 
 ## 8. Open questions

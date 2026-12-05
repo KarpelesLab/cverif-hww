@@ -175,7 +175,12 @@ def marks_for_groups(entries, groups, run, outdir, drop=()):
                 if not gi:
                     report["no_source"].append(dict(e, addr="%#x" % addr, reason="no C source in any group"))
                     continue
-                lines.setdefault(gi[0], []).append("%08x %08x %s %s %s" % (addr, size, letter, e["name"], e["mark"]))
+                line = "%08x %08x %s %s %s" % (addr, size, letter, e["name"], e["mark"])
+                # Every group of the image gets the mark: the defining group proves it, and
+                # in the others it is what a caller may assume of a callee whose source the
+                # group lacks ("provided X is").
+                for i in b["groups"]:
+                    lines.setdefault(i, []).append(line)
                 report["marked"].append(dict(e, addr="%#x" % addr, group=gi[0], source=src))
         if not found:
             report["absent"].append(e)
