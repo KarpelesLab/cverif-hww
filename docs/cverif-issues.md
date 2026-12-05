@@ -8,7 +8,7 @@ this list says which results they affect and whether this repository works aroun
 6, 7, 8, 9, 10 and 11, and 12 for callers passing array lengths. **cverif 0.1.3** addresses
 13 (attributes wherever GCC takes them), 14 (`__FILE__` as the build named it) and 15 (`.` in
 assembly). Each entry stays here until a rerun of the result it names confirms the fix.
-**cverif 0.1.4** fixes 17 (wide string literals). The 0.1.4 rerun of the T3T1 bootloader
+**cverif 0.1.5** (changelog of 2026-12-05) addresses 19 and 23 (stores through arguments are not stores to `__stack_chk_guard`; a program's own `__stack_chk_fail` is a call), 20 (`-ftrivial-auto-var-init` for VLAs), 21 (a pure library call repeated over unchanged memory; `memcpy`/`memset` into a local), 22 (`__atomic`, `ldrex`/`strex`) and asserts under `NDEBUG`; 27 is still there (`#0*4`, tested). **cverif 0.1.4** fixes 17 (wide string literals). The 0.1.4 rerun of the T3T1 bootloader
 2.1.16 confirms 6 (the 90 CMSIS units are read), 10 (`chacha_drbg_*` verified), 11 (no
 thunk-named call left) and 12 (`erase_areas` no longer differs; bounded).
 
