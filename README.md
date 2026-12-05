@@ -39,8 +39,8 @@ how it is done, and the [results](results/).
 | OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); cverif 0.1.4: 700 functions proved, 67.5% of code bytes; 36 mismatches, all cverif false alarms; constant time: one low-severity timing leak (trezor-crypto's `bn_cmov`/`bn_cnegate` asserts compiled into branches on the secret condition, built without `NDEBUG`; reached with the MCU–SE session's ephemeral ECDH key) |
 | OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
 | OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork | reproduces (3.21.0); verify to run |
-| KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); verify to run |
-| KeepKey | `keepkey/keepkey-btconly` KeepKey Bitcoin-only | C, Cortex-M3 | reproduces (7.14.3); verify to run |
+| KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); cverif 0.1.5: 909 functions proved, 74.4% of code bytes; 44 mismatches, 42 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity Cortex-M3 `umull` dependence on secret limbs (as Trezor One); 6 marks not applied (a harness bug since fixed) |
+| KeepKey | `keepkey/keepkey-btconly` KeepKey Bitcoin-only | C, Cortex-M3 | reproduces (7.14.3); cverif 0.1.5: 713 functions proved, 69.9% of code bytes; 22 mismatches, 21 cverif false alarms and 1 needing undefined behaviour; constant time: the same low-severity Cortex-M3 `umull` dependence |
 | Coldcard, BitBox, Keystone | | | documented in docs/vendors/, no target yet |
 
 See [docs/vendors/](docs/vendors/) for what is known about each vendor's release
@@ -131,7 +131,7 @@ rest `BOUNDED`, and the cache lets a later run extend it). Firmwares first:
    `trezor/t2b1boot`, `trezor/t3b1boot 2.1.18`
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 36 found; 17 fixed in 0.1.4; 0.1.5 addresses 19 to 23, to be confirmed on its runs).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 40 found; 17 fixed in 0.1.4; 23 fixed in 0.1.5, which also addresses 19 to 22).
 
 ## Layout
 

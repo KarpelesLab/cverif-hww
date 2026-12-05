@@ -1,0 +1,290 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "keepkey/keepkey",
+ "version": "7.14.2",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published firmware reproduces",
+   "summary": "`scripts/build/docker/device/release.sh` at the tag `v7.14.2` (commit `4ae82732`, the commit the release body names; build image pinned by digest) gives the published payload (`tail -c +257`, sha256 `45fe90c1…f533e9fa`), which is the release body's and `HASHES.txt`'s expected hash. The instrumented rebuild (compiler calls logged, libopencm3 rebuilt in the same image with identical archive members) is byte-identical to it."
+  },
+  {
+   "id": "signatures",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The three signatures verify",
+   "summary": "The `KPKY` header carries key indices 1, 2, 3; all three signatures verify against the keys in the tag's `pubkeys.h`. The one initialised-data object reported as differing is `__stack_chk_guard` (`0x2001f7f8`, a linker-script address outside the image)."
+  },
+  {
+   "id": "ct-marks-dropped",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Six constant-time marks were not applied",
+   "summary": "The run gave every flag group the marks of the whole image; cverif 0.1.5 rejects a mark of a function a group neither defines nor calls (`--constant-time: no function hmac_drbg_init in the sources`), and `verify.py` then drops the mark from every group. The crypto group (group 1) ran after six drops, so `hmac_drbg_init`, `hmac_drbg_generate`, `init_rfc6979`, `generate_k_rfc6979`, `ed25519_publickey_keccak` and `ed25519_sign_keccak` were not checked for constant time; the other marks applied. A harness bug, to be fixed and the run repeated."
+  },
+  {
+   "id": "string-builtins",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "String functions GCC evaluates as built-ins",
+   "summary": "GCC knows the C string functions and transforms calls to them; cverif compares them as opaque calls (issue 21, still in 0.1.5). Seen here: `strcmp(desc, \"\") != 0` is `desc[0] != 0` (the `layout_*_notification` functions, `app_layout.c:413`); `strlen(s) == 0`/`> 0` is a test of `s[0]` (`nano_signTx`, `storage_setPin_impl`, `addAuthAccount`, `removeAuthAccount`); `strlen(mnemonic)` of a `char[288]` is at most 287, so `strlen(mnemonic) + 1 > 287` is `== 287` (`recovery_character`, `cmp r0, #287`); `strnlen(dest, 513)` is at most 513 (`append_type_string`); `strncmp(s, \"name\", sizeof(\"name\"))` is `strcmp` (`marshallDsVals`, `parseVals`); and a library call writes no memory, so a value loaded before it is reused: `msg_count` across `strcmp` in `binance_signTxInit` (`ldr r7, [r5, #48]` at `0x807a26c`, stored to `msgs_remaining` after the calls), `webusb_https_url` across `strlen` in `webusb_control_vendor_request`. Each counterexample needs the library function to return or do what it cannot (a nonzero `strcmp` for an empty string, a `strlen` of 543 for a 288-byte array, memory changed by `strcmp`).",
+   "functions": [
+    "layout_xpub_notification",
+    "layout_cosmos_address_notification",
+    "layout_ethereum_address_notification",
+    "layout_osmosis_address_notification",
+    "layout_nano_address_notification",
+    "nano_signTx",
+    "recovery_character",
+    "storage_setPin_impl",
+    "addAuthAccount",
+    "removeAuthAccount",
+    "append_type_string",
+    "marshallDsVals",
+    "parseVals",
+    "binance_signTxInit",
+    "webusb_control_vendor_request"
+   ],
+   "cverif_issue": 21
+  },
+  {
+   "id": "eos-64bit-enum",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "EOS names: a 64-bit enumeration read as 32-bit",
+   "summary": "`include/keepkey/firmware/eos.h` puts the EOS account and action names in an enumeration (`EOS_eosio_token = 0x5530ea033482a600L`, `EOS_Transfer = 0xcdcd3c2d57000000L`), which GCC makes 64-bit; the binary compares both words (`cmp r2, r0; it eq; cmpeq r1, r4`). cverif reads the type as 32-bit (issue 25): its source compares only the low word (`*(u64 *)(common + 8) == 0x3482a600`), so for an account that differs only in the high word it takes the other branch: in `eos_compileAction*` the binary passes \"Incorrect account name\" (`0x80b9fe9`) where cverif's source passes \"Incorrect action name\" (`0x80ba000`).",
+   "functions": [
+    "eos_isSupportedAction",
+    "eos_compileActionDelegate",
+    "eos_compileActionUndelegate",
+    "eos_compileActionRefund",
+    "eos_compileActionBuyRam",
+    "eos_compileActionBuyRamBytes",
+    "eos_compileActionSellRam",
+    "eos_compileActionVoteProducer",
+    "eos_compileActionUpdateAuth",
+    "eos_compileActionDeleteAuth",
+    "eos_compileActionLinkAuth",
+    "eos_compileActionUnlinkAuth",
+    "eos_compileActionNewAccount",
+    "eos_compileActionTransfer"
+   ],
+   "cverif_issue": 25
+  },
+  {
+   "id": "static-specialised",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Static functions compiled for the arguments their callers pass",
+   "summary": "GCC specialises a static function for what its callers pass (issue 12). `cosmos_validate_unsigned_decimal` and `identity_field_is_unambiguous` test `!value`, but every caller passes a `char` array member of a nanopb struct (`msg->ibc_transfer.revision_height[16]`, `identity->proto[9]`, ...), never null, and the binary has no null test; the counterexamples have `value == 0`. `base32_8to5` and `base32_8to5_raw` are declared `static inline` at the top of `crypto/base32.c` (the later definitions inherit internal linkage); their only callers pass `8` or `inlen % 8`, so GCC dropped `length > 8` (the binary tests 1, 3 and 6 only, as GCC 16 does too); the counterexamples have `length = 130`.",
+   "functions": [
+    "cosmos_validate_unsigned_decimal",
+    "identity_field_is_unambiguous",
+    "base32_8to5",
+    "base32_8to5_raw"
+   ],
+   "cverif_issue": 12
+  },
+  {
+   "id": "impossible-pointers",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "Counterexamples with arguments no caller passes",
+   "summary": "`tendermint_signTxInit` and `binance_serializeCoin` take message pointers in the peripheral range (`_msg = 0x40000030`, `coin = 0x40000000`, the default `--mmio` range), where every read is a fresh value (issue 32); `tendermint_signTxInit`'s counterexample also puts `_node` (`0x2000d0a9`, 144 bytes) over the module's own statics (`ctx`, `has_message`, ..., up to `tmsg`). `zxswap_resolveBothTokens` has `msg = 0xfffffe80`, an `EthereumSignTx` that wraps round the end of the address space (`msg + 0x500` is `0x380`).",
+   "functions": [
+    "tendermint_signTxInit",
+    "binance_serializeCoin",
+    "zxswap_resolveBothTokens"
+   ],
+   "cverif_issue": 32
+  },
+  {
+   "id": "literal-copy",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "zx_isZxApproveLiquid: the same string literal at another address",
+   "summary": "`memcmp(..., \"\\x09\\x5e\\xa7\\xb3\", 4)`: the binary passes `0x80bb06c`, a copy of those bytes (`09 5e a7 b3 00`) the linker merged with the start of `UNISWAP_ROUTER_ADDRESS`'s literal; cverif's source expects the copy at `0x80baf42` (`09 5e a7 b3 00` too). The bytes compared are the same; C leaves the address of a string literal, and whether equal literals share storage, unspecified (C11 6.4.5p7). cverif compares the pointer, not what it points to (proposed issue).",
+   "functions": [
+    "zx_isZxApproveLiquid"
+   ]
+  },
+  {
+   "id": "static-not-escaped",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "tiny_msg_poll_and_buffer: a static reached through a pointer argument",
+   "summary": "The counterexample's `buf` (`0x2000631c`, 64 bytes copied) covers `msg_tiny_id` (`0x2000635a`), so the source's `return msg_tiny_id` after `memcpy(buf, msg_tiny, 64)` reads the copied bytes, while the binary returns the value it loaded before. `msg_tiny_id` is `static` in `lib/board/messages.c` and its address is never taken, so no caller can pass a pointer to it; GCC uses that (points-to analysis). cverif does not (proposed issue).",
+   "functions": [
+    "tiny_msg_poll_and_buffer"
+   ]
+  },
+  {
+   "id": "realigned-local",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "ed25519_sign*: an over-aligned local placed at run time",
+   "summary": "`ge25519 ALIGN(16) R = {0}` on an 8-byte-aligned stack: the binary realigns at run time (`add r5, sp, #23; bic r5, r5, #15`) and zero-fills `R` there with `memset(r5, 0, 160)`, as the source's initialiser says. cverif's counterexample reads that slot (`16 * ((SP0 - 705) >> 4)`) at the first `explicit_bzero` and gives the source a nonzero value, i.e. it does not identify the realigned slot with `R` (proposed issue). The calls are the source's, in its order.",
+   "functions": [
+    "ed25519_sign",
+    "ed25519_sign_blake2b",
+    "ed25519_sign_keccak",
+    "ed25519_sign_sha3"
+   ]
+  },
+  {
+   "id": "memcheck-local-address",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "memcheck: the result depends on where a local is placed",
+   "summary": "`memcheck` (`lib/board/memory.c:64`) compares `(unsigned)&stackBottom - (unsigned)&end` with the guard size, `stackBottom` being an otherwise unused local; the binary takes its address as `sp + 8`. Where a local lies in the frame is the implementation's choice, so the source does not determine the result; cverif's placement differs from GCC's.",
+   "functions": [
+    "memcheck"
+   ]
+  },
+  {
+   "id": "usb-buf-alias",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "medium",
+   "title": "usb_standard_get_descriptor: buf aliasing usbd_dev->config",
+   "summary": "The counterexample has `buf == &usbd_dev->config` (`usbd_dev = 0x2ffffffc`, `buf = 0x30000000`), so `*buf = usbd_dev->ctrl_buf` overwrites the configuration pointer the source then reads again. That store writes a `const struct usb_config_descriptor *` object through a `uint8_t **`, which strict aliasing forbids; the only caller (`usb_control.c`) passes `&usbd_dev->control_state.ctrl_buf`.",
+   "functions": [
+    "usb_standard_get_descriptor"
+   ]
+  },
+  {
+   "id": "ct-explicit-bzero",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memzero ends in newlib's explicit_bzero",
+   "summary": "`memzero` calls newlib's `explicit_bzero`, which is `bzero`, then `memset`: its timing depends on the length and alignment, not the bytes it clears. cverif does not know it as constant time (issue 35); the rest inherit it.",
+   "functions": [
+    "memzero",
+    "sha512_Init",
+    "hmac_sha512_Final",
+    "bn_mod",
+    "bn_cnegate",
+    "jacobian_to_curve",
+    "ecdsa_get_public_key33",
+    "ecdsa_get_public_key65"
+   ],
+   "cverif_issue": 35
+  },
+  {
+   "id": "ct-coarse-memory",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Public data treated as secret",
+   "summary": "Branches on data that is public, counted as secret once secrets are in memory (issue 34): SHA-512 on its bit count (the message length: `sha512_Update`, `sha512_Final`'s `buffer[usedspace]` index, `hmac_sha512`); `point_jacobian_add` on `curve->a` (`ecdsa.c:266`, a curve constant); and the affine `point_add`, `point_double`, `point_is_infinity`, `point_is_equal`, `point_is_negative_of`, `bn_addmod`, checked for `point_multiply`, which uses them only to build the table of multiples of the point `p` (`pmult[i] = (2i+1)p`, `ecdsa.c:460-467`), before the secret scalar is used. `point_jacobian_add` also reaches the multiply of `ct-umull` behind the reported branch.",
+   "functions": [
+    "sha512_Update",
+    "sha512_Final",
+    "hmac_sha512",
+    "point_jacobian_add",
+    "point_add",
+    "point_double",
+    "point_is_infinity",
+    "point_is_equal",
+    "point_is_negative_of",
+    "bn_addmod"
+   ],
+   "cverif_issue": 34
+  },
+  {
+   "id": "ct-umull",
+   "kind": "ct-triage",
+   "severity": "low",
+   "verdict": "timing-leak",
+   "confidence": "high",
+   "title": "32x32->64 multiplies of secret limbs: UMULL is variable time on the Cortex-M3",
+   "summary": "KeepKey runs on an STM32F205 (Cortex-M3), whose `UMULL`/`UMLAL` terminate early on small operands (3 to 7 cycles, Cortex-M3 TRM instruction timings). `bn_fast_mod` (`umull r5, r8, r7, r5` at `0x808f112`), `bn_multiply_reduce_step` (`umull r3, r10, r4, r3`) and their callers multiply limbs of the Jacobian coordinates `point_multiply` computes from the secret scalar (`point_jacobian_double`, `point_jacobian_add`). A cycle or two, only when a limb is below 2^16 (about 2^-13 per 29-bit limb); the same as Trezor One's `ct-umull` (`results/trezor/t1b1/1.14.3`). No attack established.",
+   "functions": [
+    "bn_fast_mod",
+    "bn_mult_k",
+    "bn_multiply_reduce_step",
+    "bn_multiply_reduce",
+    "point_jacobian_double"
+   ]
+  },
+  {
+   "id": "ct-table-index",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "timing-leak",
+   "confidence": "medium",
+   "title": "Load from a table indexed by the secret scalar's digits",
+   "summary": "`point_multiply` passes `&pmult[bits >> 1]`, the precomputed multiple selected by the current digit of the secret scalar, to `curve_to_jacobian` and `point_jacobian_add` (`ecdsa.c:483`, `:520`); `bn_multiply` and `bn_multiply_long` then load through that pointer (`ldr` at `0x808ef36`: \"secret k\"). The address depends on the secret. The STM32F205 has no data cache and reads its SRAM in a fixed number of cycles, so no timing difference is expected on this chip; it is the pattern that would leak on a core with a data cache.",
+   "functions": [
+    "bn_multiply_long",
+    "bn_multiply"
+   ]
+  },
+  {
+   "id": "ct-key-validity",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "point_multiply's special case k = 0",
+   "summary": "The branch at `point_multiply+0x88` is `if (!is_non_zero)` (`ecdsa.c:442`, \"special case 0*p: just return zero. We don't care about constant time.\"): whether the scalar is zero, which no valid key or nonce is. `scalar_multiply` inherits it.",
+   "functions": [
+    "point_multiply",
+    "scalar_multiply"
+   ]
+  },
+  {
+   "id": "ct-random-z",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "medium",
+   "title": "Projective randomisation: rejection sampling on fresh randomness",
+   "summary": "`curve_to_jacobian` randomises the Z coordinate with `generate_k_random`, which draws from `random32` until the value is nonzero and below the prime. The loop depends only on the random draws, not on the scalar; cverif reports the call to `random32` (not checked as constant time) because memory then holds secrets.",
+   "functions": [
+    "generate_k_random",
+    "curve_to_jacobian"
+   ]
+  },
+  {
+   "id": "ct-aes-cbc-status",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "AES branches on the key schedule's round count",
+   "summary": "`aes_encrypt`/`aes_decrypt` branch on `cx->inf.b[0]` (`cx[240]`), the round count the key setup stores (10/12/14 times 16), and `aes_cbc_encrypt`/`aes_cbc_decrypt` on their status; the key length is public, the spec marks the whole context secret (as in `results/trezor/t1b1/1.14.3`).",
+   "functions": [
+    "aes_encrypt",
+    "aes_decrypt",
+    "aes_cbc_encrypt",
+    "aes_cbc_decrypt"
+   ]
+  }
+ ]
+}

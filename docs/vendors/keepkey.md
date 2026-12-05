@@ -230,3 +230,43 @@ at `0x08020000` against the bootloader's bundle. Building a 2022 tag with the `v
 or may not still reproduce; not tried.
 
 **Priority: high.** First of the four to implement (done up to extract).
+
+### Verification (cverif 0.1.5, 2026-12-06)
+
+`keepkey/keepkey 7.14.2`: 909 functions proved, 74.4% of the code bytes (60.8% of source
+statements and branches); 44 mismatches, none a difference between the published firmware and
+its source (`results/keepkey/keepkey/7.14.2/findings.json`):
+
+- 42 cverif false alarms: string functions GCC evaluates as built-ins (`strcmp(s, "")` as
+  `s[0]`, `strncmp` with a literal's size as `strcmp`, `strlen` of a `char[288]` at most 287,
+  values kept across a `strcmp`: issue 21); the EOS names, a **64-bit enumeration**
+  (`EOS_eosio_token = 0x5530ea033482a600L`) that cverif reads as 32-bit (issue 25); static
+  functions compiled for their callers (`base32_8to5` is declared `static inline` in
+  `base32.c`, so its `length > 8` test is gone; null tests of nanopb array members: issue
+  12); arguments no caller passes (peripheral-range pointers, an object wrapping round the
+  address space, a pointer to a static whose address is never taken); a merged copy of a string
+  literal; an over-aligned `ge25519 ALIGN(16)` local placed at run time.
+- 2 the source leaves open: `memcheck` compares the address of a local, which the compiler
+  places; `usb_standard_get_descriptor`'s counterexample needs a store that strict aliasing
+  forbids.
+
+Constant time (33 violations): the build defines `NDEBUG` (no assert branch in `bn_cmov` or
+`bn_cnegate`, unlike the Trezor core builds). One low-severity timing dependence: the Cortex-M3's
+variable-time `UMULL` on limbs of the secret-derived Jacobian coordinates (`bn_fast_mod`,
+`bn_multiply_reduce_step`), as on Trezor One. `point_multiply` loads from `pmult[digit]`, a table
+indexed by the secret scalar; the STM32F205 has no data cache and reads SRAM in a fixed time, so
+no difference is expected on this chip. The rest: newlib's `explicit_bzero` (issue 35), public
+data treated as secret (SHA-512's length, `curve->a`, the table of multiples of the public
+point: issue 34), the `k = 0` special case, projective randomisation, AES's round count. Six
+marks (`hmac_drbg_*`, `init_rfc6979`, `generate_k_rfc6979`, the keccak Ed25519 pair) were
+dropped by a harness bug and not checked.
+
+`keepkey/keepkey-btconly 7.14.3`: 713 functions proved, 69.9% of the code bytes; 22
+mismatches, none a real difference (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
+the same classes (string built-ins, `base32_8to5`'s callers, ed25519/curve25519 over-aligned
+locals, the libopencm3 USB alias), plus three board hooks defined `__weak` in `lib/board` and for
+real in `lib/firmware` (issue 24) and a counterexample whose `memcpy` covers the function's own
+frame. Its trezor-crypto is newer (`cdc05beb`; 7.14.2: `03d8a55a`): `point_multiply` and
+`ecdsa_get_public_key33`/`65` check the scalar's range first. Constant time (41 violations, all
+marks applied): the same low-severity Cortex-M3 `UMULL` dependence and `pmult[digit]` loads; the
+RFC 6979 HMAC-DRBG reports only newlib's `explicit_bzero`; the rest as in 7.14.2.

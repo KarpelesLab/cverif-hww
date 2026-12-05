@@ -6,6 +6,8 @@ One directory per target and published version. Mismatches are listed as cverif 
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
+| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 713 / 941 | 69.9% | 22 | 0 | 0.1.5 | 2026-12-06 |
+| [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 909 / 1191 | 74.4% | 44 | 0 | 0.1.5 | 2026-12-06 |
 | [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 700 / 982 | 67.5% | 36 | 0 | **0.1.4** (pin 0.1.5: rerun) | 2026-12-05 |
 | [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 753 / 1264 | 59.5% | 207 | 0 | **0.1.4** (pin 0.1.5: rerun) | 2026-12-05 |
 | [trezor/t2b1boot](trezor/t2b1boot/2.1.18/) | 2.1.18 | yes | yes | 455 / 577 | 40.3% | 35 | 0 | **0.1.4** (pin 0.1.5: rerun) | 2026-12-05 |

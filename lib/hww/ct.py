@@ -157,9 +157,27 @@ def marks_for_groups(entries, groups, run, outdir, drop=()):
                 "groups": [],
             }
         by_bundle[key]["groups"].append(i)
-    dropped = {d["name"] for d in drop}
+    # A mark cverif refused is dropped from the group that refused it (a group is given the
+    # marks of functions other groups define, and cverif refuses one the group neither defines
+    # nor calls); a drop without a group (older reports) applies to every group.
+    dropped = {(d.get("group"), d["name"]) for d in drop}
+    mentions = {}
+
+    def mentioned(i, name):
+        # does a source of group i name the function? (else cverif would refuse its mark)
+        if i not in mentions:
+            text = []
+            for src in groups[i].get("sources", []):
+                try:
+                    with open(src, errors="replace") as f:
+                        text.append(f.read())
+                except OSError:
+                    pass
+            mentions[i] = "\n".join(text)
+        return re.search(r"\b%s\b" % re.escape(name), mentions[i]) is not None
+
     for e in entries:
-        if e["name"] in dropped:
+        if (None, e["name"]) in dropped:
             continue
         found = False
         for key, b in by_bundle.items():
@@ -180,6 +198,8 @@ def marks_for_groups(entries, groups, run, outdir, drop=()):
                 # in the others it is what a caller may assume of a callee whose source the
                 # group lacks ("provided X is").
                 for i in b["groups"]:
+                    if (i, e["name"]) in dropped or (i != gi[0] and not mentioned(i, e["name"])):
+                        continue
                     lines.setdefault(i, []).append(line)
                 report["marked"].append(dict(e, addr="%#x" % addr, group=gi[0], source=src))
         if not found:
