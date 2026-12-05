@@ -187,13 +187,61 @@ def merge_ranges(ranges):
     return out
 
 
-def merge(runs, groups):
+def text_definers(bundle):
+    """Address -> the object file whose .text.<name> section the link map puts there."""
+    out = {}
+    path = os.path.join(bundle or "", "link.map")
+    if not bundle or not os.path.exists(path):
+        return out
+    pending = None
+    with open(path, errors="replace") as f:
+        for line in f:
+            m = re.match(r"^ \.text\.(\S+)\s*(0x[0-9a-f]+\s+0x[0-9a-f]+\s+(\S+))?\s*$", line)
+            if m:
+                pending = None if m.group(2) else True
+                if m.group(2):
+                    a, _, obj = m.group(2).split(None, 2)
+                    out[int(a, 16)] = obj
+                continue
+            if pending:
+                m = re.match(r"^\s+(0x[0-9a-f]+)\s+0x[0-9a-f]+\s+(\S+)\s*$", line)
+                if m:
+                    out[int(m.group(1), 16)] = m.group(2)
+                pending = None
+    return out
+
+
+def unit_key(path):
+    """The last directory and the stem of a source or object path (`lib.a(x.o)` -> x)."""
+    m = re.search(r"\(([^()]+)\)$", path)
+    if m:
+        return (None, os.path.splitext(os.path.basename(m.group(1)))[0])
+    d, b = os.path.split(os.path.normpath(path))
+    return (os.path.basename(d), os.path.splitext(b)[0])
+
+
+def defines(group, obj):
+    k = unit_key(obj)
+    return any(unit_key(s) == k or (k[0] is None and unit_key(s)[1] == k[1])
+               for s in group.get("sources", []))
+
+
+def merge(runs, groups, bundle=None):
     functions = {}
     proved = []
     counted = []
     data_issues = []
     data_compared = 0
     per_group = []
+    # A static function is local to its unit: two units may each have one of the same name,
+    # and a group that has only the other's source (one inlined everywhere, so with no symbol
+    # of its own) compares it with the symbol that exists. When the link map says which unit
+    # defines the code at an address, the result of the group holding that unit is the one.
+    definers = {}
+    for g in groups:
+        b = g.get("bundle") or bundle
+        if b not in definers:
+            definers[b] = text_definers(b)
     for r, g in zip(runs, groups):
         if not r["json"]:
             per_group.append(dict(r, error=True))
@@ -214,6 +262,17 @@ def merge(runs, groups):
             key = "%s@%x" % (fn["name"], fn["address"])
             prev = functions.get(key)
             fn = dict(fn, group=r["group"])
+            obj = definers.get(g.get("bundle") or bundle, {}).get(fn["address"])
+            fn_here = obj is not None and defines(g, obj)
+            if prev is not None and obj is not None and prev.get("defined_here") != fn_here:
+                # exactly one of the two groups holds the defining unit
+                keep, other = (fn, prev) if fn_here else (prev, fn)
+                note = {"group": other["group"], "status": other["status"],
+                        "not_defining_unit": True}
+                keep.setdefault("other_groups", []).extend(other.pop("other_groups", []) + [note])
+                functions[key] = keep
+                continue
+            fn["defined_here"] = fn_here
             if prev is None:
                 functions[key] = fn
             elif prev["status"] != fn["status"]:
@@ -329,7 +388,7 @@ def main():
     with open(os.path.join(outdir, "ct-marks.json"), "w") as f:
         json.dump(ctreport, f, indent=1)
     sel = [g for i, g in enumerate(groups) if not a.group or i in a.group]
-    merged = merge(runs, sel)
+    merged = merge(runs, sel, os.path.join(a.run, "build", "bundle"))
     # What ran, so a result says which cverif proved it (and stale results can be found).
     ver = subprocess.run([a.cverif, "--version"], capture_output=True, text=True).stdout.split()
     merged["cverif"] = {"version": ver[-1] if ver else None,
