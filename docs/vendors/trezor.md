@@ -249,7 +249,7 @@ data where the source defines it. Out of scope:
 | target | what | status |
 |---|---|---|
 | `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
-| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.4): reproduces; 491 functions proved, 37.9% of code bytes; 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
+| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.5): reproduces; 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
 | `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; **kernel verified** (cverif 0.1.1): 15 functions proved, 124 mismatches all cverif false alarms, 3 constant-time violations (AES key expansion's table lookups: a timing leak in cverif's model; the other two a too-broad mark and a false alarm); the coreapp's groups still to run (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | reproduces (fingerprint as published); extract done (split image handled); verify not run yet |
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |

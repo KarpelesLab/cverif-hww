@@ -39,38 +39,6 @@
    "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases (`FLASH` at `0x50022000`) and the secure-only code on it. `verify.py` passes `-D__ARM_FEATURE_CMSE=3` (from 2026-12-05); before that, 47 functions showed false mismatches on peripheral accesses."
   },
   {
-   "id": "canary-alias",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Counterexample points an argument at __stack_chk_guard",
-   "summary": "In each counterexample a pointer argument (a `pb_istream_t *`, a result buffer) points at `__stack_chk_guard` (`0x30030220`); the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown` → `systask_exit_fatal`, which executes `mrs ipsr`). No caller can pass the address of the guard, an object the compiler introduces (issue 23). Every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
-   "functions": [
-    "pb_read",
-    "pb_decode_tag",
-    "pb_skip_field",
-    "pb_decode_varint",
-    "pb_decode_bool",
-    "pb_decode_svarint",
-    "pb_decode_fixed32",
-    "pb_decode_fixed64",
-    "pb_make_string_substream",
-    "pb_encode_submessage",
-    "decode_basic_field",
-    "recv_msg_initialize",
-    "recv_msg_get_features",
-    "recv_msg_wipe_device",
-    "recv_msg_ping",
-    "recv_msg_firmware_erase",
-    "recv_msg_firmware_upload",
-    "ed25519_cosi_combine_publickeys",
-    "curve25519_contract",
-    "HAL_DMAEx_List_Start_IT"
-   ],
-   "cverif_issue": 23
-  },
-  {
    "id": "weak-callbacks",
    "kind": "mismatch-triage",
    "severity": "info",

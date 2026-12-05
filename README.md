@@ -29,7 +29,7 @@ how it is done, and the [results](results/).
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
 | Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.4, full run: 753 functions proved, 59.5% of code bytes; 207 mismatches, none a real difference (cverif false alarms, or inputs needing undefined behaviour); constant time: low-severity timing dependence of the Cortex-M3's variable-time multiplies (`umull`/`umlal`) on secret limbs in `bn_multiply`, curve25519 and libsecp256k1 |
-| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.4: 491 functions proved, 37.9% of code bytes (62.8% of source statements); 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
+| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.5: 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1 and without `-mcmse` read as secure: re-run queued |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
 | Trezor | `trezor/t2b1`, `trezor/t3b1` Safe 3 | core | target written, queued |

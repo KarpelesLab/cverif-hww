@@ -19,27 +19,21 @@
 
 ## Coverage
 
-37.9% of the code bytes and 62.8% of the source's statements and branches are proved (491
-functions, cverif 0.1.4; with 0.1.1 it was 9.3% and 114). The CMSIS units cverif used to
+41.7% of the code bytes are proved (517 functions, cverif 0.1.5; with 0.1.1 it was 9.3% and 114). The CMSIS units cverif used to
 reject (issue 6) are read now, and units are read as the secure code they are compiled as
 (`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure peripheral aliases, `FLASH_BASE`
 `0x0c000000`). The Rust UI (35% of the image) is out of scope.
 
-## Mismatches (39): 38 cverif false alarms, 1 needing undefined behaviour
+## Mismatches (19): 18 cverif false alarms, 1 needing undefined behaviour
 
 | count | class | verdict | confidence |
 |---:|---|---|---|
-| 20 | ``binary executes `mrs ipsr` ``: the counterexample points an argument at `__stack_chk_guard` | false alarm, cverif issue 23 | high |
 | 10 | `HAL_PCD_*` USB callbacks compared with the HAL's empty `__weak` definitions | false alarm, cverif issue 24 | high |
 | 6 | `memcpy`, `memset`, `__aeabi_memcpy{,4}`, `__aeabi_memclr{,4}`: memory at return differs at `0xffffffff` | false alarm (Rust code compared with cverif's library model) | medium-high |
 | 2 | `bootargs_init`, `bootargs_set`: the upper word of `g_boot_command` | false alarm, cverif issue 25 (a 64-bit enumeration) | high |
 | 1 | `fb_queue_take`: `rix == FRAME_BUFFER_COUNT` | unspecified behaviour | high |
 
-**Canary (20).** In each counterexample a pointer argument (a `pb_istream_t *`, a result
-buffer) is `&__stack_chk_guard`. The source's store through it (`stream->errmsg = ...`)
-overwrites the canary, the binary's epilogue check fails, and `__stack_chk_fail` runs
-(`error_shutdown`, then `systask_exit_fatal`, whose first instruction is `mrs ipsr`). No
-caller can pass the address of an object the compiler introduces.
+With cverif 0.1.4 there were 20 more, the canary-aliasing false alarm (issue 23), fixed in 0.1.5.
 
 **Weak callbacks (10).** `stm32u5xx_hal_pcd.c` defines `HAL_PCD_SetupStageCallback` and nine
 others `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link
