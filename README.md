@@ -118,15 +118,17 @@ release other than the pin, which are due to be re-run.
 What is to be run (each `bin/hww run <target> <version>`, every step, then triage the
 mismatches and constant-time violations in the result's `findings.json`, see
 [docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`).
-Every result is being produced again with cverif 0.1.4, in this order (64 jobs, no deadline):
+Every result is being produced again with cverif 0.1.5: two runs at a time (64 jobs each,
+a new one started only while the machine's load and free memory allow), each flag group with
+a 3-hour deadline (`HWW_TIMEOUT=10800`; 0.1.5 shares it so that every function is tried, the
+rest `BOUNDED`, and the cache lets a later run extend it). Firmwares first:
 
-1. done and triaged: `trezor/t3t1boot 2.1.16`, `trezor/t1b1 1.14.3`, `onekey/pro-bootloader 2.8.4`,
-   `trezor/t3w1boot 2.1.16`, `trezor/t2t1boot 2.1.16`, `trezor/t2b1boot 2.1.18`,
-   `trezor/t3b1boot 2.1.18`
-2. (running) `onekey/classic1s 3.21.0`
-3. `onekey/classic1s 3.21.0`, `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3`
-4. `trezor/t3t1`, `trezor/t3w1`, `trezor/t2t1 2.13.1`, `onekey/pro 4.21.0`, `trezor/t2b1`,
+1. `trezor/t3t1boot 2.1.16` (to confirm 0.1.5's fixes), `onekey/classic1s 3.21.0`,
+   `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3`, `trezor/t1b1 1.14.3`
+2. `trezor/t3t1`, `trezor/t3w1 2.13.1`, `onekey/pro 4.21.0`, `trezor/t2t1`, `trezor/t2b1`,
    `trezor/t3b1 2.13.1` (large: kernel and application)
+3. the bootloaders again: `onekey/pro-bootloader 2.8.4`, `trezor/t3w1boot`, `trezor/t2t1boot 2.1.16`,
+   `trezor/t2b1boot`, `trezor/t3b1boot 2.1.18`
 
 Known cverif problems that still cost coverage or give false alarms are in
 [docs/cverif-issues.md](docs/cverif-issues.md) (16 to 36 found; 17 fixed in 0.1.4; 0.1.5 addresses 19 to 23, to be confirmed on its runs).
