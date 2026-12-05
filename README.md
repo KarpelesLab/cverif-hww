@@ -129,7 +129,7 @@ Every result is being produced again with cverif 0.1.4, in this order (64 jobs, 
    `trezor/t3b1 2.13.1` (large: kernel and application)
 
 Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 31 open; 17 fixed in 0.1.4).
+[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 34 open; 17 fixed in 0.1.4).
 
 ## Layout
 
