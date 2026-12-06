@@ -250,7 +250,7 @@ data where the source defines it. Out of scope:
 |---|---|---|
 | `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
 | `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.5): reproduces; 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
-| `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | reproduces; **kernel verified** (cverif 0.1.1): 15 functions proved, 124 mismatches all cverif false alarms, 3 constant-time violations (AES key expansion's table lookups: a timing leak in cverif's model; the other two a too-broad mark and a false alarm); the coreapp's groups still to run (`results/trezor/t3t1/2.13.1/`) |
+| `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | end to end (cverif 0.1.5, 3 h per flag group): reproduces; 2088 functions proved (72.4% of the C source's statements, 31.4% of code bytes); 29 mismatches, 27 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low, NIST P-256 signing nonces and keys), AES key expansion's S-box lookups (low), the rest false alarms or public data (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | reproduces (fingerprint as published); extract done (split image handled); verify not run yet |
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |
 | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` | Model T, Safe 3 rev. A/B bootloaders (2.1.16, 2.1.18, 2.1.18) | end to end (cverif 0.1.4): reproduce; 445/455/507 functions proved; every mismatch a cverif false alarm (canary aliasing, `__weak` HAL callbacks, the 64-bit `boot_command_t`, `__atomic`, identical-code folding, Rust memory thunks); 2.1.18 is the first xtask-built bootloader |
@@ -273,9 +273,16 @@ the published code and its source.
   the secret condition, about one cycle. Core builds don't define `NDEBUG` (core's
   `rtl/inc/assert.h` then calls `__assert_impl`): in the Safe 7 firmware 2.13.1 the
   application's `bn_cmov` and `bn_cnegate` (called by `point_multiply`, once per window, with
-  the scalar's digit signs) and the secure monitor's `bn_cmov` have the branch. Which
-  operations reach `point_multiply` with a secret scalar (secp256k1 signing goes through
-  libsecp256k1-zkp) is not traced here. Trezor One defines `NDEBUG`: no branch. Classified low
+  the scalar's digit signs) and the secure monitor's `bn_cmov` have the branch; so do the
+  Safe 5 firmware 2.13.1's (application `bn_cmov`, `bn_cnegate`; kernel `bn_cmov`). Traced in
+  the Safe 5 application: every ECDSA signature on a curve other than secp256k1 goes
+  `tc_ecdsa_sign_digest` → `scalar_multiply(nonce)` → `point_multiply` → `bn_cnegate` per
+  window, and public-key derivation and ECDH (`tc_ecdh_multiply`) do the same with the private
+  key; the NIST P-256 users are WebAuthn/FIDO2, SignIdentity, GetECDHSessionKey and Evolu.
+  secp256k1 signing and ECDH go through libsecp256k1-zkp and are not affected. In the kernel,
+  `bn_cmov` is reached from `hash_to_curve_optiga` in the Optiga PIN stretching, on a value
+  that also depends on the Optiga's secret CMAC key (`results/trezor/t3t1/2.13.1`,
+  `ct-assert-branch`). Trezor One defines `NDEBUG`: no branch. Classified low
   severity. **Fixed upstream** in `7829d7c7` (2026-11-16, "hardening against potential
   side-channel leakage"): `assert(cond <= 1)`, one test on `cond` that only an invalid value
   fails, so 0 and 1 take the same path; its message confirms that core's asserts are compiled
