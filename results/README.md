@@ -9,7 +9,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 713 / 941 | 69.9% | 22 | 0 | 0.1.5 | 2026-12-06 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 901 / 1191 | 74.4% | 44 | 0 | 0.1.5 | 2026-12-06 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1814 / 2462 | 81.4% | 39 | 0 | 0.1.5 | 2026-12-06 |
-| [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 700 / 982 | 67.5% | 36 | 0 | **0.1.4** (pin 0.1.5: rerun) | 2026-12-05 |
+| [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 714 / 982 | 70.3% | 29 | 0 | 0.1.5 | 2026-12-06 |
 | [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4187 / 5276 | 66.4% | 67 | 0 | 0.1.5 | 2026-12-06 |
 | [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 946 / 1266 | 65.4% | 16 | 0 | 0.1.5 | 2026-12-06 |
 | [trezor/t2b1boot](trezor/t2b1boot/2.1.18/) | 2.1.18 | yes | yes | 455 / 577 | 40.3% | 35 | 0 | **0.1.4** (pin 0.1.5: rerun) | 2026-12-05 |

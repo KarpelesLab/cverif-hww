@@ -28,24 +28,6 @@
    "summary": "cverif 0.1.4 skips 9 units (`verify/group0.err`). Six define the strong version of an STM32 HAL `__weak` callback and are rejected as `redefinition of HAL_...`: `trezorhal/qspi_flash.c`, `usbd_conf.c`, `spi_legacy.c`, `usart.c`, `camera.c`, `stm32_it_handler.c` (KarpelesLab/cverif#18), so neither those callbacks nor the rest of these units are verified. Two use initializers GCC folds as constants: `mipi_lcd.c:81` (`.end_x = lcd_params.hres - 1`, a member of a `const` struct) and `usbd_msc_storage.c:83` (`TO_CHAR(x)`, `(TO_STR(x))[0]`, a subscripted string literal). `stm32h7xx_ll_fmc.c` fails with `#endif without #if` at its last line; its conditionals are balanced and a reduced copy of the opening `#if` parses, so the cause is not known yet."
   },
   {
-   "id": "canary-alias",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Counterexample points an argument at __stack_chk_guard",
-   "summary": "In each counterexample a pointer argument points at `__stack_chk_guard` (`0x20005d60`): `hdr == &__stack_chk_guard` (`load_image_header`), `fp == &__stack_chk_guard` (`f_open`), `stream`, `out`, .... The source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `__fatal_error`, whose first call is `lcd_cover_background_hide`). No caller can pass the address of the guard, an object the compiler introduces (a cverif issue fixed in 0.1.5); every path's binary condition compares `__stack_chk_guard`.",
-   "functions": [
-    "expand256_modm",
-    "pb_read",
-    "pb_decode_fixed64",
-    "load_image_header",
-    "f_open",
-    "emmc_fs_path_type",
-    "emmc_fs_path_info"
-   ]
-  },
-  {
    "id": "weak-callbacks",
    "kind": "mismatch-triage",
    "severity": "info",
@@ -83,18 +65,6 @@
    "cverif_issue": 18
   },
   {
-   "id": "atomics",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "__atomic built-ins expanded inline",
-   "summary": "`drbg_random8` (`random_delays.c`) guards the DRBG with `__atomic_test_and_set`; GCC expands it to `dmb` and exclusive loads/stores, which cverif compares with a call (a cverif issue fixed in 0.1.5).",
-   "functions": [
-    "drbg_random8"
-   ]
-  },
-  {
    "id": "interpolate-color",
    "kind": "mismatch-triage",
    "severity": "info",
@@ -127,10 +97,12 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "HAL_DMA_Start_IT: counterexample puts the DMA handle in peripheral space",
-   "summary": "The counterexample has `hdma = 0x40000000`, inside the default peripheral range (`--mmio 40000000-5fffffff`), with `hdma->Instance` (read from there) equal to `DMA1_Stream0` (`0x40020010`). The binary reads `Instance` once and takes a path specialised for that stream (0x8031b28: `ldr r1, =0x40020000; ldr r2, [r1, #16]`); the source reads `hdma->Instance` again for each access, and a read of an address in the peripheral range gives a fresh value each time, so cverif does not see the same register access. Every `DMA_HandleTypeDef` in the bootloader is a RAM static; no caller passes a handle in peripheral space.",
+   "summary": "The counterexample has `hdma = 0x40000000`, inside the default peripheral range (`--mmio 40000000-5fffffff`), with `hdma->Instance` (read from there) equal to `DMA1_Stream0` (`0x40020010`). The binary reads `Instance` once and takes a path specialised for that stream (0x8031b28: `ldr r1, =0x40020000; ldr r2, [r1, #16]`); the source reads `hdma->Instance` again for each access, and a read of an address in the peripheral range gives a fresh value each time, so cverif does not see the same register access. Every `DMA_HandleTypeDef` in the bootloader is a RAM static; no caller passes a handle in peripheral space. With cverif 0.1.5 `HAL_DMA_Abort` is reported the same way (`hdma = 0x40000000`); `HAL_DMA_Start_IT`'s counterexample now places `hdma` at `0xc0000000` (the FMC external-memory range), with the same path (`Instance` read once, then the stream-specific code).",
    "functions": [
+    "HAL_DMA_Abort",
     "HAL_DMA_Start_IT"
-   ]
+   ],
+   "cverif_issue": 26
   },
   {
    "id": "ct-assert-branch",
@@ -278,8 +250,6 @@
    "title": "AES: the branch is on the key schedule's length field, not on key material",
    "summary": "`aes_encrypt`/`aes_decrypt` start with `if (cx->inf.b[0] != 10*16 && ...) return EXIT_FAILURE;` (`aescrypt.c:104`, `:239`): `cx[240]` is the key length in the schedule, public. The spec marks the whole `cx` secret, so the check is flagged; `aes_cbc_encrypt` then branches on `aes_encrypt`'s return value, which depends only on that field. The spec should mark only the round keys. As above, the table-driven rounds after the check were not analysed; Gladman AES uses lookup tables indexed by the state, so they are not constant time by construction.",
    "functions": [
-    "aes_encrypt",
-    "aes_decrypt",
     "aes_cbc_encrypt"
    ]
   },

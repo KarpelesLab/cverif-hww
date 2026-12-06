@@ -1,35 +1,31 @@
 # onekey/pro-bootloader 2.8.4
 
-Verified on 2026-12-05 with cverif 0.1.4.
+Verified on 2026-12-06 with cverif 0.1.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 700 proved, 145 bounded, 36 mismatch, 9 inconclusive, 29 unsupported |
-| code bytes proved | 170322 of 252386 (67.5%) |
-| source statements and branches proved | 10844 of 18681 (58.0%) |
+| functions | 714 proved, 137 bounded, 29 mismatch, 9 inconclusive, 30 unsupported |
+| code bytes proved | 177322 of 252372 (70.3%) |
+| source statements and branches proved | 11973 of 18682 (64.1%) |
 | initialised data | 678 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 36 cverif-false-alarm.
+Verdicts: 29 cverif-false-alarm.
 
-- `expand256_modm` at 0x80241d4: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
 - `interpolate_color` at 0x8029728: return value: source gives 0xf6ed, binary gives 0xf8ed for mem[0x20000028]=0x2e mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, interpolate-color)
 - `send_msg_features_simple` at 0x802e2d8: binary calls memcpy where the source is calling explicit_bzero (**cverif-false-alarm**, init-template)
-- `pb_read` at 0x802f008: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_fixed64` at 0x802f274: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
 - `HAL_DMA_Start_IT` at 0x8031780: binary reads 4 byte(s) of the peripheral register at 0x40020010 (instruction at 0x8031b2a) where the source makes no such access (**cverif-false-alarm**, dma-handle-in-mmio)
+- `HAL_DMA_Abort` at 0x8031b6c: binary reads 4 byte(s) of the peripheral register at 0x40020010 (instruction at 0x8031c2e) where the source makes no such access (**cverif-false-alarm**, dma-handle-in-mmio)
 - `SPI_DMAError` at 0x80368a2: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `load_image_header` at 0x803a940: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
 - `HAL_QSPI_CmdCpltCallback` at 0x803c478: memory at return: 1-byte value stored at 0x2000600f: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x41 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
 - `HAL_QSPI_RxCpltCallback` at 0x803c488: memory at return: 1-byte value stored at 0x2000600e: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x41 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
 - `HAL_QSPI_TxCpltCallback` at 0x803c498: memory at return: 1-byte value stored at 0x2000600d: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x41 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
 - `HAL_QSPI_StatusMatchCallback` at 0x803c4a8: memory at return: 1-byte value stored at 0x2000600c: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x41 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
-- `drbg_random8` at 0x803c4c4: binary executes `dmb` where the source is calling __atomic_test_and_set (**cverif-false-alarm**, atomics)
 - `HAL_PCD_MspInit` at 0x803d314: binary reads 4 byte(s) of the peripheral register at 0x580244e0 (instruction at 0x803d32c) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
 - `HAL_PCD_MspDeInit` at 0x803d4dc: binary reads 4 byte(s) of the peripheral register at 0x580244d8 (instruction at 0x803d4e6) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
 - `HAL_PCD_SetupStageCallback` at 0x803d520: binary calls USBD_LL_StallEP, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
@@ -48,17 +44,14 @@ Verdicts: 36 cverif-false-alarm.
 - `HAL_UART_RxCpltCallback` at 0x803ed0c: binary calls usart_rx_dma_process, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
 - `HAL_UART_RxHalfCpltCallback` at 0x803ed10: binary calls usart_rx_dma_process, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
 - `HAL_UART_TxCpltCallback` at 0x803ed14: memory at return: 1-byte value stored at 0x2000af9c: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x54 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
-- `f_open` at 0x8041e3c: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
 - `HAL_DCMI_FrameEventCallback` at 0x8044724: memory at return: 1-byte value stored at 0x2000c030: source gives 0x0, binary gives 0x1 for r0=0x80000006 mem[0x20000028]=0x54 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, weak-callbacks)
 - `HAL_GPIO_EXTI_Callback` at 0x8044db8: binary calls spi_cs_irq_handler, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `emmc_fs_path_type` at 0x8047150: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
-- `emmc_fs_path_info` at 0x80471c4: binary calls lcd_cover_background_hide, which the source does not call at this point (**cverif-false-alarm**, canary-alias)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/onekey-core.ct` (18 marks placed; 41 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 6 bounded, 5 inconclusive, 21 proved, 1 unsupported, 63 violation.
+Claims: 5 bounded, 5 inconclusive, 22 proved, 1 unsupported, 63 violation.
 
 - `random32`: not constant time (**declassified-by-design**, ct-rejection-sampling)
 - `rng_read`: the condition of the branch `beq 0x803c66a` depends on secrets (embed/trezorhal/rng.c:41) (**declassified-by-design**, ct-rejection-sampling)
@@ -70,13 +63,13 @@ Claims: 6 bounded, 5 inconclusive, 21 proved, 1 unsupported, 63 violation.
 - `bn_mult_k`: the condition of the branch `bls 0x8024930` depends on secrets (vendor/trezor-crypto/bignum.c:497) (**cverif-false-alarm**, ct-public-memory)
 - `bn_mod`: not constant time (**timing-leak**, ct-assert-branch)
 - `bn_multiply`: not constant time (**timing-leak**, ct-table-index)
-- `bn_fast_mod`: `umull r5, r8, r7, r5` gets an operand that depends on secrets; on the Cortex-M4 or M7 (the binary records only ARMv7E-M; --cpu says which) it takes a number of cycles that nothing documents as fixed (vendor/trezor-crypto/bignum.c:759) (**cverif-false-alarm**, ct-umull-m7)
+- `bn_fast_mod`: `umull r5, r8, r7, r5` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (vendor/trezor-crypto/bignum.c:759) (**cverif-false-alarm**, ct-umull-m7)
 - `bn_power_mod`: the condition of the branch `bpl 0x8024998` depends on secrets (vendor/trezor-crypto/bignum.c:826) (**cverif-false-alarm**, ct-public-memory)
 - `bn_sqrt`: the condition of the branch `beq 0x8024c68` depends on secrets (vendor/trezor-crypto/bignum.c:861) (**cverif-false-alarm**, ct-public-memory)
 - `bn_addmod`: not constant time (**cverif-false-alarm**, ct-umull-m7)
 - `bn_subi`: the condition of the branch `bhi 0x8024af6` depends on secrets (vendor/trezor-crypto/bignum.c:1464) (**cverif-false-alarm**, ct-public-memory)
 - `bn_multiply_long`: the address of a 4-byte load depends on secrets (vendor/trezor-crypto/bignum.c:538) (**timing-leak**, ct-table-index)
-- `bn_multiply_reduce_step`: `umull r3, r10, r4, r3` gets an operand that depends on secrets; on the Cortex-M4 or M7 (the binary records only ARMv7E-M; --cpu says which) it takes a number of cycles that nothing documents as fixed (vendor/trezor-crypto/bignum.c:617) (**cverif-false-alarm**, ct-umull-m7)
+- `bn_multiply_reduce_step`: `umull r3, r10, r4, r3` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (vendor/trezor-crypto/bignum.c:617) (**cverif-false-alarm**, ct-umull-m7)
 - `bn_multiply_reduce`: not constant time (**cverif-false-alarm**, ct-umull-m7)
 - `point_add`: the condition of the branch `cbnz r0, 0x802516e` depends on secrets (vendor/trezor-crypto/ecdsa.c:48) (**cverif-false-alarm**, ct-public-memory)
 - `point_double`: the condition of the branch `cbnz r0, 0x8024f74` depends on secrets (vendor/trezor-crypto/ecdsa.c:94) (**cverif-false-alarm**, ct-public-memory)
@@ -113,7 +106,7 @@ Claims: 6 bounded, 5 inconclusive, 21 proved, 1 unsupported, 63 violation.
 - `se_random_encrypted_ex`: the condition of the branch `beq 0x8043a9a` depends on secrets (embed/trezorhal/se_thd89.c:317) (**declassified-by-design**, ct-se-wire)
 - `touch_read`: the condition of the branch `cbz r0, 0x8044e30` depends on secrets (embed/trezorhal/touch.c:61) (**cverif-false-alarm**, ct-public-memory)
 - `touch_click`: the condition of the branch `cbz r0, 0x8044e8c` depends on secrets (embed/trezorhal/touch.c:45) (**cverif-false-alarm**, ct-public-memory)
-- `dwt_delay_ms`: `udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M4 or M7 (the binary records only ARMv7E-M; --cpu says which) it takes a number of cycles that nothing documents as fixed (embed/trezorhal/systick.c:117) (**cverif-false-alarm**, ct-public-memory)
+- `dwt_delay_ms`: `udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (embed/trezorhal/systick.c:117) (**cverif-false-alarm**, ct-public-memory)
 - `I2C_RequestMemoryWrite`: the address of a 4-byte load depends on secrets (vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_i2c.c:6341) (**cverif-false-alarm**, ct-public-memory)
 - `I2C_RequestMemoryRead`: the address of a 4-byte load depends on secrets (vendor/micropython/lib/stm32lib/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal_i2c.c:6341) (**cverif-false-alarm**, ct-public-memory)
 - `i2c_master_send`: the address of a 1-byte load depends on secrets (embed/trezorhal/thd89.c:288) (**cverif-false-alarm**, ct-public-memory)
