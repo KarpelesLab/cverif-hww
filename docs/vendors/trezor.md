@@ -255,7 +255,7 @@ data where the source defines it. Out of scope:
 | `trezor/t2b1`, `trezor/t3b1` | Safe 3 rev. A/B firmware | written (same steps as T2T1/T3T1), queued |
 | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` | Model T, Safe 3 rev. A/B bootloaders (2.1.16, 2.1.18, 2.1.18) | end to end (cverif 0.1.4): reproduce; 445/455/507 functions proved; every mismatch a cverif false alarm (canary aliasing, `__weak` HAL callbacks, the 64-bit `boot_command_t`, `__atomic`, identical-code folding, Rust memory thunks); 2.1.18 is the first xtask-built bootloader |
 | `trezor/t3w1boot` | Safe 7 bootloader 2.1.16 (`TRZQ`) | end to end (cverif 0.1.4): reproduces; 762 functions proved, 38.8% of code bytes; 59 mismatches: cverif false alarms, the battery model's fused multiply-adds (C allows contraction), and `fb_queue_take` with an out-of-range index; the one data difference is `sigmask`, set by the signing tool |
-| `trezor/t3w1` | Safe 7 firmware 2.13.1 (secmon + kernel + coreapp) | reproduces, fingerprint as in `releases.json`; the embedded secmon 1.0.16 is the committed binary and reproduces from the same tag; extract done; verify queued |
+| `trezor/t3w1` | Safe 7 firmware 2.13.1 (secmon + kernel + coreapp) | end to end (cverif 0.1.5, 3 h per flag group): reproduces, fingerprint as in `releases.json`; the embedded secmon 1.0.16 is the committed binary and reproduces from the same tag; 2792 functions proved, 72.3% of source statements (25.8% of code bytes); 67 mismatches: 55 cverif false alarms, 11 the source leaves open (floating-point contraction, an out-of-range index, stack depth), 1 real difference of low severity (`init_linker_sections` clears the stack guard its own canary is checked against; latent); constant time: the `bn_cmov`/`bn_cnegate` assert branch (P-256 nonces and keys; Optiga PIN stretching in the secmon), GHASH branching on H, AES key expansion (all low) (`results/trezor/t3w1/2.13.1/`) |
 
 With cverif 0.1.1, what cverif proved on core was bounded by its own limits, not by the code
 (issues since fixed in cverif 0.1.2 and 0.1.3): CMSIS's `cmsis_compiler.h` makes every unit including
@@ -298,6 +298,16 @@ the published code and its source.
   secret bytes, and `setup()` enables the STM32F2's flash data cache (`FLASH_ACR_DCEN`), so a
   lookup takes 0 or 3 wait states depending on the line: low severity, used by
   `CipherKeyValue` (`ct-aes-flash-tables`). KeepKey has the same (`results/keepkey/`).
+- **GHASH branches on H (Safe 7).** trezor-crypto's AES-GCM is built without tables
+  (`NO_TABLES`), and `gf_mul` branches on each bit of its second operand, the GHASH key H
+  (`gf_mul_hh`, `aesgcm.c:152`). Only the Safe 7 links it: the secure monitor's Tropic01
+  channel and the application's `AesGcm` (Trezor Host Protocol). Low severity
+  (`results/trezor/t3w1/2.13.1`, `gcm-ghash-branches`).
+- **`init_linker_sections` and the stack guard (all core 2.13.1 kernels, the Safe 7
+  secmon).** Built with `-fstack-protector-all`, the function saves `__stack_chk_guard`, clears
+  `.bss` (which holds the guard), and checks its canary against the cleared guard: it calls
+  `__stack_chk_fail` unless the guard was already 0 at reset. Latent (the boot chain leaves
+  RAM cleared); the bootloaders' copy has no canary (`init-linker-canary`).
 
 ## 8. Open questions
 

@@ -43,6 +43,7 @@ STD_VERSION = {"c99": "199901L", "gnu99": "199901L", "c9x": "199901L", "gnu9x": 
                "c17": "201710L", "gnu17": "201710L", "c18": "201710L", "gnu18": "201710L",
                "c2x": "202311L", "gnu2x": "202311L", "c23": "202311L", "gnu23": "202311L"}
 CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing", "-ffreestanding", "-fhosted"}
+ARMV8M_CPUS = {"cortex-m23", "cortex-m33", "cortex-m35p", "cortex-m52", "cortex-m55", "cortex-m85", "star-mc1"}
 STATUS_ORDER = ["mismatch", "ct-violation", "proved", "bounded", "inconclusive", "unsupported"]
 
 
@@ -89,6 +90,13 @@ def norm_flags(entry, root, toolchain):
             std = "-D__STDC_VERSION__=" + STD_VERSION[x[5:]]
             flags = [f for f in flags if not f.startswith("-D__STDC_VERSION__=")] + [std]
         i += 1
+    # GCC predefines __ARM_FEATURE_CMSE as 1 on every ARMv8-M core (3 with -mcmse, above);
+    # cverif predefines nothing, and code tests it (Trezor's system_fault_t has sfsr/sfar
+    # only under it).
+    cpu = next((x.split("=", 1)[1] for x in a if x.startswith(("-mcpu=", "-march="))), "")
+    if not any(f.startswith("-D__ARM_FEATURE_CMSE=") for f in flags) and \
+            (cpu.split("+")[0] in ARMV8M_CPUS or cpu.startswith("armv8-m") or cpu.startswith("armv8.1-m")):
+        flags.append("-D__ARM_FEATURE_CMSE=1")
     for inc in toolchain.get("include_dirs", []):
         flags.append("-I" + root + inc)
     if toolchain.get("fortify_source"):

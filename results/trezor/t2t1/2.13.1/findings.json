@@ -462,6 +462,14 @@
    "confidence": "medium",
    "title": "Constant time on the Cortex-M4",
    "summary": "cverif was given the core (Cortex-M4): its 32×32→64 multiplies (`UMULL`/`UMLAL`) take a fixed time per the Cortex-M4 Technical Reference Manual's instruction timings (quoted from memory, not re-checked here), so the multiply reports seen on the Cortex-M3 (Trezor One) and the low-confidence ones on the Cortex-M33 (Safe 5) do not arise. `UDIV` is variable time (2 to 12 cycles) and is reported where its operands are marked. No exception handler or naked function stores the stack canary at its entry (scanned in both ELFs; the scan finds OneKey Pro's `SVC_Handler`/`PendSV_Handler`)."
+  },
+  {
+   "id": "init-linker-canary",
+   "kind": "security",
+   "severity": "low",
+   "confidence": "high",
+   "title": "init_linker_sections clears the stack guard its own canary is checked against",
+   "summary": "Found in the disassembly (cverif can't verify the function: it doesn't locate the linker-script symbols). Built with `-fstack-protector-all`, the kernel's `init_linker_sections` (`sys/linker/linker_utils.c`, 0x08053030, called from `reset_handler`) saves `__stack_chk_guard` (0x1000dc70, in `.bss`) in its frame, clears `.bss` (the guard with it), then compares the saved value with the now-zero guard and calls `__stack_chk_fail` if they differ. The kernel boots only because the guard word is already 0 at entry (the boot chain leaves RAM cleared); the guard is set from the RNG only after, in `reset_handler`. Latent: nothing found that reaches it with a non-zero guard. The same in every Trezor core 2.13.1 kernel verified here and in the Safe 7 secure monitor (`results/trezor/t3w1/2.13.1`, `init-linker-canary`)."
   }
  ]
 }

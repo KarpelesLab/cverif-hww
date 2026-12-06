@@ -515,6 +515,14 @@
    "functions": [
     "aes_encrypt_key128"
    ]
+  },
+  {
+   "id": "init-linker-canary",
+   "kind": "security",
+   "severity": "low",
+   "confidence": "high",
+   "title": "init_linker_sections clears the stack guard its own canary is checked against",
+   "summary": "Found in the disassembly (cverif can't verify the function: it doesn't locate the linker-script symbols). Built with `-fstack-protector-all`, the kernel's `init_linker_sections` (`sys/linker/linker_utils.c`, 0x0c068dc0, called from `reset_handler`) saves `__stack_chk_guard` (0x30034eb8, in `.bss`) in its frame, clears `.bss` (the guard with it), then compares the saved value with the now-zero guard and calls `__stack_chk_fail` if they differ. The kernel boots only because the guard word is already 0 at entry (the boot chain leaves RAM cleared); the guard is set from the RNG only after, in `reset_handler`. Latent: nothing found that reaches it with a non-zero guard. The same in every Trezor core 2.13.1 kernel verified here and in the Safe 7 secure monitor (`results/trezor/t3w1/2.13.1`, `init-linker-canary`)."
   }
  ]
 }
