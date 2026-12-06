@@ -8,7 +8,7 @@ address	size	name	status	group	detail	ct
 0x80206c2	96	gfx_rgb565_copy_mono4	bounded	0	time limit; 2 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv1.c5.32 + hv1.c2.32): source gives 0x8000, binary gives 0x7fff for r0=0xfa7f4dc8 ret1:gfx_color16_gradient_a4=0xfa7f8dee mem[0x4807ffc]=0x10 mem[0x4807ffd]=0x80 mem[0x1000400c]=0xa0 mem[0x1000400d]=0xe0 mem[0x1000400e]=0x85 mem[0x1000400f]=0x02 mem[0x100046c4]=0x9f mem[0x100046c5]=0x97 (step, cut at 0x80206e4 0x802070a); joins no-join	
 0x8020722	80	gfx_rgb565_copy_rgb565	proved	0		
 0x8020772	124	gfx_rgb565_blend_mono4	inconclusive	0	memory at return: 2-byte value stored at (mem1.32[r0] + 2*zext32(mem1.16[(r0 + 6)]) + 2): prover gave up	
-0x80207ee	96	gfx_rgb565_blend_mono8	bounded	0	work limit; 6 paths proved; induction budget: work limit (step, cut at 0x802080e 0x8020816); joins no-cut-pair	
+0x80207ee	96	gfx_rgb565_blend_mono8	bounded	0	work limit; 3 paths proved; induction budget: work limit (step, cut at 0x802080e 0x8020816); joins no-cut-pair	
 0x8020850	116	gfx_color16_gradient_a4	unsupported	0	return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)	
 0x8020a0c	8	error_shutdown_ex	proved	0		
 0x8020a14	14	error_shutdown	proved	0		
@@ -17,7 +17,7 @@ address	size	name	status	group	detail	ct
 0x8020a38	50	cstr_append	proved	0		
 0x8020a6c	120	cstr_append_int32	proved	0		
 0x8020ae4	76	cstr_append_uint32_hex	proved	0		
-0x8020b30	160	compute_pubkey	bounded	0	time limit; 25 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
+0x8020b30	160	compute_pubkey	bounded	0	time limit; 3 paths proved; induction step-failed: compute_pubkey.<alloca>#1@1~0 (offset (32*hv0.c7.32)) at a loop head: source gives 0x80000000, binary gives 0x7f7f7f7f for r2=0x7e7d3dc8 stk0=0x2180048 mem[0x1000400c]=0x80 mem[0x1000400d]=0x22 mem[0x1000400e]=0x80 mem[0x1000400f]=0x8c mem[0x100046c4]=0x00 mem[0x100046c5]=0x80 mem[0x100046c6]=0x80 mem[0x100046c7]=0x84 (step, cut at 0x8020b8e); joins no-join	
 0x8020bd0	56	read_image_header	proved	0		
 0x8020c08	36	check_image_model	proved	0		
 0x8020c2c	96	get_image_fingerprint	proved	0		
@@ -33,27 +33,27 @@ address	size	name	status	group	detail	ct
 0x80210b0	168	erase_areas	bounded	0	time limit; 4 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80210ca 0x80210e6 0x80210fe); joins no-join	
 0x8021158	16	erase_storage	proved	0		
 0x8021168	16	erase_device	proved	0		
-0x8021178	140	tinf_build_tree	inconclusive	0	an internal function the compiler may call in its own way: on its own it differs (binary executes `mrs ipsr`, which the source does not do at this point), and followed from its callers (uzlib_uncompress) not all of them are proved	
+0x8021178	140	tinf_build_tree	bounded	0	time limit; 3 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
 0x8021204	50	uzlib_get_byte	proved	0		
 0x8021236	68	tinf_read_bits	proved	0		
-0x802127a	92	tinf_decode_symbol	proved	0		
+0x802127a	92	tinf_decode_symbol	bounded	0	time limit; 73 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x8021290 0x80212c8); joins no-join	
 0x80212d8	276	tinf_decode_trees	bounded	0	time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
 0x80213ec	28	uzlib_uncompress_init	proved	0		
 0x8021408	748	uzlib_uncompress	bounded	0	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
-0x80216f4	3776	blake2s_compress	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0x8022634	168	blake2s_init_param	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x80216f4	3776	blake2s_compress	proved	0		
+0x8022634	168	blake2s_init_param	proved	0		
 0x80226dc	148	blake2s_Init	proved	0		
-0x8022770	12	blake2s_Update	bounded	0	path limit; 256 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair	
-0x802277c	188	blake2s_Final	bounded	0	time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
+0x8022770	12	blake2s_Update	unsupported	0	argument 1 of call #2 to memcpy: the address of a local object escapes	
+0x802277c	188	blake2s_Final	unsupported	0	argument 1 of call #2 to memcpy: the address of a local object escapes	
 0x8022838	108	blake2s	proved	0		
 0x80228a4	120	chacha_drbg_update	proved	0		
 0x802291c	60	chacha_drbg_generate	proved	0		
-0x8022958	236	chacha_drbg_reseed	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x8022958	236	chacha_drbg_reseed	proved	0		
 0x8022a44	96	chacha_drbg_init	proved	0		
 0x8022aa4	72	ECRYPT_keysetup	proved	0		proved
 0x8022aec	16	ECRYPT_ivsetup	proved	0		
 0x8022afc	10	ECRYPT_ctrsetup	proved	0		
-0x8022b08	1272	ECRYPT_encrypt_bytes	bounded	0	time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x8022b08	1272	ECRYPT_encrypt_bytes	bounded	0	time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
 0x8023000	28	ECRYPT_keystream_bytes	proved	0		
 0x802301c	42	curve25519_copy	proved	0		
 0x8023046	84	curve25519_add	proved	0		
@@ -65,16 +65,16 @@ address	size	name	status	group	detail	ct
 0x80232e4	168	curve25519_neg	proved	0		
 0x802338c	1140	curve25519_mul	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
 0x8023800	722	curve25519_square	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
-0x8023ad2	740	curve25519_square_times	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0x8023ad2	740	curve25519_square_times	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
 0x8023db6	122	curve25519_expand	proved	0		
-0x8023e30	668	curve25519_contract	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8023e30	668	curve25519_contract	proved	0		
 0x80240cc	186	curve25519_swap_conditional	proved	0		
 0x8024188	216	curve25519_pow_two5mtwo0_two250mtwo0	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0x8024260	180	curve25519_recip	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0x8024314	180	curve25519_pow_two252m3	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x8024260	180	curve25519_recip	bounded	0	step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair	
+0x8024314	180	curve25519_pow_two252m3	bounded	0	step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair	
 0x80243c8	104	ed25519_hram	proved	0		
 0x8024430	240	ed25519_sign_open	unsupported	0	memory at return: 4-byte value stored at (16*zext32((SP0 - 521)[31:4]) + 160): the address of a local object escapes	
-0x8024520	200	ed25519_cosi_combine_publickeys	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8024520	200	ed25519_cosi_combine_publickeys	proved	0		
 0x80245e8	32	ed25519_verify	proved	0		
 0x8024608	50	ge25519_p1p1_to_partial	proved	0		
 0x802463a	66	ge25519_p1p1_to_full	proved	0		
@@ -83,24 +83,24 @@ address	size	name	status	group	detail	ct
 0x8024774	288	ge25519_pnielsadd_p1p1	proved	0		
 0x8024894	72	ge25519_double	proved	0		
 0x80248dc	332	ge25519_pnielsadd	proved	0		
-0x8024a28	144	ge25519_pack	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x8024a28	144	ge25519_pack	proved	0		
 0x8024ab8	416	ge25519_unpack_negative_vartime	proved	0		
 0x8024c58	18	ge25519_set_neutral	proved	0		
 0x8024c6c	456	ge25519_double_scalarmult_vartime	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
 0x8024e34	4	U8TO32_LE	proved	0		
 0x8024e38	288	reduce256_modm	proved	0		
 0x8024f58	1376	barrett_reduce256_modm	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
-0x80254b8	484	expand256_modm	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x80254b8	484	expand256_modm	proved	0		
 0x802569c	184	expand_raw256_modm	proved	0		
-0x8025754	60	is_reduced256_modm	bounded	0	path limit; 1149 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8025760); joins events	
+0x8025754	60	is_reduced256_modm	proved	0		
 0x8025790	202	contract256_slidingwindow_modm	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
 0x802585a	4	memzero	ct-violation	0	argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time at 0x802585a <memzero+0x0> (source vendor/trezor-crypto/memzero.c:55): any input	violation
 0x80258ac	8	sha256_Init	proved	0		
-0x80258b4	488	sha256_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0x80258b4	488	sha256_Transform	proved	0		proved
 0x8025a9c	238	sha256_Update	bounded	0	time limit; 3 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0x8025aec 0x8025b0c 0x8025b60); joins no-join	
 0x8025b8a	160	sha256_Final	proved	0		
 0x8025c2a	8	sha512_Init	proved	0		
-0x8025c34	1244	sha512_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0x8025c34	1244	sha512_Transform	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	bounded
 0x8026110	346	sha512_Update	bounded	0	time limit; 1 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x8026178 0x802619e 0x8026220); joins no-join	
 0x802626a	186	sha512_Final	proved	0		
 0x8026324	96	format_ver	proved	0		
@@ -123,7 +123,7 @@ address	size	name	status	group	detail	ct
 0x8026538	452	real_jump_to_firmware	bounded	0	time limit; 3 paths proved; induction budget: time limit (base case, cut at 0x8026686); joins no-join	
 0x80266fc	18	reboot_with_fade	proved	0		
 0x8026710	544	main	bounded	0	time limit; 4 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
-0x8026930	104	ui_click	proved	0		
+0x8026930	104	ui_click	bounded	0	path limit; 69 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802694a 0x8026954); joins no-cut-pair	
 0x8026998	44	fw_data_received	proved	0		
 0x80269c4	44	version_compare	proved	0		
 0x80269f0	1416	process_msg_FirmwareUpload	bounded	0	time limit; 2 paths proved; induction base-failed: binary calls ui_screen_install_confirm where the source is calling blake2s_Init (base case, cut at 0x8026e5c 0x8026eec); joins no-join	
@@ -161,13 +161,13 @@ address	size	name	status	group	detail	ct
 0x8027b04	116	send_msg_failure	proved	0		
 0x8027b78	112	send_msg_success	proved	0		
 0x8027be8	396	send_msg_features	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0x8027d74	84	recv_msg_initialize	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8027dc8	84	recv_msg_get_features	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8027e1c	84	recv_msg_wipe_device	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8027e70	100	recv_msg_ping	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8027ed4	88	recv_msg_firmware_erase	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8027d74	84	recv_msg_initialize	proved	0		
+0x8027dc8	84	recv_msg_get_features	proved	0		
+0x8027e1c	84	recv_msg_wipe_device	proved	0		
+0x8027e70	100	recv_msg_ping	proved	0		
+0x8027ed4	88	recv_msg_firmware_erase	proved	0		
 0x8027f2c	60	send_msg_request_firmware	proved	0		
-0x8027f68	128	recv_msg_firmware_upload	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8027f68	128	recv_msg_firmware_upload	proved	0		
 0x8027fe8	36	recv_msg_unknown	proved	0		
 0x802800c	20	protob_init	proved	0		
 0x8028020	6	protob_get_iface_flag	proved	0		
@@ -190,22 +190,22 @@ address	size	name	status	group	detail	ct
 0x8028556	186	pb_validate_utf8	proved	0		
 0x8028610	30	buf_read	proved	0		
 0x8028630	56	pb_readbyte	proved	0		
-0x8028668	196	pb_decode_varint32_eof	bounded	0	time limit; 1 paths proved; induction budget: call depth limit while looking for a path through the loop; joins no-join	
-0x802872c	152	pb_read	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8028668	196	pb_decode_varint32_eof	bounded	0	time limit; 5 paths proved; induction step-failed: local pb_decode_varint32_eof.byte#3@1 (offset 0) at call #1 to pb_readbyte: source gives 0x48, binary gives 0x0 for r0=0x80000044 r1=0x80004004 r2=0x80004000 ret0:pb_readbyte=0x1 ret0:pb_readbyte~1=0x0 mem[0x1000400c]=0x40 mem[0x1000400d]=0x77 mem[0x1000400e]=0x14 mem[0x1000400f]=0x00 mem[0x100046c4]=0x7f mem[0x100046c5]=0x55 mem[0x100046c6]=0xa9 mem[0x100046c7]=0x65 (step, cut at 0x80286bc); joins no-join	
+0x802872c	152	pb_read	proved	0		
 0x80287c4	6	pb_decode_varint32	proved	0		
-0x80287cc	140	pb_decode_varint	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028858	72	pb_decode_tag	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x80288a0	172	pb_skip_field	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x802894c	96	pb_make_string_substream	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x80287cc	140	pb_decode_varint	proved	0		
+0x8028858	72	pb_decode_tag	proved	0		
+0x80288a0	172	pb_skip_field	bounded	0	loop bound (40 branches per path); 47 paths proved; induction step-failed: local pb_skip_varint.byte#1@c1 (offset 0) at call #1 to pb_read: source gives 0x0, binary gives 0x8c for r0=0x80400324 ret0:pb_read~1=0x0 mem[0x1000400c]=0xdf mem[0x1000400d]=0x1b mem[0x1000400e]=0x01 mem[0x1000400f]=0x00 mem[0x100046c4]=0xff mem[0x100046c5]=0xff mem[0x100046c6]=0xff mem[0x100046c7]=0x7f (step, cut at 0x80288bc); joins no-join	
+0x802894c	96	pb_make_string_substream	proved	0		
 0x80289ac	36	pb_close_string_substream	proved	0		
-0x80289d0	60	pb_decode_bool	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028a0c	76	pb_decode_svarint	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028a58	56	pb_decode_fixed32	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028a90	60	pb_decode_fixed64	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028acc	904	decode_basic_field	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
-0x8028e54	592	decode_field	bounded	0	time limit; 2 paths proved; induction base-failed: binary calls __stack_chk_fail where the source is calling decode_basic_field (base case, cut at 0x8028efe); joins no-join	
+0x80289d0	60	pb_decode_bool	proved	0		
+0x8028a0c	76	pb_decode_svarint	proved	0		
+0x8028a58	56	pb_decode_fixed32	proved	0		
+0x8028a90	60	pb_decode_fixed64	proved	0		
+0x8028acc	904	decode_basic_field	bounded	0	time limit; 188 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-join	
+0x8028e54	592	decode_field	bounded	0	time limit; 3 paths proved; induction base-failed: binary calls decode_basic_field, which the source does not call at this point (base case, cut at 0x8028efe); joins no-join	
 0x80290a4	320	pb_message_set_to_defaults	bounded	0	time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
-0x80291e4	604	pb_decode_inner	bounded	0	time limit; 1 paths proved; induction base-failed: binary calls __stack_chk_fail, which the source does not call at this point (base case, cut at 0x8029214 0x802921a); joins no-join	
+0x80291e4	604	pb_decode_inner	bounded	0	time limit; 1 paths proved; induction budget: time limit (step, cut at 0x8029214); joins no-join	
 0x8029440	120	pb_decode_ex	proved	0		
 0x80294b8	244	pb_check_proto3_default_value	bounded	0	time limit; 4 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8029518); joins no-join	
 0x80295ac	68	pb_write	proved	0		
@@ -216,9 +216,9 @@ address	size	name	status	group	detail	ct
 0x8029728	12	pb_encode_tag	proved	0		
 0x8029734	68	pb_encode_tag_for_field	proved	0		
 0x8029778	32	pb_encode_string	proved	0		
-0x8029798	192	pb_encode_submessage	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8029798	192	pb_encode_submessage	proved	0		
 0x8029858	456	encode_basic_field	proved	0		
-0x8029a20	336	encode_field	mismatch	0	binary executes `mrs ipsr`, which the source does not do at this point	
+0x8029a20	336	encode_field	bounded	0	time limit; 2 paths proved; induction step-failed: binary calls pb_write where the source is calling pb_encode_varint (step, cut at 0x8029ade); joins no-join	
 0x8029b70	152	pb_encode	bounded	0	time limit; 2 paths proved; induction budget: time limit (step, cut at 0x8029b8a); joins no-join	
 0x8029c08	36	HAL_NVIC_SetPriorityGrouping	proved	0		
 0x8029c2c	40	FLASH_Program_DoubleWord	proved	0		
@@ -266,8 +266,8 @@ address	size	name	status	group	detail	ct
 0x802ae64	2	notify_send	proved	0		
 0x802ae68	168	monoctr_read	bounded	0	time limit; 3 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x802ae9c 0x802aea2); joins no-join	
 0x802af10	176	monoctr_write	bounded	0	time limit; 14 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802af64); joins no-join	
-0x802afc0	228	drbg_random8	mismatch	0	binary executes `dmb` where the source is calling __atomic_test_and_set	
-0x802b0a4	140	rdi_handler	mismatch	0	binary executes `dmb` where the source is calling __atomic_test_and_set	
+0x802afc0	228	drbg_random8	proved	0		
+0x802b0a4	140	rdi_handler	mismatch	0	binary returns without calling wait	
 0x802b134	140	random_delays_init	proved	0		
 0x802b1c0	68	wait_random	proved	0		
 0x802b204	2	secret_prepare_fw	proved	0		
@@ -442,7 +442,7 @@ address	size	name	status	group	detail	ct
 0x802e034	4	USBD_LL_IsoOUTIncomplete	proved	0		
 0x802e038	4	USBD_LL_DevConnected	proved	0		
 0x802e03c	22	USBD_LL_DevDisconnected	proved	0		
-0x802e068	588	USBD_StdDevReq	mismatch	0	binary executes `dmb` where the source is calling __atomic_test_and_set	
+0x802e068	0	USBD_StdDevReq	inconclusive	0	internal error in cverif 0.1.5 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.5/src/sym.rs:1729, called from verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it	
 0x802e2b4	48	USBD_StdItfReq	proved	0		
 0x802e2e4	212	USBD_StdEPReq	proved	0		
 0x802e3b8	22	USBD_ParseSetupRequest	proved	0		
@@ -456,7 +456,7 @@ address	size	name	status	group	detail	ct
 0x802e484	80	usb_device_init	proved	0		
 0x802e4d4	104	usb_configure	proved	0		
 0x802e53c	40	USB_CoreReset	bounded	0	loop bound (40 branches per path); 780 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e53e 0x802e552); joins body-too-large	
-0x802e564	102	USB_CoreInit	bounded	0	time limit; 494 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x802e59c); joins no-join	
+0x802e564	102	USB_CoreInit	bounded	0	time limit; 389 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x802e59c); joins no-join	
 0x802e5ca	12	USB_EnableGlobalInt	proved	0		
 0x802e5d6	12	USB_DisableGlobalInt	proved	0		
 0x802e5e2	44	USB_SetCurrentMode	proved	0		
