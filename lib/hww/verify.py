@@ -42,7 +42,7 @@ STD_VERSION = {"c99": "199901L", "gnu99": "199901L", "c9x": "199901L", "gnu9x": 
                "c11": "201112L", "gnu11": "201112L", "c1x": "201112L", "gnu1x": "201112L",
                "c17": "201710L", "gnu17": "201710L", "c18": "201710L", "gnu18": "201710L",
                "c2x": "202311L", "gnu2x": "202311L", "c23": "202311L", "gnu23": "202311L"}
-CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing"}
+CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing", "-ffreestanding", "-fhosted"}
 STATUS_ORDER = ["mismatch", "ct-violation", "proved", "bounded", "inconclusive", "unsupported"]
 
 
