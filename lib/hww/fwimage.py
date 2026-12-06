@@ -577,7 +577,8 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
     outside = []
     seg_starts = {off for off, _, _ in bounds}
     sections = []
-    for sh in shdrs:
+    write_cleared = []
+    for si, sh in enumerate(shdrs):
         sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size = sh[:6]
         if sh_type in (0, 8) or not (sh_flags & 2) or not sh_size:  # NULL, NOBITS; SHF_ALLOC
             continue
@@ -602,6 +603,19 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
         covered[start:start + sh_size] = b"\1" * sh_size
         sections.append({"name": name(sh_name), "addr": sh_addr, "load_addr": lma, "size": sh_size,
                          "bytes_changed": changed})
+        # A section that runs where the image stores it (VMA = LMA) is in flash: whatever
+        # flags the link gave it (Trezor core's application links its flash, with the kernel
+        # in it, as one writable section), stores can't change it. Marked writable, cverif
+        # reads its contents (literal pools, constants) as unknown memory.
+        if sh_flags & 1 and sh_addr == lma:  # SHF_WRITE
+            struct.pack_into("<I", elf, e_shoff + si * e_shentsize + 8, sh_flags & ~1)
+            write_cleared.append(name(sh_name))
+    for i in range(e_phnum):
+        o = e_phoff + i * e_phentsize
+        p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags = struct.unpack_from("<IIIIIII", elf, o)
+        if p_type == 1 and p_filesz and p_vaddr == p_paddr and p_flags & 2 and \
+                offset_of(p_paddr, p_filesz) is not None:  # PT_LOAD executed in place: PF_W off
+            struct.pack_into("<I", elf, o + 24, p_flags & ~2)
     gaps = []
     i = 0
     while i < len(code):
@@ -614,7 +628,8 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
         gaps.append({"addr": addr_of(i), "size": j - i,
                      "all_ff": all(b == 0xFF for b in code[i:j]), "all_zero": not any(code[i:j])})
         i = j
-    return bytes(elf), {"sections": sections, "uncovered": gaps, "outside": outside}
+    return bytes(elf), {"sections": sections, "uncovered": gaps, "outside": outside,
+                        "write_cleared": write_cleared}
 
 
 def main():
