@@ -21,40 +21,12 @@
    "confidence": "high"
   },
   {
-   "id": "stack-protector",
-   "kind": "mismatch-triage",
+   "id": "stack-guard-data",
+   "kind": "integrity",
    "severity": "info",
-   "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Stack canary check reported as an extra call to __stack_chk_fail",
-   "summary": "Every unit is built with `-fstack-protector-all`; `__stack_chk_guard` is a linker symbol (`0x2001fff8`) set at boot. Each epilogue loads it, compares it with the frame's copy and calls `__stack_chk_fail` if they differ; cverif 0.1.3 still reports the call (issue 16). The one initialised-data object reported as differing is `__stack_chk_guard` itself: \"object at 0x2001fff8 is outside the image\", a RAM address defined by the linker script, with nothing in the image to compare.",
-   "detail_match": "binary calls __stack_chk_fail, which the source does not call at this point",
-   "cverif_issue": 16
-  },
-  {
-   "id": "stack-protector-misnamed",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "The canary call named memzero in the group that defines __stack_chk_fail",
-   "summary": "In flag group 1 (which holds `setup.c`, where `__stack_chk_fail` is defined), cverif names the canary's `bl __stack_chk_fail` as a call to `memzero` (issue 19). None of these functions calls `memzero`: in each the only call besides the source's is `bl 0x804c7e8 <__stack_chk_fail>` in the epilogue (checked in the disassembly of all 13).",
-   "functions": [
-    "random_buffer",
-    "svc_handler_main",
-    "usb21_standard_get_descriptor",
-    "usb_standard_set_address",
-    "usb_standard_get_configuration",
-    "usb_standard_get_interface",
-    "usb_standard_device_get_status",
-    "usb_standard_endpoint_get_status",
-    "usb_standard_set_interface",
-    "usb_standard_get_descriptor",
-    "usb_standard_interface_get_status",
-    "usbd_register_set_config_callback",
-    "data2hex"
-   ],
-   "cverif_issue": 19
+   "title": "The one initialised-data difference is __stack_chk_guard's address",
+   "summary": "\"object at 0x2001fff8 is outside the image\": `__stack_chk_guard` is a RAM address defined by the linker script (every unit is built with `-fstack-protector-all`; the guard is set at boot), with nothing in the image to compare. cverif 0.1.5 no longer reports the canary checks themselves (issue 16, 19 and 23 false alarms of 0.1.4 are gone)."
   },
   {
    "id": "auto-var-init-memset",
@@ -62,19 +34,16 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Zero-fill of uninitialised locals (-ftrivial-auto-var-init=zero)",
-   "summary": "The binary zero-fills, with `memset`, the locals the source leaves uninitialised, as `-ftrivial-auto-var-init=zero` requires: the VLAs of `b58tobin` (`outi[outisz]`), `base58_encode_check` (`buf[datalen + 32]`), `base58_decode_check` (`d[datalen + 4]`), and the `ALIGN(16)` ge25519 points and bignums of the ed25519 functions (`curve25519_scalarmult_basepoint` starts with four `memset` calls: `s`, `yplusz`, `zminusy`, `p`; `ed25519_sign_ext*` with five). The counterexamples are a call made before the source writes the local (`yplusz` at the aligned frame's offset 208 when `memzero(&s, ...)` runs), where the source's bytes are unspecified and the binary's are zero. The calls are otherwise the source's, in its order.",
+   "title": "Zero-filled ALIGN(16) locals realigned at run time",
+   "summary": "`-ftrivial-auto-var-init=zero` makes the binary zero-fill, with `memset`, the locals the source leaves uninitialised; cverif 0.1.5 models that fill for variable-length arrays only (the `b58tobin`/`base58_*_check` false alarms of 0.1.4 are gone). The remaining functions' locals are `ALIGN(16)` ge25519 points and bignums on an 8-byte-aligned stack: the binary realigns (`add.w r4, sp, #15; bic.w r4, r4, #15` in `curve25519_scalarmult_basepoint`) and fills them there (four `memset` calls: `s`, `yplusz`, `zminusy`, `p`; five in `ed25519_sign_ext*`). The counterexamples read such a slot at the first `explicit_bzero` (`yplusz` at the aligned frame's offset 208 when `memzero(&s, ...)` runs), before the source writes it: unspecified in the source, zero in the binary (issues 20 and 39). The calls are the source's, in its order.",
    "functions": [
-    "b58tobin",
-    "base58_encode_check",
-    "base58_decode_check",
     "ed25519_sign_ext",
     "ed25519_sign_ext_sha3",
     "ed25519_sign_ext_keccak",
     "ed25519_scalarmult_keccak",
     "curve25519_scalarmult_basepoint"
    ],
-   "cverif_issue": 20
+   "cverif_issue": 39
   },
   {
    "id": "strlen-reused",
@@ -82,26 +51,15 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Library calls treated as writing memory (strlen, memcmp)",
-   "summary": "GCC knows `strlen` writes no memory and returns the same value for an unchanged string; cverif treats it as any call (issue 21). `recovery_word`: `recovery_scrambledword` (inlined) computes `strlen(word)` and calls `memcpy(buffer, word, strlen(word))`; the binary calls `strlen` once. `webusb_control_vendor_request`: the binary loads `webusb_https_url` once (`ldr r4` at 0x804f66a) and passes it to both `strlen` and `memcpy`; in the counterexample the static changes during `strlen` (0xd7660005 → 0x528a0000). `render_address_dialog`: `coin->cashaddr_prefix` is kept in `r9` across `strlen` and passed to `strncmp` (0x8024072–0x802408a); the source reads it again, and in the counterexample `strlen` changed it. `tx_input_verify_nonownership`: the binary loads `txinput->ownership_proof.size` once (`ldrh sl` at 0x8022ce0) and tests it after the first `memcmp`; the source reads it again, and in the counterexample `memcmp` changed it (`>= 4` before, `< 6` after), so the source returns early where the binary goes on to the second `memcmp`.",
+   "title": "Library calls GCC knows: no memory written, results reused or unneeded",
+   "summary": "GCC knows the C string functions are pure and write no memory; cverif treats them as any call (issue 21; `recovery_word`'s repeated `strlen` is fixed in 0.1.5). `webusb_control_vendor_request`: the binary loads `webusb_https_url` once (`ldr r4` at 0x804f66a) and passes it to both `strlen` and `memcpy`; in the counterexample the static changes during `strlen`. `render_address_dialog`: `coin->cashaddr_prefix` is kept in `r9` across `strlen` and passed to `strncmp` (0x8024072-0x802408a); the source reads it again after `strlen` changed it. `tx_input_verify_nonownership`: `txinput->ownership_proof.size` is loaded once (`ldrh sl` at 0x8022ce0); in the counterexample the first `memcmp` changes it, so the source returns early. `hdnode_from_xpub`: `get_curve_by_name` (inlined) compares the name with each curve in turn; every curve after the five ECDSA ones (`ed25519_info`, `ed25519_sha3_info`, `ed25519_keccak_info`, `curve25519_info`, ...) has `params == NULL`, which `hdnode_from_xpub` rejects like an unknown name, so GCC drops those `strcmp` calls: the binary makes five (0x803bfc2-0x803bfec) and returns 0, as the source does whichever of the rest would match.",
    "functions": [
-    "recovery_word",
     "webusb_control_vendor_request",
     "render_address_dialog",
-    "tx_input_verify_nonownership"
+    "tx_input_verify_nonownership",
+    "hdnode_from_xpub"
    ],
    "cverif_issue": 21
-  },
-  {
-   "id": "atomics",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "__atomic built-ins expanded inline",
-   "summary": "`zkp_context.c` guards the secp256k1 context with `__atomic_test_and_set` / `__atomic_clear`; GCC expands them to `dmb` and exclusive loads/stores, which cverif compares with calls (issue 22).",
-   "detail_match": "binary executes `dmb` where the source is calling __atomic_(clear|test_and_set)",
-   "cverif_issue": 22
   },
   {
    "id": "flash-readback",
@@ -125,48 +83,10 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "flash_area_erase: counterexample reads subarea[4] of a 4-element array",
-   "summary": "The counterexample has `area->num_subareas == 5` (the path in cverif's explanation takes the loop at `flash_area.c:261` five times), so the source reads `area->subarea[4]`, past `flash_subarea_t subarea[4]`: undefined behaviour, from which GCC may assume at most 4 iterations. Every `flash_area_t` in the firmware has at most 4 sub-areas.",
+   "summary": "The counterexample has `area->num_subareas == 5` (the path takes the loop at `flash_area.c:261` five times), so the source reads `area->subarea[4]`, past `flash_subarea_t subarea[4]`: undefined behaviour, from which GCC may assume at most 4 iterations; with 0.1.5 the difference shows in the `progress` callback's second argument (the total sector count). Every `flash_area_t` in the firmware has at most 4 sub-areas.",
    "functions": [
     "flash_area_erase"
    ]
-  },
-  {
-   "id": "canary-alias",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Counterexample points an argument at __stack_chk_guard",
-   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard` (`0x2001fff8`, a linker-script address): `key == 0x2001ffdc`, `session == 0x2001ff92`, `out == 0x2001fffb`, `norcow_version == 0x2001fff8`, `len == 0x2001fffa`, `r == 0x2001fff8`, .... The source's stores through it overwrite the canary, the binary's epilogue check fails and calls `__stack_chk_fail` (named `memzero` in flag group 1, issue 19). No caller can pass the address of the guard, an object the compiler introduces (issue 23); every path's binary condition compares `*(u32 *)0x2001fff8`. In `get_features` the pointer (`resp`, 0x2001ffa9–0x2001ffac) lands on the function's own copy of the canary in its frame, which no caller can point at either.",
-   "functions": [
-    "pbkdf2_hmac_sha256_Final",
-    "pbkdf2_hmac_sha512_Final",
-    "session_clearCache",
-    "serialize_p2tr_witness",
-    "op_return_to_script_pubkey",
-    "norcow_init",
-    "winusb_descriptor_request",
-    "winusb_control_vendor_request",
-    "secp256k1_keypair_load",
-    "secp256k1_gej_double",
-    "tx_serialize_output",
-    "base32_8to5",
-    "get_features"
-   ],
-   "cverif_issue": 23
-  },
-  {
-   "id": "ecmult-table-size",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "secp256k1_ecmult_odd_multiples_table specialised for its callers",
-   "summary": "The static function's two callers pass `ECMULT_TABLE_SIZE(WINDOW_A)` and `ECMULT_CONST_TABLE_SIZE` (`1L << (w - 2)`, at least 8); GCC compiled the loop for `n >= 2`. cverif's counterexample has `n = 0x80000000` (negative), where the source skips the loop (issue 12: 0.1.2 fits static functions to array lengths their callers pass, not to shifted constants).",
-   "functions": [
-    "secp256k1_ecmult_odd_multiples_table"
-   ],
-   "cverif_issue": 12
   },
   {
    "id": "static-same-name",
@@ -177,28 +97,39 @@
    "summary": "`norcow.c` (flag group 0) and `flash_area.c` (flag group 1) each define a static `erase_sector`; GCC inlined `flash_area.c`'s, so the binary's only `erase_sector` (0x8049934, `.text.erase_sector` from `norcow.o` in the link map) is `norcow.c`'s, which group 0 proves. Group 1 compared it with `flash_area.c`'s source and reported a mismatch (`binary returns without executing svc 0`). `verify.py` now keeps, for a function two groups report, the result of the group holding the unit the link map names (from 2026-12-05)."
   },
   {
-   "id": "zero-init-memset",
+   "id": "static-not-escaped",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "u2fhid_read_start: `= {0}` of a 7.6 KB local done by memset",
-   "summary": "`U2F_ReadBuffer readbuffer = {0}; memzero(&readbuffer, sizeof(readbuffer));` (`u2f.c:187`): the binary calls `memset(sp+4, 0, 7624)`, then `memzero(sp+4, 7624)` (0x802e482–0x802e498), the source's two steps in its order. cverif expects no call for the initializer and reports the `memset` where the source calls `explicit_bzero` (issue 29).",
+   "title": "msg_read_common: a static local reached through memcpy's destination",
+   "summary": "`msg_pos` and `msg_encoded_size` are `static` locals of `msg_read_common` (`messages.c:238`) whose address is never taken. The source reads them again after `memcpy(msg_encoded + msg_pos, buf, len)`; in the counterexample that call changes them (`msg_pos` `0x3fc1` before), so the source calls `msg_process` (and `explicit_bzero`) where the binary, which keeps the values it loaded before the call, returns. No pointer can reach a static whose address is not taken, and GCC uses that (points-to analysis); `memcpy` writes only `msg_encoded + msg_pos .. + len`, inside `msg_encoded[0x4000]` here. Proposed cverif issue (as KeepKey's `tiny_msg_poll_and_buffer`).",
    "functions": [
-    "u2fhid_read_start"
-   ],
-   "cverif_issue": 29
+    "msg_read_common"
+   ]
   },
   {
-   "id": "poly1305-leftover",
+   "id": "usb-buf-alias",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "unspecified-behaviour",
-   "confidence": "medium",
-   "title": "poly1305_update: counterexample has leftover >= 16",
-   "summary": "The path has `st->leftover != 0` and `bytes < 16 - st->leftover` with the subtraction wrapping, i.e. `leftover > 16`: then `st->buffer[st->leftover + i]` writes past the 16-byte buffer (undefined behaviour), and the binary's equivalent test `bytes + leftover >= 16` decides otherwise. `leftover` is only ever stored as 0 or a count below 16 (`poly1305-donna.c`).",
+   "confidence": "high",
+   "title": "usb_standard_get_descriptor: buf points at usbd_dev->config",
+   "summary": "The counterexample has `buf == (uint8_t **)usbd_dev + 1` (`usbd_dev = 0x202195a8`, `buf = 0x202195ac`), the configuration pointer, so the source's `*buf = usbd_dev->ctrl_buf` overwrites it and the source reads the new value back. That store writes a `const struct usb_config_descriptor *` object through a `uint8_t **`, which strict aliasing forbids (the firmware is built without `-fno-strict-aliasing`); the only caller (`usb_control.c`) passes `&usbd_dev->control_state.ctrl_buf`.",
    "functions": [
-    "poly1305_update"
+    "usb_standard_get_descriptor"
+   ]
+  },
+  {
+   "id": "pure-call-folded",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "nem_mosaicCompare: cverif folds strlen calls the binary repeats",
+   "summary": "`nem_mosaicCompare(a, b)` (`nem2.h:133`, `static inline`) calls `strlen(a->namespace)` and `strlen(b->namespace)` and, if the first is longer, returns `-nem_mosaicCompare(b, a)`. GCC turned the recursion into a loop that calls `strlen` twice again with the arguments swapped (0x80306d0-0x80306ea). cverif 0.1.5 takes a repeated pure call over unchanged memory as the first call's value, so in its source the second round makes no `strlen` call and goes straight to `strncmp`. Both are valid: making the call again or not is GCC's choice (proposed issue: the reuse should be allowed, not required).",
+   "functions": [
+    "nem_mosaicCompare"
    ]
   },
   {
@@ -227,7 +158,10 @@
     "generate_k_rfc6979",
     "update_k",
     "ed25519_publickey_keccak",
-    "ed25519_sign_keccak"
+    "ed25519_sign_keccak",
+    "sha256_Init",
+    "sha256_Init_ex",
+    "sha512_Init"
    ],
    "cverif_issue": 35
   },
@@ -238,7 +172,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Public data in memory treated as secret once secrets are anywhere in memory",
-   "summary": "When a caller has left secrets in memory a helper can read, or after a call that stored secrets outside its own frame, cverif treats every byte of memory as secret (cverif's constant-time documentation, \"Functions given secrets\"). That flags branches on public data. (1) SHA-2: `sha256_Update` branches on `usedspace = (context->bitcount >> 3) % 64` (`sha2.c:860`; `ldr r3, [r0, #32]` then `tst.w r3, #504` at `0x803f7f8`), `sha512_Update` the same on `bitcount[0]` (`sha2.c:1174`, `ldr r3, [r0, #64]` at `0x804020c`), and `sha512_Raw` on the carry of `ADDINC128(bitcount, ...)` (`sha2.c:1217`, `adds`/`adcs`/`bcs` at `0x8040506`). The bit count holds only the lengths hashed, which are public. `hmac_sha256` and `hmac_sha512` inherit this. (2) `tc_ecdsa_sign_digest` (`ecdsa.c:698`, `bne` at `0x80360d4`) branches on `bn_is_zero(&z)`, where `z` is read from the digest (public, `bn_read_be(digest)` at `0x80360c8`) after the call to `init_rfc6979`; `ecdsa_sign_digest` inherits this. (3) `nonce_function_bip340` (`schnorrsig/main_impl.h:85`) branches on `secp256k1_memcmp_var(algo, bip340_algo, 13)`, a comparison of two public constants. (4) `secp256k1_ecmult_const` (`ecmult_const_impl.h:200`) branches on `secp256k1_ge_is_infinity(a)` (witness `a+0x50`, the infinity flag), the ECDH peer's public point, which upstream documents as allowed to be variable time. Two of these have a real issue behind the reported one: `tc_ecdsa_sign_digest` and `ecdsa_sign_digest` also give the key to `bn_multiply` (`ct-umull`).",
+   "summary": "When a caller has left secrets in memory a helper can read, or after a call that stored secrets outside its own frame, cverif treats every byte of memory as secret (cverif's constant-time documentation, \"Functions given secrets\"). That flags branches on public data. (1) SHA-2: `sha256_Update` branches on `usedspace = (context->bitcount >> 3) % 64` (`sha2.c:860`; `ldr r3, [r0, #32]` then `tst.w r3, #504` at `0x803f7f8`), `sha512_Update` the same on `bitcount[0]` (`sha2.c:1174`, `ldr r3, [r0, #64]` at `0x804020c`), and `sha512_Raw` on the carry of `ADDINC128(bitcount, ...)` (`sha2.c:1217`, `adds`/`adcs`/`bcs` at `0x8040506`). The bit count holds only the lengths hashed, which are public. `hmac_sha256` and `hmac_sha512` inherit this. (2) `tc_ecdsa_sign_digest` (`ecdsa.c:698`, `bne` at `0x80360d4`) branches on `bn_is_zero(&z)`, where `z` is read from the digest (public, `bn_read_be(digest)` at `0x80360c8`) after the call to `init_rfc6979`; `ecdsa_sign_digest` inherits this. (3) `nonce_function_bip340` (`schnorrsig/main_impl.h:85`) branches on `secp256k1_memcmp_var(algo, bip340_algo, 13)`, a comparison of two public constants. (4) `secp256k1_ecmult_const` (`ecmult_const_impl.h:200`) branches on `secp256k1_ge_is_infinity(a)` (witness `a+0x50`, the infinity flag), the ECDH peer's public point, which upstream documents as allowed to be variable time. Two of these have a real issue behind the reported one: `tc_ecdsa_sign_digest` and `ecdsa_sign_digest` also give the key to `bn_multiply` (`ct-umull`). With the marks of every flag group (0.1.5 rerun): libsecp256k1's SHA-256 branches on `hash->bytes & 63` (the length buffered, `while (len >= 64 - bufsize)`) and indexes `hash->buf` by it (`secp256k1_sha256_write`, the callers that hash a secret, and `secp256k1_rfc6979_hmac_sha256_initialize`'s `memcpy` into `buf + bufsize`); SHA-3 branches on `block_size`, the rate (`sha3.c:256`), and on `ctx->rest & SHA3_FINALIZED` (`sha3.c:380`); `secp256k1_callback_call` jumps through `ctx->illegal_callback.fn`, a pointer in the context, taken as secret because the context is reached from the marked keypair functions.",
    "functions": [
     "sha256_Update",
     "sha512_Update",
@@ -248,7 +182,17 @@
     "tc_ecdsa_sign_digest",
     "ecdsa_sign_digest",
     "nonce_function_bip340",
-    "secp256k1_ecmult_const"
+    "secp256k1_ecmult_const",
+    "secp256k1_sha256_write",
+    "secp256k1_sha256_finalize",
+    "secp256k1_sha256_initialize_tagged",
+    "secp256k1_schnorrsig_challenge",
+    "secp256k1_hmac_sha256_finalize",
+    "ecdh_hash_function_sha256",
+    "secp256k1_rfc6979_hmac_sha256_initialize",
+    "secp256k1_callback_call",
+    "sha3_process_block",
+    "keccak_Final"
    ],
    "cverif_issue": 34
   },
@@ -280,7 +224,11 @@
     "curve25519_square",
     "curve25519_scalarmult_donna",
     "secp256k1_scalar_mul_512",
-    "secp256k1_scalar_mul"
+    "secp256k1_scalar_mul",
+    "bn_multiply_reduce_step",
+    "bn_reduce",
+    "curve25519_scalar_product",
+    "secp256k1_scalar_split_lambda"
    ]
   },
   {
@@ -296,7 +244,10 @@
     "secp256k1_ecmult_gen",
     "secp256k1_ec_pubkey_create_helper",
     "secp256k1_ec_pubkey_create",
-    "secp256k1_keypair_create"
+    "secp256k1_keypair_create",
+    "secp256k1_gej_double",
+    "secp256k1_gej_add_ge",
+    "secp256k1_ge_set_gej"
    ]
   },
   {
@@ -327,7 +278,6 @@
     "zkp_bip340_tweak_private_key",
     "zkp_ecdsa_get_public_key33",
     "zkp_ecdsa_get_public_key65",
-    "zkp_ecdsa_sign_digest",
     "zkp_ecdh_multiply"
    ]
   },
@@ -341,7 +291,8 @@
    "summary": "`secp256k1_ecdh` passes the shared point's coordinates to `hashfp` (`ecdh/main_impl.h:63`), and `secp256k1_ecdsa_sign_inner` passes the key to `noncefp` (`secp256k1.c:540`, call at `0x8017cf4`). Both are function pointers, so cverif can't check the target. Giving them the secret is the API's purpose. Trezor passes `plain_hash_function` (`zkp_ecdsa.c:412`: `output[0] = 4`, two `memcpy`) and `secp256k1_nonce_function_rfc6979` (`zkp_ecdsa.c:229`, RFC 6979 HMAC-SHA256). Confidence is medium: `nonce_function_rfc6979` was not itself checked as constant time here (it is `BOUNDED` at the time limit).",
    "functions": [
     "secp256k1_ecdh",
-    "secp256k1_ecdsa_sign_recoverable"
+    "secp256k1_ecdsa_sign_recoverable",
+    "secp256k1_ecdsa_sign_inner"
    ]
   },
   {
@@ -367,7 +318,6 @@
    "summary": "`aes_encrypt` (`aescrypt.c:104`, `beq` at `0x8043e42`) and `aes_decrypt` (`aescrypt.c:239`, `beq` at `0x8044134`) return `EXIT_FAILURE` unless `cx->inf.b[0]` (byte 240 of the context, the witness) is 10, 12 or 14 times 16: the round count the key schedule stores, set by the key length, and public. The round loops and the key-schedule offset depend on that count too. `aes_cbc_encrypt` (`aes_modes.c:354`) and `aes_cbc_decrypt` (`aes_modes.c:447`) branch on the cipher's status, which depends only on that count. The spec marks the whole context secret, this public byte included (as in `results/trezor/t3t1/2.13.1`, `ct-aes-encrypt-length`).",
    "functions": [
     "aes_encrypt",
-    "aes_decrypt",
     "aes_cbc_encrypt",
     "aes_cbc_decrypt"
    ]
@@ -385,6 +335,68 @@
     "secp256k1_extrakeys_ge_even_y",
     "secp256k1_schnorrsig_sign_internal",
     "secp256k1_schnorrsig_sign32"
+   ]
+  },
+  {
+   "id": "ct-schnorr-r-declassified",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "BIP-340 signing normalises R with the variable-time field code",
+   "summary": "`secp256k1_fe_impl_normalize_var` (`field_10x26_impl.h:155`) is variable time by design and must see public data only. Its caller here is `secp256k1_schnorrsig_sign_internal`, which first declassifies the nonce point R (`modules/schnorrsig/main_impl.h:175-178`: \"We declassify r to allow using it as a branch point. This is fine because r is not a secret.\"), then calls `secp256k1_fe_normalize_var(&r.y)` and `(&r.x)`: R.x is the signature's first half, R.y's parity is BIP-340's even-Y rule.",
+   "functions": [
+    "secp256k1_fe_impl_normalize_var"
+   ]
+  },
+  {
+   "id": "ct-rfc6979-retry",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "high",
+   "title": "RFC 6979 generator branches on its retry flag",
+   "summary": "`secp256k1_rfc6979_hmac_sha256_generate` (`hash_impl.h:255`, inlined in `nonce_function_rfc6979`) branches on `rng->retry`, 0 for the first output and 1 after: it records how many nonces were drawn, which `secp256k1_ecdsa_sign_inner` declassifies (`secp256k1.c:546`, `is_nonce_valid`); a second draw happens with probability about 2^-128.",
+   "functions": [
+    "nonce_function_rfc6979"
+   ]
+  },
+  {
+   "id": "ct-keypair-public",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "Keypair loading checks the public half",
+   "summary": "A `secp256k1_keypair` holds the secret key and its public key; the spec marks it secret as a whole. `secp256k1_pubkey_load` branches on `ARG_CHECK(!secp256k1_fe_is_zero(&ge->x))` (`secp256k1.c:242`) for the public key, and `secp256k1_keypair_load` (`extrakeys/main_impl.h:185`) on that call's result: both are about the public key.",
+   "functions": [
+    "secp256k1_pubkey_load",
+    "secp256k1_keypair_load"
+   ]
+  },
+  {
+   "id": "ct-chacha-counter",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "spec-too-broad",
+   "confidence": "high",
+   "title": "ChaCha20 block counter carry",
+   "summary": "The conditional `ldr` at 0x8044f26 (in an IT block) is `if (!j12) j13 = PLUSONE(j13)` (`chacha_merged.c:163`), the carry of the 32-bit block counter `input[12]` into `input[13]`. The witness word (`x + 0x30`) is that counter, public (`rfc7539_init` sets it to 0; the nonce is in `input[13..15]`); the spec marks the whole context secret because the key is in it. `rfc7539_init` inherits it.",
+   "functions": [
+    "ECRYPT_encrypt_bytes",
+    "rfc7539_init"
+   ]
+  },
+  {
+   "id": "ct-random-buffer",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "secp256k1 context randomisation calls random_buffer",
+   "summary": "`secp256k1_context_writable_randomize` (`zkp_context.c:45`) fills a seed with `random_buffer(seed, 32)`, which cverif has not checked (it is in another flag group, unmarked). `random_buffer` (`legacy/rng.c:38`) loops over the public length, reads the hardware RNG and writes `buf`; it reads no memory the caller holds secrets in.",
+   "functions": [
+    "secp256k1_context_writable_randomize"
    ]
   }
  ]

@@ -110,13 +110,31 @@ after linking): the transplant reports those 192 bytes as differing, as expected
 Per release in [results/onekey/classic1s/](../../results/onekey/classic1s/); vendor-wide
 findings in [results/onekey/findings.json](../../results/onekey/findings.json).
 
-3.21.0: fetched, tag checked, **build reproduces**, header hashes check, transplant covers
-every published byte. 270 translation units linked, 5 flag groups. cverif skips 37 firmware
-files on two parse limits (cverif issues #1, `config.h`'s `STORAGE_BYTES(...);`, and #13,
-an attribute after a function-pointer typedef in tinycbor's `cbor.h`): `fsm.c`, `config.c`,
-`protect.c`, `se_chip.c`, `signing.c`, `ethereum.c` among them, so their code is counted
-as unverified. Constant-time marks: `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`,
-`ct/onekey-legacy.ct` (the MCU-SE channel, PIN and seed transfers).
+3.21.0 (cverif 0.1.5, 3-hour deadline per flag group): fetched, tag checked, **build
+reproduces**, header hashes check, transplant covers every published byte. 270 translation
+units linked, 5 flag groups; the parse limits that skipped 37 files with 0.1.1 are gone
+(`fsm.c`, `config.c`, `se_chip.c`, `signing.c`, `ethereum.c` are verified now). 1814
+functions proved, 81.4% of the code bytes.
+
+- **39 mismatches, none a real difference**: 38 cverif false alarms (large `= {0}` locals
+  cleared by `memset`, issue 29; C library calls GCC knows, issue 21; binary functions
+  compared with a discarded definition of the same name, issues 24 and 28; over-aligned
+  locals, 39; a zero-length `memcpy` dropped from the source's calls; counterexamples
+  overlapping objects no caller can, 38 and 40; a duplicated string literal, 37; a static
+  function compiled for its callers, 12) and one needing undefined behaviour
+  (`bitstring_write_bit` writing `data[128]`).
+- **Initialised data**: the 11 `*_set_menu_items` tables cverif reports as differing are its
+  misreading of a positional initialiser over a struct with an anonymous union; the twelfth
+  is `__stack_chk_guard`, outside the image.
+- **Constant time (98 violations)**: no timing leak established. The secure-element channel's
+  MAC comparison `thd89_v2_constant_time_equal` is constant time (branch-free loop; the
+  report is its `right == NULL` test); the other channel reports are frame lengths, status
+  words and flags that cross the I2C bus anyway, or the PIN length the protocol sends. The
+  Cortex-M4's `UMULL` is single-cycle (cverif wasn't told the core). Secret-indexed table
+  lookups remain (`pmult[digit]` in `point_multiply`, Gladman AES's key schedule on the
+  channel's MAC key): constant time only if the GD32F470's flash answers every address in the
+  same time, not established here (info). `bn_cmov`/`bn_cnegate` have no assert branch
+  (`NDEBUG` is defined).
 
 ## OneKey Classic and Mini (repository OneKeyHQ/firmware)
 

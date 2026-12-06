@@ -335,7 +335,10 @@ def main():
              "cpu": img.get("cpu"), "fpu": img.get("fpu"),
              "elf": os.path.join(a.run, "extract", img["elf"]) if img.get("elf") else None}
     if image["elf"]:
-        image["cpu"] = image["fpu"] = None  # the ELF's build attributes say
+        # The ELF's build attributes say the architecture (ARMv7E-M) but not the core, whose
+        # instruction timings (UMULL: early termination on the Cortex-M3, one cycle on the M4,
+        # unspecified on the M7) the constant-time check depends on: pass the target's core.
+        image["fpu"] = None
     groups = []
     for p in img.get("parts") or [{"bundle": "bundle"}]:
         bundle = os.path.join(a.run, "build", p["bundle"])
