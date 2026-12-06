@@ -1,44 +1,22 @@
 # trezor/t3w1boot 2.1.16
 
-Verified on 2026-12-05 with cverif 0.1.4.
+Verified on 2026-12-06 with cverif 0.1.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 762 proved, 126 bounded, 59 mismatch, 7 inconclusive, 28 unsupported |
-| code bytes proved | 81046 of 208636 (38.8%) |
-| source statements and branches proved | 10549 of 16039 (65.8%) |
+| functions | 790 proved, 122 bounded, 35 mismatch, 8 inconclusive, 27 unsupported |
+| code bytes proved | 86968 of 208652 (41.7%) |
+| source statements and branches proved | 11285 of 16040 (70.4%) |
 | initialised data | 174 objects compared, 1 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 51 cverif-false-alarm, 8 unspecified-behaviour.
+Verdicts: 27 cverif-false-alarm, 8 unspecified-behaviour.
 
-- `curve25519_contract` at 0xc024ba8: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `ed25519_cosi_combine_publickeys` at 0xc025298: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `expand256_modm` at 0xc02622c: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_initialize` at 0xc0296b8: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_get_features` at 0xc02970c: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_wipe_device` at 0xc029760: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_ping` at 0xc0297b4: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_firmware_erase` at 0xc029818: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `recv_msg_firmware_upload` at 0xc0298ac: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_read` at 0xc02a270: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_varint` at 0xc02a310: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_tag` at 0xc02a39c: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_skip_field` at 0xc02a3e4: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_make_string_substream` at 0xc02a490: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_bool` at 0xc02a514: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_svarint` at 0xc02a550: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_fixed32` at 0xc02a59c: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_decode_fixed64` at 0xc02a5d4: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `decode_basic_field` at 0xc02a610: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `pb_encode_submessage` at 0xc02b2d4: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `HAL_DMAEx_List_Start_IT` at 0xc02c5e4: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
-- `HAL_TIM_OnePulse_ConfigChannel` at 0xc030b94: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
 - `bootargs_set` at 0xc032b40: memory at return: 4-byte value stored at 0x30000004: source gives 0x0, binary gives 0x80000006 for r1=0x80000006 mem[0x300c0028]=0x9c mem[0x300c0029]=0x7f mem[0x300c002a]=0xf5 mem[0x300c002b]=0x59 mem[0x300c0798]=0xf7 mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, boot-command-64bit)
 - `bootargs_init` at 0xc032bdc: memory at return: 4-byte value stored at 0x300c0824: source gives 0x7fffffff, binary gives 0x80000000 for mem[0x30000004]=0x00 mem[0x30000005]=0x00 mem[0x30000006]=0x00 mem[0x30000007]=0x80 mem[0x300c0028]=0xff mem[0x300c0029]=0x7f mem[0x300c002a]=0xaa mem[0x300c002b]=0xaa (**cverif-false-alarm**, boot-command-64bit)
 - `reboot_to_off` at 0xc032c18: memory at call #1 to call_with_new_stack: 4-byte value stored at 0x30000004: source gives 0x0, binary gives 0x2 for mem[0x300c0028]=0xff mem[0x300c0029]=0xff mem[0x300c002a]=0xff mem[0x300c002b]=0x7f mem[0x300c0798]=0xff mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, boot-command-64bit)
@@ -56,7 +34,6 @@ Verdicts: 51 cverif-false-alarm, 8 unspecified-behaviour.
 - `LTDC_ER_IRQHandler` at 0xc036944: binary executes `mrs primask`, which the source does not do at this point (**cverif-false-alarm**, weak-callbacks)
 - `HAL_LTDC_LineEventCallback` at 0xc037050: binary executes `mrs primask`, which the source does not do at this point (**cverif-false-alarm**, weak-callbacks)
 - `fb_queue_take` at 0xc037220: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x1063fa mem[0x1063fe]=0x02 mem[0x1063ff]=0x7f mem[0x300c0028]=0x9f mem[0x300c0029]=0x7f mem[0x300c002a]=0x1f mem[0x300c002b]=0x84 mem[0x300c0798]=0x00 mem[0x300c0799]=0x00 (**unspecified-behaviour**, fb-queue-index)
-- `rtc_get_timestamp` at 0xc0391ac: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
 - `ble_write` at 0xc03a760: argument 2 of call #3 to memcpy: source gives 0xc800000e, binary gives 0x300c3490 for r0=0xc800000e ret3:nrf_send_msg=0x0 ret4:tsqueue_enqueue=0x0 mem[0x300c0028]=0x9c mem[0x300c0029]=0x7f mem[0x300c002a]=0xf5 mem[0x300c002b]=0x59 mem[0x300c0798]=0xf7 mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, ble-write-memcpy)
 - `HAL_SPI_RxCpltCallback` at 0xc03b940: binary calls nrf_spi_transfer_complete, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
 - `HAL_SPI_TxRxCpltCallback` at 0xc03b944: binary calls nrf_spi_transfer_complete, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
@@ -68,7 +45,6 @@ Verdicts: 51 cverif-false-alarm, 8 unspecified-behaviour.
 - `battery_meas_to_ocv` at 0xc03ed94: return value: source gives 0x8d106a6c, binary gives 0x8d106a6d for r0=0x800028 s0=0x80800001 s1=0x9e51c170 s2=0x1 mem[0x800004]=0x01 mem[0x800005]=0x00 mem[0x800006]=0x80 mem[0x800007]=0x80 mem[0x800008]=0xf7 mem[0x800009]=0x19 mem[0x80000a]=0xd9 mem[0x80000b]=0xb4 (**unspecified-behaviour**, fp-contract)
 - `battery_ocv` at 0xc03edb8: return value: source gives 0x3f800002, binary gives 0x3f800004 for r0=0x58 s0=0x3f000001 s1=0xe6d82ef0 mem[0x44]=0x01 mem[0x45]=0x00 mem[0x46]=0x00 mem[0x47]=0x00 mem[0x48]=0x00 mem[0x49]=0x00 mem[0x4a]=0x80 mem[0x4b]=0x00 (**unspecified-behaviour**, fp-contract)
 - `battery_ocv_slope` at 0xc03eea0: return value: source gives 0x196e75c, binary gives 0x196e75d for r0=0x808280d8 s0=0xc06ad800 s1=0xe07bf859 mem[0x300c0028]=0xbe mem[0x300c0029]=0xac mem[0x300c002a]=0x85 mem[0x300c002b]=0x00 mem[0x300c0798]=0x85 mem[0x300c0799]=0x0e mem[0x300c079a]=0x89 mem[0x300c079b]=0x06 (**unspecified-behaviour**, fp-contract)
-- `battery_model_init` at 0xc03f060: binary executes `mrs ipsr`, which the source does not do at this point (**cverif-false-alarm**, canary-alias)
 - `memcpy` at 0xc049f76: memory at return: 1-byte value stored at r0: source gives 0x8, binary gives 0x0 for r0=0xffffffff r1=0x86281008 r2=0x1 mem[0x86281008]=0x08 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
 - `memmove` at 0xc04a214: memory at return: 1-byte value stored at r0: source gives 0x80, binary gives 0x7f for r0=0xffffffff r1=0x100000 r2=0x1 mem[0x100000]=0x80 mem[0xffffffff]=0x7f (**cverif-false-alarm**, aeabi-mem)
 - `memset` at 0xc04a27a: memory at return: 1-byte value stored at r0: source gives 0x8, binary gives 0x0 for r0=0xffffffff r1=0x8 r2=0x1 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
@@ -81,7 +57,7 @@ Verdicts: 51 cverif-false-alarm, 8 unspecified-behaviour.
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 61 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 2 bounded, 1 proved, 1 violation.
+Claims: 1 bounded, 2 proved, 1 violation.
 
 - `memzero`: argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time (vendor/trezor-crypto/memzero.c:55) (**cverif-false-alarm**, ct-memzero)
 
