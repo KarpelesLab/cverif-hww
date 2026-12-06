@@ -97,7 +97,7 @@ def validate(doc, where="findings.json"):
                                      and all(isinstance(x, str) for x in f["functions"])):
             err("%s: functions must be a list of names" % w)
         if "cverif_issue" in f and not isinstance(f["cverif_issue"], int):
-            err("%s: cverif_issue must be a number (docs/cverif-issues.md)" % w)
+            err("%s: cverif_issue must be a number (an issue of KarpelesLab/cverif)" % w)
         if "references" in f and not isinstance(f["references"], list):
             err("%s: references must be a list" % w)
     return errs

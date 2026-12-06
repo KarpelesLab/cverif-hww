@@ -80,7 +80,7 @@ Every violation is triaged in the result's `findings.json` with a `ct-triage` fi
 | `timing-leak` | real: the published code's timing depends on a secret |
 | `declassified-by-design` | it reveals only what the protocol reveals anyway (whether a PIN was right, whether a nonce must be retried) |
 | `spec-too-broad` | the mark calls something secret that isn't secret there: fix the spec |
-| `cverif-false-alarm` | the code is constant time; cverif can't show it yet (goes to [cverif-issues.md](cverif-issues.md)) |
+| `cverif-false-alarm` | the code is constant time; cverif can't show it yet (filed as a [cverif issue](https://github.com/KarpelesLab/cverif/issues), named in `cverif_issue`) |
 
 ## Limits
 

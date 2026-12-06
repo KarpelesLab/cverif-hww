@@ -39,8 +39,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "116 of the kernel's 151 units skipped by cverif",
-   "summary": "79 units include CMSIS's `cmsis_compiler.h`, whose `__CSMC__` branch (never read by GCC) contains `@`; 37 include `rtl/error_handling.h`, which uses `typedef enum : int32_t`. cverif 0.1.1 rejects both. What remains is mostly trezor-crypto.",
-   "cverif_issue": 6
+   "summary": "79 units include CMSIS's `cmsis_compiler.h`, whose `__CSMC__` branch (never read by GCC) contains `@`; 37 include `rtl/error_handling.h`, which uses `typedef enum : int32_t`. cverif 0.1.1 rejects both. What remains is mostly trezor-crypto."
   },
   {
    "id": "composition",
@@ -59,7 +58,6 @@
    "title": "Stack-protector canary checks",
    "summary": "Every unit is built with `-fstack-protector-all`. The epilogue compares `__stack_chk_guard` with its saved copy and calls `__stack_chk_fail` if they differ; cverif lets the guard change across a call and reports that call as one the source doesn't make.",
    "detail_match": "binary calls __stack_chk_fail",
-   "cverif_issue": 8,
    "references": [
     "findings.md"
    ]
@@ -73,7 +71,6 @@
    "title": "Calls through compiler_builtins' memcpy/memset wrappers",
    "summary": "`memcpy` and `memset` are 12-byte weak wrappers that tail-jump to Rust's `compiler_builtins`; cverif names a call by the end of the tail-call chain and compares names. The binary calls the symbol the source names (or the `memset` GCC emits for a zero-initialised aggregate).",
    "detail_match": "compiler_builtins3mem6",
-   "cverif_issue": 11,
    "references": [
     "findings.md"
    ]
@@ -86,8 +83,7 @@
    "confidence": "high",
    "title": "explicit_bzero falls into bzero",
    "summary": "newlib's `explicit_bzero` is laid out immediately before `bzero` and falls into it; the call is the source's, named by where it ends.",
-   "detail_match": "binary calls bzero where the source is calling explicit_bzero",
-   "cverif_issue": 11
+   "detail_match": "binary calls bzero where the source is calling explicit_bzero"
   },
   {
    "id": "rust-mem-model",
@@ -158,8 +154,7 @@
    "summary": "The call to `__stack_chk_fail` only happens when the stack canary was overwritten, and passes whatever `r0` holds; it is not a timing dependency.",
    "functions": [
     "consteq"
-   ],
-   "cverif_issue": 8
+   ]
   }
  ]
 }

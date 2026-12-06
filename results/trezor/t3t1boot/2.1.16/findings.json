@@ -45,7 +45,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "USB callbacks compared with the HAL's __weak defaults",
-   "summary": "`stm32u5xx_hal_pcd.c` defines these callbacks `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link map keeps `usbd_conf.o`'s and discards the HAL's (`.text.HAL_PCD_SetupStageCallback 0x0 0x2 ...hal_pcd.o`). cverif compares the binary with the weak definition (issue 24), hence calls (`USBD_LL_StallEP`, `USBD_LL_OpenEP`, the class callbacks) and stores the empty function lacks.",
+   "summary": "`stm32u5xx_hal_pcd.c` defines these callbacks `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link map keeps `usbd_conf.o`'s and discards the HAL's (`.text.HAL_PCD_SetupStageCallback 0x0 0x2 ...hal_pcd.o`). cverif compares the binary with the weak definition (KarpelesLab/cverif#18), hence calls (`USBD_LL_StallEP`, `USBD_LL_OpenEP`, the class callbacks) and stores the empty function lacks.",
    "functions": [
     "HAL_PCD_MspInit",
     "HAL_PCD_MspDeInit",
@@ -58,7 +58,7 @@
     "HAL_PCD_DataOutStageCallback",
     "HAL_PCD_DataInStageCallback"
    ],
-   "cverif_issue": 24
+   "cverif_issue": 18
   },
   {
    "id": "boot-command-64bit",
@@ -67,12 +67,12 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` (`sys/startup/inc/sys/bootargs.h`) does not fit 32 bits, so GCC makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, `bootargs_init` copies it with `ldrd`/`strd`, `bootargs_set` takes the command in `r0:r1`. cverif reads the type as 32-bit (issue 25), so the upper word differs.",
+   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` (`sys/startup/inc/sys/bootargs.h`) does not fit 32 bits, so GCC makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, `bootargs_init` copies it with `ldrd`/`strd`, `bootargs_set` takes the command in `r0:r1`. cverif reads the type as 32-bit (KarpelesLab/cverif#19), so the upper word differs.",
    "functions": [
     "bootargs_init",
     "bootargs_set"
    ],
-   "cverif_issue": 25
+   "cverif_issue": 19
   },
   {
    "id": "boot-command-enum-width",

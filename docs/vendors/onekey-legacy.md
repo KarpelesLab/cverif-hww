@@ -117,8 +117,8 @@ units linked, 5 flag groups; the parse limits that skipped 37 files with 0.1.1 a
 functions proved, 81.4% of the code bytes.
 
 - **39 mismatches, none a real difference**: 38 cverif false alarms (large `= {0}` locals
-  cleared by `memset`, issue 29; C library calls GCC knows, issue 21; binary functions
-  compared with a discarded definition of the same name, issues 24 and 28; over-aligned
+  cleared by `memset`, [cverif#23](https://github.com/KarpelesLab/cverif/issues/23); C library calls GCC knows, [cverif#17](https://github.com/KarpelesLab/cverif/issues/17); binary functions
+  compared with a discarded definition of the same name, [cverif#18](https://github.com/KarpelesLab/cverif/issues/18) and [cverif#22](https://github.com/KarpelesLab/cverif/issues/22); over-aligned
   locals, 39; a zero-length `memcpy` dropped from the source's calls; counterexamples
   overlapping objects no caller can, 38 and 40; a duplicated string literal, 37; a static
   function compiled for its callers, 12) and one needing undefined behaviour

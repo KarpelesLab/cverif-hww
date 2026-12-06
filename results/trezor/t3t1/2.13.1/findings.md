@@ -27,17 +27,17 @@ had run for over two hours. **The figures in the README are the kernel's** (5 fl
 is left for a later run (`HWW_CACHE` keeps per-function results, so it resumes).
 
 In the kernel, 116 of the 151 units are skipped by cverif before any proof: 79 for the `@`
-in a skipped branch of CMSIS's `cmsis_compiler.h` (cverif issue 6: every unit including the
-STM32 HAL), 37 for `typedef enum : int32_t` in `rtl/error_handling.h` (issue 7). What remains
+in a skipped branch of CMSIS's `cmsis_compiler.h` (a cverif issue fixed in 0.1.2: every unit including the
+STM32 HAL), 37 for `typedef enum : int32_t` in `rtl/error_handling.h` (a cverif issue fixed in 0.1.2). What remains
 is mostly trezor-crypto (AES, ChaCha20-Poly1305, SHA-2, BLAKE2s, Ed25519, bignum, ECDSA).
 
 ## Mismatches (124): all triaged as cverif false alarms
 
 | count | class | verdict | confidence |
 |---:|---|---|---|
-| 65 | `binary calls __stack_chk_fail, which the source does not call` | false alarm: the `-fstack-protector-all` canary check (cverif issue 8) | high |
-| 49 | `binary calls _RNv…compiler_builtins3mem6memcpy/memset…` | false alarm: calls through Rust `compiler_builtins`' `memcpy`/`memset` thunks (issue 11) | high |
-| 7 | `binary calls bzero where the source is calling explicit_bzero` | false alarm: newlib's `explicit_bzero` falls into `bzero` (issue 11) | high |
+| 65 | `binary calls __stack_chk_fail, which the source does not call` | false alarm: the `-fstack-protector-all` canary check (a cverif issue fixed in 0.1.2) | high |
+| 49 | `binary calls _RNv…compiler_builtins3mem6memcpy/memset…` | false alarm: calls through Rust `compiler_builtins`' `memcpy`/`memset` thunks (a cverif issue fixed in 0.1.2) | high |
+| 7 | `binary calls bzero where the source is calling explicit_bzero` | false alarm: newlib's `explicit_bzero` falls into `bzero` (a cverif issue fixed in 0.1.2) | high |
 | 2 | `memcpy`, `memset` themselves: memory at return differs at `0xffffffff` | false alarm: Rust thunks against cverif's library model, destination overlapping the thunk's own stack frame | medium-high |
 | 1 | `poly1305_update`: memory at return differs, with the context at `0xffffffc4` | false alarm: the counterexample's context object wraps around the end of the address space | medium |
 
@@ -71,7 +71,7 @@ kernel run: 3 violations, 3 bounded, 4 not established.
 |---|---|---|---|
 | `aes_encrypt_key128` | the address of a 1-byte load depends on the key (`ldrb sl, [r0, r3]` at `+0x32`: an S-box lookup indexed by a key byte, in the key expansion) | **timing leak** in cverif's model: Gladman's AES is table based. On this MCU the tables are in flash; whether a flash data read's timing depends on its address (prefetch, the instruction cache is for code) is a hardware question this repository does not settle | high (that the access is secret-indexed) |
 | `aes_encrypt` | a branch depends on the secret context | spec too broad: the branch reads `cx->inf.b[0]` (offset 240), the key length, which is public; the spec marks the whole key schedule `cx`. The S-box lookups that follow would be reported next, like the key expansion's | high |
-| `consteq` | the argument of the call to `__stack_chk_fail` depends on secrets | false alarm: that call happens only if the stack canary was overwritten, and passes whatever `r0` holds; it is not a timing difference (cverif issue 8) | high |
+| `consteq` | the argument of the call to `__stack_chk_fail` depends on secrets | false alarm: that call happens only if the stack canary was overwritten, and passes whatever `r0` holds; it is not a timing difference (a cverif issue fixed in 0.1.2) | high |
 
 `sha256_Transform`, `sha512_Transform` and `rfc7539_init` are constant time on the paths
 explored before the time limit. The storage marks (`mcu_pin_stretch`, `is_not_wipe_code`,

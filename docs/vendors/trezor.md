@@ -195,7 +195,7 @@ in that image and prints the fingerprints.
   (`sys/startup/inc/sys/bootargs.h`, every core tree here) has nine hex digits, so GCC makes
   the enumeration 8 bytes. It looks like a typo; no effect found (same header everywhere, and
   `.boot_args` is aligned to 8 after `.boot_command` anyway). cverif reads it as 32-bit
-  (issue 25).
+  ([cverif#19](https://github.com/KarpelesLab/cverif/issues/19)).
 
 ## 5. Reproducibility
 
@@ -257,8 +257,8 @@ data where the source defines it. Out of scope:
 | `trezor/t3w1boot` | Safe 7 bootloader 2.1.16 (`TRZQ`) | end to end (cverif 0.1.4): reproduces; 762 functions proved, 38.8% of code bytes; 59 mismatches: cverif false alarms, the battery model's fused multiply-adds (C allows contraction), and `fb_queue_take` with an out-of-range index; the one data difference is `sigmask`, set by the signing tool |
 | `trezor/t3w1` | Safe 7 firmware 2.13.1 (secmon + kernel + coreapp) | reproduces, fingerprint as in `releases.json`; the embedded secmon 1.0.16 is the committed binary and reproduces from the same tag; extract done; verify queued |
 
-On core, what cverif proves is bounded today by its own limits, not by the code
-(`docs/cverif-issues.md` 6 to 12): CMSIS's `cmsis_compiler.h` makes every unit including
+With cverif 0.1.1, what cverif proved on core was bounded by its own limits, not by the code
+(issues since fixed in cverif 0.1.2 and 0.1.3): CMSIS's `cmsis_compiler.h` makes every unit including
 the STM32 HAL unreadable (the kernel, drivers, most of the bootloader), `enum : int32_t` and
 `__FILE_NAME__` take out more of `embed/`, the `-fstack-protector-all` canary check and
 calls to `memcpy`/`memset` (which are Rust `compiler_builtins` thunks in these images) are
@@ -285,7 +285,7 @@ the published code and its source.
 - **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL` finish early on operands below 2^16
   (TRM instruction timings), and secret limbs reach them in `bn_multiply`, curve25519 and
   libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which cverif rejects:
-  issue 27). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
+  [cverif#21](https://github.com/KarpelesLab/cverif/issues/21)). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
   (`results/trezor/t1b1/1.14.3`, `ct-umull`, `ct-field-asm`).
 - **AES tables in flash (Trezor One).** Gladman AES's round tables are in flash and indexed by
   secret bytes, and `setup()` enables the STM32F2's flash data cache (`FLASH_ACR_DCEN`), so a

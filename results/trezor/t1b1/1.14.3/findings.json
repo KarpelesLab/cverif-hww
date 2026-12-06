@@ -16,8 +16,7 @@
    "kind": "coverage",
    "severity": "info",
    "title": "trezor-crypto is built with -ftrivial-auto-var-init=zero",
-   "summary": "All 50 trezor-crypto units are compiled with `-ftrivial-auto-var-init=zero`: GCC zero-fills every local the source leaves uninitialised (a hardening measure: no stale secrets in fresh stack frames). cverif does not model the flag (issue 20), so functions with an uninitialised VLA get a false mismatch on the extra `memset`.",
-   "cverif_issue": 20,
+   "summary": "All 50 trezor-crypto units are compiled with `-ftrivial-auto-var-init=zero`: GCC zero-fills every local the source leaves uninitialised (a hardening measure: no stale secrets in fresh stack frames). cverif does not model the flag (a cverif issue fixed in 0.1.5), so functions with an uninitialised VLA get a false mismatch on the extra `memset`.",
    "confidence": "high"
   },
   {
@@ -26,7 +25,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "The one initialised-data difference is __stack_chk_guard's address",
-   "summary": "\"object at 0x2001fff8 is outside the image\": `__stack_chk_guard` is a RAM address defined by the linker script (every unit is built with `-fstack-protector-all`; the guard is set at boot), with nothing in the image to compare. cverif 0.1.5 no longer reports the canary checks themselves (issue 16, 19 and 23 false alarms of 0.1.4 are gone)."
+   "summary": "\"object at 0x2001fff8 is outside the image\": `__stack_chk_guard` is a RAM address defined by the linker script (every unit is built with `-fstack-protector-all`; the guard is set at boot), with nothing in the image to compare. cverif 0.1.5 no longer reports the canary checks themselves (a cverif issue fixed in 0.1.5 false alarms of 0.1.4 are gone)."
   },
   {
    "id": "auto-var-init-memset",
@@ -35,7 +34,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Zero-filled ALIGN(16) locals realigned at run time",
-   "summary": "`-ftrivial-auto-var-init=zero` makes the binary zero-fill, with `memset`, the locals the source leaves uninitialised; cverif 0.1.5 models that fill for variable-length arrays only (the `b58tobin`/`base58_*_check` false alarms of 0.1.4 are gone). The remaining functions' locals are `ALIGN(16)` ge25519 points and bignums on an 8-byte-aligned stack: the binary realigns (`add.w r4, sp, #15; bic.w r4, r4, #15` in `curve25519_scalarmult_basepoint`) and fills them there (four `memset` calls: `s`, `yplusz`, `zminusy`, `p`; five in `ed25519_sign_ext*`). The counterexamples read such a slot at the first `explicit_bzero` (`yplusz` at the aligned frame's offset 208 when `memzero(&s, ...)` runs), before the source writes it: unspecified in the source, zero in the binary (issues 20 and 39). The calls are the source's, in its order.",
+   "summary": "`-ftrivial-auto-var-init=zero` makes the binary zero-fill, with `memset`, the locals the source leaves uninitialised; cverif 0.1.5 models that fill for variable-length arrays only (the `b58tobin`/`base58_*_check` false alarms of 0.1.4 are gone). The remaining functions' locals are `ALIGN(16)` ge25519 points and bignums on an 8-byte-aligned stack: the binary realigns (`add.w r4, sp, #15; bic.w r4, r4, #15` in `curve25519_scalarmult_basepoint`) and fills them there (four `memset` calls: `s`, `yplusz`, `zminusy`, `p`; five in `ed25519_sign_ext*`). The counterexamples read such a slot at the first `explicit_bzero` (`yplusz` at the aligned frame's offset 208 when `memzero(&s, ...)` runs), before the source writes it: unspecified in the source, zero in the binary (a cverif issue fixed in 0.1.5 and KarpelesLab/cverif#33). The calls are the source's, in its order.",
    "functions": [
     "ed25519_sign_ext",
     "ed25519_sign_ext_sha3",
@@ -43,7 +42,7 @@
     "ed25519_scalarmult_keccak",
     "curve25519_scalarmult_basepoint"
    ],
-   "cverif_issue": 39
+   "cverif_issue": 33
   },
   {
    "id": "strlen-reused",
@@ -52,14 +51,14 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Library calls GCC knows: no memory written, results reused or unneeded",
-   "summary": "GCC knows the C string functions are pure and write no memory; cverif treats them as any call (issue 21; `recovery_word`'s repeated `strlen` is fixed in 0.1.5). `webusb_control_vendor_request`: the binary loads `webusb_https_url` once (`ldr r4` at 0x804f66a) and passes it to both `strlen` and `memcpy`; in the counterexample the static changes during `strlen`. `render_address_dialog`: `coin->cashaddr_prefix` is kept in `r9` across `strlen` and passed to `strncmp` (0x8024072-0x802408a); the source reads it again after `strlen` changed it. `tx_input_verify_nonownership`: `txinput->ownership_proof.size` is loaded once (`ldrh sl` at 0x8022ce0); in the counterexample the first `memcmp` changes it, so the source returns early. `hdnode_from_xpub`: `get_curve_by_name` (inlined) compares the name with each curve in turn; every curve after the five ECDSA ones (`ed25519_info`, `ed25519_sha3_info`, `ed25519_keccak_info`, `curve25519_info`, ...) has `params == NULL`, which `hdnode_from_xpub` rejects like an unknown name, so GCC drops those `strcmp` calls: the binary makes five (0x803bfc2-0x803bfec) and returns 0, as the source does whichever of the rest would match.",
+   "summary": "GCC knows the C string functions are pure and write no memory; cverif treats them as any call (KarpelesLab/cverif#17; `recovery_word`'s repeated `strlen` is fixed in 0.1.5). `webusb_control_vendor_request`: the binary loads `webusb_https_url` once (`ldr r4` at 0x804f66a) and passes it to both `strlen` and `memcpy`; in the counterexample the static changes during `strlen`. `render_address_dialog`: `coin->cashaddr_prefix` is kept in `r9` across `strlen` and passed to `strncmp` (0x8024072-0x802408a); the source reads it again after `strlen` changed it. `tx_input_verify_nonownership`: `txinput->ownership_proof.size` is loaded once (`ldrh sl` at 0x8022ce0); in the counterexample the first `memcmp` changes it, so the source returns early. `hdnode_from_xpub`: `get_curve_by_name` (inlined) compares the name with each curve in turn; every curve after the five ECDSA ones (`ed25519_info`, `ed25519_sha3_info`, `ed25519_keccak_info`, `curve25519_info`, ...) has `params == NULL`, which `hdnode_from_xpub` rejects like an unknown name, so GCC drops those `strcmp` calls: the binary makes five (0x803bfc2-0x803bfec) and returns 0, as the source does whichever of the rest would match.",
    "functions": [
     "webusb_control_vendor_request",
     "render_address_dialog",
     "tx_input_verify_nonownership",
     "hdnode_from_xpub"
    ],
-   "cverif_issue": 21
+   "cverif_issue": 17
   },
   {
    "id": "flash-readback",
@@ -68,13 +67,12 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "Flash write read-back seen as a read of a volatile object",
-   "summary": "`flash_write_byte`/`_word`/`_block` (`legacy/flash.c`) write through a `volatile` pointer and then check `*address != data` through the plain pointer; the binary does that read. cverif counts it as an access to the volatile object the source does not make, as in issue 3: the source does read the same bytes, as a plain access.",
+   "summary": "`flash_write_byte`/`_word`/`_block` (`legacy/flash.c`) write through a `volatile` pointer and then check `*address != data` through the plain pointer; the binary does that read. cverif counts it as an access to the volatile object the source does not make, as in a cverif issue fixed in 0.1.2: the source does read the same bytes, as a plain access.",
    "functions": [
     "flash_write_byte",
     "flash_write_word",
     "flash_write_block"
-   ],
-   "cverif_issue": 3
+   ]
   },
   {
    "id": "flash-area-oob",
@@ -163,7 +161,7 @@
     "sha256_Init_ex",
     "sha512_Init"
    ],
-   "cverif_issue": 35
+   "cverif_issue": 29
   },
   {
    "kind": "ct-triage",
@@ -194,7 +192,7 @@
     "sha3_process_block",
     "keccak_Final"
    ],
-   "cverif_issue": 34
+   "cverif_issue": 28
   },
   {
    "kind": "ct-triage",
@@ -208,7 +206,7 @@
     "sha3_Update",
     "keccak_512"
    ],
-   "cverif_issue": 36
+   "cverif_issue": 30
   },
   {
    "kind": "ct-triage",
@@ -238,7 +236,7 @@
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "secp256k1 field arithmetic is ARM assembly (UMULL/UMLAL) that cverif doesn't check",
-   "summary": "Trezor One builds libsecp256k1 with `USE_EXTERNAL_ASM`: `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` are `src/asm/field_10x26_arm.s` (174 `umlal`, 25 `umull`, 4 `mla`). cverif rejects that file (`ldr r7, [r1, #0*4]`: an expression as immediate, issue 27), so it verifies neither its equivalence nor its timing, and reports `secp256k1_gej_rescale`'s call to `secp256k1_fe_sqr_inner` as \"not checked as constant time\" (`field_10x26_impl.h:1011`, call at `0x8015b34`). The call squares `ctx->proj_blind` (the random projective blinding) and multiplies the coordinates of a point derived from the secret scalar (`ecmult_gen_impl.h:261`). The field multiplications of `secp256k1_ecmult_gen` (`gej_add_ge`, `gej_double`, ...) go through the same assembly with operands derived from the secret, on 26-bit limbs. On the Cortex-M3 that is the variable-time multiply of `ct-umull`. Confidence is medium: inferred from the instructions of the assembly and the TRM, not proved by cverif. `secp256k1_ecmult_gen`, `secp256k1_ec_pubkey_create_helper`, `secp256k1_ec_pubkey_create` and `secp256k1_keypair_create` inherit this.",
+   "summary": "Trezor One builds libsecp256k1 with `USE_EXTERNAL_ASM`: `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` are `src/asm/field_10x26_arm.s` (174 `umlal`, 25 `umull`, 4 `mla`). cverif rejects that file (`ldr r7, [r1, #0*4]`: an expression as immediate, KarpelesLab/cverif#21), so it verifies neither its equivalence nor its timing, and reports `secp256k1_gej_rescale`'s call to `secp256k1_fe_sqr_inner` as \"not checked as constant time\" (`field_10x26_impl.h:1011`, call at `0x8015b34`). The call squares `ctx->proj_blind` (the random projective blinding) and multiplies the coordinates of a point derived from the secret scalar (`ecmult_gen_impl.h:261`). The field multiplications of `secp256k1_ecmult_gen` (`gej_add_ge`, `gej_double`, ...) go through the same assembly with operands derived from the secret, on 26-bit limbs. On the Cortex-M3 that is the variable-time multiply of `ct-umull`. Confidence is medium: inferred from the instructions of the assembly and the TRM, not proved by cverif. `secp256k1_ecmult_gen`, `secp256k1_ec_pubkey_create_helper`, `secp256k1_ec_pubkey_create` and `secp256k1_keypair_create` inherit this.",
    "functions": [
     "secp256k1_gej_rescale",
     "secp256k1_ecmult_gen",

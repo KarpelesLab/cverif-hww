@@ -189,7 +189,7 @@ initialised objects compared, none differs. 36 mismatches, all cverif false alar
 argument pointed at the stack guard, HAL `__weak` callbacks compared in place of the
 bootloader's, an inline atomic, a static function fitted to its callers, a struct template
 copied by `memcpy`, a DMA handle placed in peripheral space). 9 of 135 units are still
-skipped, six of them for defining a HAL callback the HAL defines `__weak` (cverif issue 24).
+skipped, six of them for defining a HAL callback the HAL defines `__weak` ([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)).
 
 Constant time, 57 violations: one small **timing leak**: trezor-crypto's `bn_cmov` and
 `bn_cnegate` open with `assert((int)(cond == 1) | (int)(cond == 0))`, meant to be
@@ -210,8 +210,8 @@ sigmask, code hashes, hash_block and hdrlen zeroed is byte-identical to the buil
 `29b83635...`). cverif has not finished on it yet: the 529 C units are one flag group, and
 a run with the default budget did not complete in four hours on a shared machine. The
 target is set up to run with `HWW_WORK_LIMIT=30000`; results go to
-`results/onekey/pro/4.21.0/` when a run completes. With cverif 0.1.4 the CMSIS units are read (issue 6 fixed); units
-that define a HAL `__weak` callback are still skipped (issue 24).
+`results/onekey/pro/4.21.0/` when a run completes. With cverif 0.1.4 the CMSIS units are read (a cverif issue fixed in 0.1.2 fixed); units
+that define a HAL `__weak` callback are still skipped ([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)).
 
 ## 7. Open questions
 

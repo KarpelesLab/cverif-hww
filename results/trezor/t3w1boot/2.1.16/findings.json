@@ -42,8 +42,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Counterexample points an argument at __stack_chk_guard",
-   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard`; the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `systask_exit_fatal`). No caller can pass the address of the guard, an object the compiler introduces (issue 23); every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
-   "cverif_issue": 23,
+   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard`; the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `systask_exit_fatal`). No caller can pass the address of the guard, an object the compiler introduces (a cverif issue fixed in 0.1.5); every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
    "functions": [
     "HAL_DMAEx_List_Start_IT",
     "HAL_TIM_OnePulse_ConfigChannel",
@@ -78,8 +77,8 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "HAL callbacks and handlers compared with their __weak defaults",
-   "summary": "The STM32 HAL defines these callbacks `__weak` and empty (and `vectortable.S` declares the interrupt handlers as weak aliases of `default_handler`); the firmware's drivers (`usbd_conf.c`, and on T3W1 `nrf_spi.c`, `display_fb.c`, `display_driver.c`) define them for real. The link map keeps the drivers' definitions and discards the HAL's (`0x0 0x2 ...hal_*.o`); cverif compares the binary with the weak definition (issue 24).",
-   "cverif_issue": 24,
+   "summary": "The STM32 HAL defines these callbacks `__weak` and empty (and `vectortable.S` declares the interrupt handlers as weak aliases of `default_handler`); the firmware's drivers (`usbd_conf.c`, and on T3W1 `nrf_spi.c`, `display_fb.c`, `display_driver.c`) define them for real. The link map keeps the drivers' definitions and discards the HAL's (`0x0 0x2 ...hal_*.o`); cverif compares the binary with the weak definition (KarpelesLab/cverif#18).",
+   "cverif_issue": 18,
    "functions": [
     "HAL_LTDC_LineEventCallback",
     "HAL_PCD_DataInStageCallback",
@@ -105,8 +104,8 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (issue 25): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
-   "cverif_issue": 25,
+   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (KarpelesLab/cverif#19): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
+   "cverif_issue": 19,
    "functions": [
     "bootargs_init",
     "bootargs_set",
@@ -121,7 +120,7 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "Floating-point a*b+c computed with one rounding (vfma)",
-   "summary": "The battery model (`io/power_manager/battery/battery_model.c`) is built with `-std=gnu11`, where GCC contracts `a * b + c` into a fused multiply-add (`-ffp-contract=fast`; `vfma.f32`/`vfms.f32`/`vfnms.f32` in `calc_ocv`, `calc_soc_from_ocv`, `calc_ocv_slope`, `battery_rint`, `battery_meas_to_ocv`), rounding once where the source's two operations round twice; C allows contraction (C11 6.5p8, `FP_CONTRACT`). The results differ in the last bit; `battery_ocv` and `battery_ocv_slope` differ through `calc_ocv`. cverif evaluates without contraction (issue 31).",
+   "summary": "The battery model (`io/power_manager/battery/battery_model.c`) is built with `-std=gnu11`, where GCC contracts `a * b + c` into a fused multiply-add (`-ffp-contract=fast`; `vfma.f32`/`vfms.f32`/`vfnms.f32` in `calc_ocv`, `calc_soc_from_ocv`, `calc_ocv_slope`, `battery_rint`, `battery_meas_to_ocv`), rounding once where the source's two operations round twice; C allows contraction (C11 6.5p8, `FP_CONTRACT`). The results differ in the last bit; `battery_ocv` and `battery_ocv_slope` differ through `calc_ocv`. cverif evaluates without contraction (KarpelesLab/cverif#25).",
    "functions": [
     "battery_meas_to_ocv",
     "battery_ocv",
@@ -131,7 +130,7 @@
     "calc_ocv_slope",
     "calc_soc_from_ocv"
    ],
-   "cverif_issue": 31
+   "cverif_issue": 25
   },
   {
    "id": "ble-write-memcpy",
@@ -140,11 +139,11 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "ble_write: a 6-byte memcpy done as a call",
-   "summary": "`memcpy(&tx_buf[1], drv->connected_addr.addr, 6)` is a call in the binary (`bl memcpy` at `0xc03a7b0`, then the data copy at `0xc03a7c2`), in the source's order; cverif expects GCC to expand the 6-byte copy inline, so its call numbering is off by one and it compares the data copy's arguments with the address copy's (issue 29).",
+   "summary": "`memcpy(&tx_buf[1], drv->connected_addr.addr, 6)` is a call in the binary (`bl memcpy` at `0xc03a7b0`, then the data copy at `0xc03a7c2`), in the source's order; cverif expects GCC to expand the 6-byte copy inline, so its call numbering is off by one and it compares the data copy's arguments with the address copy's (KarpelesLab/cverif#23).",
    "functions": [
     "ble_write"
    ],
-   "cverif_issue": 29
+   "cverif_issue": 23
   },
   {
    "id": "aeabi-mem",

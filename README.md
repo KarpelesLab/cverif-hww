@@ -103,7 +103,7 @@ submodules, Nix).
 | `CVERIF` | a cverif binary to use instead of the pinned release | the pin |
 
 cverif is the slow part: about 100 s of CPU per function on average at the default work
-limit with cverif 0.1.3 (docs/cverif-issues.md, 18; 0.1.4 is faster: the T3T1 bootloader took 18 minutes at 64 jobs, 45 with 0.1.3), so a whole firmware is days of CPU.
+limit with cverif 0.1.3 (0.1.4 and 0.1.5 are faster: the T3T1 bootloader took 45 minutes at 64 jobs with 0.1.3, 18 with 0.1.4, 13 with 0.1.5), so a whole firmware is hours to days of CPU.
 Use many cores, a cache, and a deadline that fits; the flag groups of a run go one after
 the other. To finish a run whose groups hit the deadline, run `verify report` again with
 the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
@@ -130,8 +130,9 @@ rest `BOUNDED`, and the cache lets a later run extend it). Firmwares first:
 3. the bootloaders again: `onekey/pro-bootloader 2.8.4`, `trezor/t3w1boot`, `trezor/t2t1boot 2.1.16`,
    `trezor/t2b1boot`, `trezor/t3b1boot 2.1.18`
 
-Known cverif problems that still cost coverage or give false alarms are in
-[docs/cverif-issues.md](docs/cverif-issues.md) (16 to 43 found; 17 fixed in 0.1.4; 23 fixed in 0.1.5, which also addresses 19 to 22).
+Known cverif problems that still cost coverage or give false alarms are filed as
+[cverif issues](https://github.com/KarpelesLab/cverif/issues) (#16 to #37, open in 0.1.5); a
+result's `findings.json` names the issue behind each false alarm (`cverif_issue`).
 
 ## Layout
 

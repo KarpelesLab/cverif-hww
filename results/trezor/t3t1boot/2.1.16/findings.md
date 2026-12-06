@@ -20,7 +20,7 @@
 ## Coverage
 
 41.7% of the code bytes are proved (517 functions, cverif 0.1.5; with 0.1.1 it was 9.3% and 114). The CMSIS units cverif used to
-reject (issue 6) are read now, and units are read as the secure code they are compiled as
+reject (a cverif issue fixed in 0.1.2) are read now, and units are read as the secure code they are compiled as
 (`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure peripheral aliases, `FLASH_BASE`
 `0x0c000000`). The Rust UI (35% of the image) is out of scope.
 
@@ -28,12 +28,12 @@ reject (issue 6) are read now, and units are read as the secure code they are co
 
 | count | class | verdict | confidence |
 |---:|---|---|---|
-| 10 | `HAL_PCD_*` USB callbacks compared with the HAL's empty `__weak` definitions | false alarm, cverif issue 24 | high |
+| 10 | `HAL_PCD_*` USB callbacks compared with the HAL's empty `__weak` definitions | false alarm, [cverif#18](https://github.com/KarpelesLab/cverif/issues/18) | high |
 | 6 | `memcpy`, `memset`, `__aeabi_memcpy{,4}`, `__aeabi_memclr{,4}`: memory at return differs at `0xffffffff` | false alarm (Rust code compared with cverif's library model) | medium-high |
-| 2 | `bootargs_init`, `bootargs_set`: the upper word of `g_boot_command` | false alarm, cverif issue 25 (a 64-bit enumeration) | high |
+| 2 | `bootargs_init`, `bootargs_set`: the upper word of `g_boot_command` | false alarm, [cverif#19](https://github.com/KarpelesLab/cverif/issues/19) (a 64-bit enumeration) | high |
 | 1 | `fb_queue_take`: `rix == FRAME_BUFFER_COUNT` | unspecified behaviour | high |
 
-With cverif 0.1.4 there were 20 more, the canary-aliasing false alarm (issue 23), fixed in 0.1.5.
+With cverif 0.1.4 there were 20 more, the canary-aliasing false alarm (a cverif issue fixed in 0.1.5), fixed in 0.1.5.
 
 **Weak callbacks (10).** `stm32u5xx_hal_pcd.c` defines `HAL_PCD_SetupStageCallback` and nine
 others `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link
@@ -63,8 +63,8 @@ itself. `rix` is only set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.
 
 - 24 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
   handlers, `scheduler_pendsv`), `LDAEXB` and `MSR MSPLIM` not decoded (`drbg_random8`,
-  `rdi_handler`, `USBD_StdDevReq`, `reset_handler`; issue 26), `AND R0, R0, #~7`
-  (`ensure_thread_mode`; issue 27), statics it could not locate (`uwTick`, a `cache`).
+  `rdi_handler`, `USBD_StdDevReq`, `reset_handler`; [cverif#20](https://github.com/KarpelesLab/cverif/issues/20)), `AND R0, R0, #~7`
+  (`ensure_thread_mode`; [cverif#21](https://github.com/KarpelesLab/cverif/issues/21)), statics it could not locate (`uwTick`, a `cache`).
 - 79 `BOUNDED`, 4 `INCONCLUSIVE`: limits, not differences.
 - Constant time (marks from `ct/`): the bootloader handles no long-term secret.
   `ECRYPT_keysetup` is proved constant time; `sha256_Transform` and `sha512_Transform` are on

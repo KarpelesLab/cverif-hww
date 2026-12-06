@@ -28,7 +28,7 @@ A longer analysis can go in a `findings.md` next to the JSON; findings reference
    "summary": "Markdown: what was found and why the verdict.",
    "functions": ["dwc_ep_stall_set", "dwc_poll"],
    "detail_match": "binary omits the source's 4-byte read of the volatile object",
-   "cverif_issue": 3,
+   "cverif_issue": 17,
    "references": ["findings.md#usb", "https://..."]
   }
  ]
@@ -44,7 +44,7 @@ A longer analysis can go in a `findings.md` next to the JSON; findings reference
 | `confidence` | no | `low`, `medium`, `high` |
 | `verdict` | for `mismatch-triage` | `real-difference` (the published code doesn't do what the source says), `unspecified-behaviour` (differs only where C leaves it open), `cverif-false-alarm`, `untriaged` |
 | `functions`, `detail_match` | one of them for `mismatch-triage` | the mismatches it covers: function names, or a regular expression (Python syntax) searched in cverif's detail text. The first finding that applies to a mismatch wins |
-| `cverif_issue` | no | the number of the issue in [cverif-issues.md](cverif-issues.md) |
+| `cverif_issue` | no | the number of the issue in [KarpelesLab/cverif](https://github.com/KarpelesLab/cverif/issues) |
 | `references` | no | URLs or paths relative to the result directory |
 
 Every `MISMATCH` cverif reports is either covered by a `mismatch-triage` finding or counted

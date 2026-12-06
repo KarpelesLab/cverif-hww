@@ -34,7 +34,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "String functions GCC evaluates as built-ins",
-   "summary": "GCC knows the C string functions and transforms calls to them; cverif compares them as opaque calls (issue 21, still in 0.1.5). Seen here: `strcmp(desc, \"\") != 0` is `desc[0] != 0` (the `layout_*_notification` functions, `app_layout.c:413`); `strlen(s) == 0`/`> 0` is a test of `s[0]` (`nano_signTx`, `storage_setPin_impl`, `addAuthAccount`, `removeAuthAccount`); `strlen(mnemonic)` of a `char[288]` is at most 287, so `strlen(mnemonic) + 1 > 287` is `== 287` (`recovery_character`, `cmp r0, #287`); `strnlen(dest, 513)` is at most 513 (`append_type_string`); `strncmp(s, \"name\", sizeof(\"name\"))` is `strcmp` (`marshallDsVals`, `parseVals`); and a library call writes no memory, so a value loaded before it is reused: `msg_count` across `strcmp` in `binance_signTxInit` (`ldr r7, [r5, #48]` at `0x807a26c`, stored to `msgs_remaining` after the calls), `webusb_https_url` across `strlen` in `webusb_control_vendor_request`. Each counterexample needs the library function to return or do what it cannot (a nonzero `strcmp` for an empty string, a `strlen` of 543 for a 288-byte array, memory changed by `strcmp`). In 7.14.3 also `bip32_node_to_string` (`strncmp` with a literal's size as `strcmp`; its counterexample also has `coin` in the peripheral range) and `check_change_bip32_path`, `prepare_input_node` (the binary keeps an `address_n_count` it loaded before `memcmp`; the source reads it again and the counterexample has `memcmp` change it).",
+   "summary": "GCC knows the C string functions and transforms calls to them; cverif compares them as opaque calls (KarpelesLab/cverif#17, still in 0.1.5). Seen here: `strcmp(desc, \"\") != 0` is `desc[0] != 0` (the `layout_*_notification` functions, `app_layout.c:413`); `strlen(s) == 0`/`> 0` is a test of `s[0]` (`nano_signTx`, `storage_setPin_impl`, `addAuthAccount`, `removeAuthAccount`); `strlen(mnemonic)` of a `char[288]` is at most 287, so `strlen(mnemonic) + 1 > 287` is `== 287` (`recovery_character`, `cmp r0, #287`); `strnlen(dest, 513)` is at most 513 (`append_type_string`); `strncmp(s, \"name\", sizeof(\"name\"))` is `strcmp` (`marshallDsVals`, `parseVals`); and a library call writes no memory, so a value loaded before it is reused: `msg_count` across `strcmp` in `binance_signTxInit` (`ldr r7, [r5, #48]` at `0x807a26c`, stored to `msgs_remaining` after the calls), `webusb_https_url` across `strlen` in `webusb_control_vendor_request`. Each counterexample needs the library function to return or do what it cannot (a nonzero `strcmp` for an empty string, a `strlen` of 543 for a 288-byte array, memory changed by `strcmp`). In 7.14.3 also `bip32_node_to_string` (`strncmp` with a literal's size as `strcmp`; its counterexample also has `coin` in the peripheral range) and `check_change_bip32_path`, `prepare_input_node` (the binary keeps an `address_n_count` it loaded before `memcmp`; the source reads it again and the counterexample has `memcmp` change it).",
    "functions": [
     "addAuthAccount",
     "bip32_node_to_string",
@@ -44,7 +44,7 @@
     "removeAuthAccount",
     "webusb_control_vendor_request"
    ],
-   "cverif_issue": 21
+   "cverif_issue": 17
   },
   {
    "id": "static-specialised",
@@ -53,13 +53,13 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Static functions compiled for the arguments their callers pass",
-   "summary": "GCC specialises a static function for what its callers pass (issue 12). `cosmos_validate_unsigned_decimal` and `identity_field_is_unambiguous` test `!value`, but every caller passes a `char` array member of a nanopb struct (`msg->ibc_transfer.revision_height[16]`, `identity->proto[9]`, ...), never null, and the binary has no null test; the counterexamples have `value == 0`. `base32_8to5` and `base32_8to5_raw` are declared `static inline` at the top of `crypto/base32.c` (the later definitions inherit internal linkage); their only callers pass `8` or `inlen % 8`, so GCC dropped `length > 8` (the binary tests 1, 3 and 6 only, as GCC 16 does too); the counterexamples have `length = 130`.",
+   "summary": "GCC specialises a static function for what its callers pass (KarpelesLab/cverif#16). `cosmos_validate_unsigned_decimal` and `identity_field_is_unambiguous` test `!value`, but every caller passes a `char` array member of a nanopb struct (`msg->ibc_transfer.revision_height[16]`, `identity->proto[9]`, ...), never null, and the binary has no null test; the counterexamples have `value == 0`. `base32_8to5` and `base32_8to5_raw` are declared `static inline` at the top of `crypto/base32.c` (the later definitions inherit internal linkage); their only callers pass `8` or `inlen % 8`, so GCC dropped `length > 8` (the binary tests 1, 3 and 6 only, as GCC 16 does too); the counterexamples have `length = 130`.",
    "functions": [
     "base32_8to5",
     "base32_8to5_raw",
     "identity_field_is_unambiguous"
    ],
-   "cverif_issue": 12
+   "cverif_issue": 16
   },
   {
    "id": "weak-hooks",
@@ -68,8 +68,8 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Hooks compared with their __weak defaults",
-   "summary": "`lib/board` defines `keepkey_before_message_dispatch`, `keepkey_idle_clock_sample` (`messages.c:124`, `:130`) and `keepkey_user_activity` (`keepkey_button.c:41`) `__attribute__((weak))`, empty or trivial; `lib/firmware` defines them for real (`fsm.c:502`, `home_sm.c:90`, `:94`). The link map keeps the firmware's (`.text.keepkey_user_activity 0x08063ac4 ... home_sm.c.obj`) and discards the board's (`0x0`); cverif compares the binary with the weak definition (issue 24).",
-   "cverif_issue": 24,
+   "summary": "`lib/board` defines `keepkey_before_message_dispatch`, `keepkey_idle_clock_sample` (`messages.c:124`, `:130`) and `keepkey_user_activity` (`keepkey_button.c:41`) `__attribute__((weak))`, empty or trivial; `lib/firmware` defines them for real (`fsm.c:502`, `home_sm.c:90`, `:94`). The link map keeps the firmware's (`.text.keepkey_user_activity 0x08063ac4 ... home_sm.c.obj`) and discards the board's (`0x0`); cverif compares the binary with the weak definition (KarpelesLab/cverif#18).",
+   "cverif_issue": 18,
    "functions": [
     "keepkey_before_message_dispatch",
     "keepkey_idle_clock_sample",
@@ -125,7 +125,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "memzero ends in newlib's explicit_bzero",
-   "summary": "`memzero` calls newlib's `explicit_bzero`, which is `bzero`, then `memset`: its timing depends on the length and alignment, not the bytes it clears. cverif does not know it as constant time (issue 35); the rest inherit it. In 7.14.3 the HMAC-DRBG of RFC 6979 nonce generation (`update_k`, `hmac_drbg_*`, `*_rfc6979`) reports the same call.",
+   "summary": "`memzero` calls newlib's `explicit_bzero`, which is `bzero`, then `memset`: its timing depends on the length and alignment, not the bytes it clears. cverif does not know it as constant time (KarpelesLab/cverif#29); the rest inherit it. In 7.14.3 the HMAC-DRBG of RFC 6979 nonce generation (`update_k`, `hmac_drbg_*`, `*_rfc6979`) reports the same call.",
    "functions": [
     "bn_cnegate",
     "bn_mod",
@@ -141,7 +141,7 @@
     "sha512_Init",
     "update_k"
    ],
-   "cverif_issue": 35
+   "cverif_issue": 29
   },
   {
    "id": "ct-coarse-memory",
@@ -150,7 +150,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Public data treated as secret",
-   "summary": "Branches on data that is public, counted as secret once secrets are in memory (issue 34): SHA-256 and SHA-512 on their bit count (the message length: `sha512_Update`, `sha512_Final`'s `buffer[usedspace]` index, `hmac_sha512`); `point_jacobian_add` on `curve->a` (`ecdsa.c:266`, a curve constant); and the affine `point_add`, `point_double`, `point_is_infinity`, `point_is_equal`, `point_is_negative_of`, `bn_addmod`, checked for `point_multiply`, which uses them only to build the table of multiples of the point `p` (`pmult[i] = (2i+1)p`, `ecdsa.c:460-467`), before the secret scalar is used. `point_jacobian_add` also reaches the multiply of `ct-umull` behind the reported branch.",
+   "summary": "Branches on data that is public, counted as secret once secrets are in memory (KarpelesLab/cverif#28): SHA-256 and SHA-512 on their bit count (the message length: `sha512_Update`, `sha512_Final`'s `buffer[usedspace]` index, `hmac_sha512`); `point_jacobian_add` on `curve->a` (`ecdsa.c:266`, a curve constant); and the affine `point_add`, `point_double`, `point_is_infinity`, `point_is_equal`, `point_is_negative_of`, `bn_addmod`, checked for `point_multiply`, which uses them only to build the table of multiples of the point `p` (`pmult[i] = (2i+1)p`, `ecdsa.c:460-467`), before the secret scalar is used. `point_jacobian_add` also reaches the multiply of `ct-umull` behind the reported branch.",
    "functions": [
     "bn_addmod",
     "hmac_sha512",
@@ -165,7 +165,7 @@
     "sha512_Final",
     "sha512_Update"
    ],
-   "cverif_issue": 34
+   "cverif_issue": 28
   },
   {
    "id": "ct-umull",
