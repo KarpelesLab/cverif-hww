@@ -20,40 +20,6 @@
    "summary": "The bootloader UI is Rust, out of cverif's scope (see the README's composition table), and so are `memcpy`, `memset`, `memmove`, `strlen` and the `__aeabi_mem*` helpers: weak C-ABI wrappers that tail-jump to Rust's `compiler_builtins`."
   },
   {
-   "id": "canary-alias",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Counterexample points an argument at __stack_chk_guard",
-   "summary": "In each counterexample a pointer argument points into `__stack_chk_guard`; the source's store through it overwrites the canary, the binary's epilogue check fails and `__stack_chk_fail` runs (`error_shutdown`, then `systask_exit_fatal`). No caller can pass the address of the guard, an object the compiler introduces (a cverif issue fixed in 0.1.5); every such path's binary condition compares `__stack_chk_guard` (checked in cverif's explanation of each).",
-   "functions": [
-    "USBD_StdDevReq",
-    "blake2s_init_param",
-    "curve25519_contract",
-    "decode_basic_field",
-    "decode_field",
-    "ed25519_cosi_combine_publickeys",
-    "expand256_modm",
-    "fw_check",
-    "fw_run_prepare",
-    "pb_decode_bool",
-    "pb_decode_fixed32",
-    "pb_decode_fixed64",
-    "pb_decode_svarint",
-    "pb_decode_tag",
-    "pb_decode_varint",
-    "pb_decode_varint32_eof",
-    "pb_make_string_substream",
-    "pb_read",
-    "read_vendor_header",
-    "recv_msg_firmware_erase",
-    "recv_msg_get_features",
-    "recv_msg_initialize",
-    "recv_msg_wipe_device"
-   ]
-  },
-  {
    "id": "boot-command-64bit",
    "kind": "mismatch-triage",
    "severity": "info",
@@ -77,7 +43,6 @@
    "title": "__atomic built-ins expanded inline",
    "summary": "`rdi.c` guards the random-delay generator with `__atomic_test_and_set`; GCC expands it to `dmb` and exclusive loads/stores, which cverif compares with a call (a cverif issue fixed in 0.1.5).",
    "functions": [
-    "drbg_random8",
     "rdi_handler"
    ]
   },

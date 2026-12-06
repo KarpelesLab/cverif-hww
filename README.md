@@ -34,7 +34,7 @@ how it is done, and the [results](results/).
 | Trezor | `trezor/t2t1` Model T | core: C + MicroPython + Rust (C verified), Cortex-M4 | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 1926 functions proved, 72.9% of source statements (39.0% of code bytes); 28 mismatches, 26 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch on NIST P-256 nonces and keys (low, fixed upstream after 2.13.1); the flash data cache is off, so AES table lookups are uniform; `init_linker_sections`' self-defeating canary (latent, low) |
 | Trezor | `trezor/t2b1` Safe 3 rev. A | core: C + MicroPython + Rust (C verified), Cortex-M4 | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 1829 functions proved, 72.4% of source statements (41.7% of code bytes); 25 mismatches, 24 cverif false alarms and 1 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low; P-256 nonces and keys, kernel Optiga PIN stretching; fixed upstream after 2.13.1); flash data cache off, AES lookups uniform; `init_linker_sections`' self-defeating canary (latent, low) |
 | Trezor | `trezor/t3b1` Safe 3 rev. B | core: C + MicroPython + Rust (C verified), Cortex-M33 | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 1869 functions proved, 71.8% of source statements (33.2% of code bytes); 27 mismatches, 26 cverif false alarms and 1 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low; as T2B1) and AES key expansion through the ICACHE (low); `init_linker_sections`' self-defeating canary (latent, low) |
-| Trezor | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` bootloaders | C + Rust UI | reproduce (2.1.16, 2.1.18, 2.1.18); cverif 0.1.4: 445, 455, 507 functions proved (33.4%, 40.3%, 45.8% of code bytes); 42, 35, 37 mismatches, all cverif false alarms; no constant-time violation |
+| Trezor | `trezor/t2t1boot`, `trezor/t2b1boot`, `trezor/t3b1boot` bootloaders | C + Rust UI | reproduce (2.1.16, 2.1.18, 2.1.18); cverif 0.1.5: 468, 484, 536 functions proved (40.5%, 52.9%, 53.8% of code bytes); 18, 11, 11 mismatches, all cverif false alarms; no constant-time violation |
 | Trezor | `trezor/t3w1boot` Safe 7 bootloader | C + Rust UI, `TRZQ` header | reproduces (2.1.16); cverif 0.1.5: 790 functions proved, 41.7% of code bytes; 35 mismatches: 27 cverif false alarms, 7 floating-point contractions C allows, 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3w1` Safe 7 | core: secmon + kernel + coreapp (C verified), Cortex-M33 | reproduces (2.13.1; embedded secmon 1.0.16 too); cverif 0.1.5 (3 h per flag group): 2792 functions proved, 72.3% of source statements (25.8% of code bytes); 67 mismatches: 55 cverif false alarms, 11 the source leaves open, 1 real difference of low severity (`init_linker_sections` clears the stack guard its own canary is checked against; latent, in every core kernel); constant time: the `bn_cmov`/`bn_cnegate` assert branch (P-256 nonces and keys; secmon: Optiga PIN stretching), AES-GCM's GHASH branching on the hash key H (Tropic01 channel, Host Protocol) and AES key expansion (all low) |
 | OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); cverif 0.1.5: 714 functions proved, 70.3% of code bytes; 29 mismatches, all cverif false alarms; constant time: one low-severity timing leak (trezor-crypto's `bn_cmov`/`bn_cnegate` asserts compiled into branches on the secret condition, built without `NDEBUG`; reached with the MCU–SE session's ephemeral ECDH key) |
@@ -119,17 +119,12 @@ release other than the pin, which are due to be re-run.
 What is to be run (each `bin/hww run <target> <version>`, every step, then triage the
 mismatches and constant-time violations in the result's `findings.json`, see
 [docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`).
-Every result is being produced again with cverif 0.1.5: two runs at a time (64 jobs each,
-a new one started only while the machine's load and free memory allow), each flag group with
-a 3-hour deadline (`HWW_TIMEOUT=10800`; 0.1.5 shares it so that every function is tried, the
-rest `BOUNDED`, and the cache lets a later run extend it). Firmwares first:
-
-1. `trezor/t3t1boot 2.1.16` (to confirm 0.1.5's fixes), `onekey/classic1s 3.21.0`,
-   `keepkey/keepkey 7.14.2`, `keepkey/keepkey-btconly 7.14.3`, `trezor/t1b1 1.14.3`
-2. `trezor/t3t1`, `trezor/t3w1 2.13.1`, `onekey/pro 4.21.0`, `trezor/t2t1`, `trezor/t2b1`,
-   `trezor/t3b1 2.13.1` (large: kernel and application)
-3. the bootloaders again: `onekey/pro-bootloader 2.8.4`, `trezor/t3w1boot`, `trezor/t2t1boot 2.1.16`,
-   `trezor/t2b1boot`, `trezor/t3b1boot 2.1.18`
+Every target above was verified with cverif 0.1.5 between 2026-12-06 05:29 and 20:27 (three
+runs at a time, 64 jobs each, started only while the machine's load and free memory allowed;
+3 hours per flag group, `HWW_TIMEOUT=10800`: 0.1.5 shares the deadline so that every function
+is tried, the rest `BOUNDED`), and every mismatch and constant-time violation is triaged in the
+result's `findings.json`. To extend a result, run it again with the same `HWW_CACHE` and a
+longer `HWW_TIMEOUT`.
 
 Known cverif problems that still cost coverage or give false alarms are filed as
 [cverif issues](https://github.com/KarpelesLab/cverif/issues) (#16 to #37, open in 0.1.5); a

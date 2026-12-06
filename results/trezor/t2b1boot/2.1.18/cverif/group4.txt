@@ -1,50 +1,50 @@
-PROVED       consumption_mask_randomize         84 bytes     1 paths    2069 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       consumption_mask_init             388 bytes     1 paths    2506 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       monoctr_init                        2 bytes     1 paths      10 ms
-BOUNDED      monoctr_write                     176 bytes   142 paths   32199 ms  loop bound (40 branches per path); 142 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802ba38); joins no-cut-pair  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      monoctr_read                      168 bytes   844 paths  115424 ms  path limit; 844 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x802b9ae 0x802b970); joins body-too-large  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)  (hazard: read below the stack pointer)
-PROVED       read_image_header                  56 bytes     7 paths     466 ms
-PROVED       check_image_model                  40 bytes     4 paths     212 ms
-PROVED       check_image_header_sig            112 bytes     3 paths     435 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-MISMATCH     read_vendor_header                432 bytes     2 paths     302 ms  binary calls __stack_chk_fail, which the source does not call at this point
-PROVED       check_vendor_header_model          20 bytes     2 paths     109 ms
-PROVED       check_vendor_header_sig           168 bytes     4 paths    5133 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       check_vendor_header_keys           16 bytes     1 paths      62 ms
-PROVED       vendor_header_hash                 88 bytes     1 paths     383 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       check_single_hash                  88 bytes     2 paths     167 ms  (modulo memcmp: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      check_image_contents              240 bytes   866 paths   77568 ms  work limit; 866 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0x802bfae 0x802c042 0x802c060 0x802c060); joins no-cut-pair
-PROVED       get_image_fingerprint              96 bytes     1 paths    2522 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      compute_pubkey                    164 bytes    27 paths   41992 ms  work limit; 27 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x802bada); joins body-too-large  (modulo memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       random_delays_init                140 bytes     2 paths     306 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       wait_random                        68 bytes     8 paths     347 ms  (modulo drbg_random8: MISMATCH)
-MISMATCH     drbg_random8                      228 bytes     0 paths      62 ms  binary executes `dmb` where the source is calling __atomic_test_and_set
-MISMATCH     rdi_handler                       140 bytes     2 paths     662 ms  binary executes `dmb` where the source is calling __atomic_test_and_set
-PROVED       show_install_restricted_screen     24 bytes     1 paths      12 ms
-PROVED       secret_prepare_fw                  24 bytes     3 paths      93 ms
-PROVED       secret_init                         2 bytes     1 paths      10 ms
-PROVED       secret_erase                       56 bytes     2 paths      96 ms
-PROVED       secret_unlock_bootloader            4 bytes     1 paths      19 ms
-PROVED       secret_bootloader_locked           32 bytes     2 paths      77 ms
-PROVED       secret_verify_header               84 bytes     3 paths     161 ms  (modulo memcmp: BOUNDED)
-PROVED       secret_wiped                       80 bytes     8 paths     504 ms
-PROVED       unit_properties_init              304 bytes    43 paths    3441 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       unit_properties_get                52 bytes     2 paths     141 ms
-PROVED       unit_properties                    32 bytes     2 paths     114 ms
-PROVED       parse_two_digits                   34 bytes     5 paths     242 ms
-PROVED       __aeabi_llsl                       12 bytes     3 paths      94 ms  (library: 64-bit shift left)
-MISMATCH     __aeabi_memclr                     12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4                    12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
+PROVED       consumption_mask_randomize         84 bytes     1 paths    2385 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       consumption_mask_init             388 bytes     1 paths    2929 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       monoctr_init                        2 bytes     1 paths      12 ms
+BOUNDED      monoctr_write                     176 bytes   142 paths   33067 ms  loop bound (40 branches per path); 142 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802ba38); joins no-cut-pair  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      monoctr_read                      168 bytes   844 paths  128637 ms  path limit; 844 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802b964 0x802b970 0x802b9ae); joins body-too-large  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)  (hazard: read below the stack pointer)
+PROVED       read_image_header                  56 bytes     7 paths     451 ms
+PROVED       check_image_model                  40 bytes     4 paths     183 ms
+PROVED       check_image_header_sig            112 bytes     3 paths     419 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      read_vendor_header                432 bytes    15 paths   91766 ms  work limit; 15 paths proved; induction budget: work limit (step, cut at 0x802bd50); joins step-failed  (modulo memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_vendor_header_model          20 bytes     2 paths      95 ms
+PROVED       check_vendor_header_sig           168 bytes     4 paths    7898 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_vendor_header_keys           16 bytes     1 paths      56 ms
+PROVED       vendor_header_hash                 88 bytes     1 paths     363 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_single_hash                  88 bytes     2 paths     148 ms  (modulo memcmp: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      check_image_contents              240 bytes   878 paths   92018 ms  work limit; 878 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0x802bfae 0x802c042 0x802c060 0x802c060); joins no-cut-pair
+PROVED       get_image_fingerprint              96 bytes     1 paths    2961 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      compute_pubkey                    164 bytes    27 paths   42049 ms  work limit; 27 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x802bada); joins body-too-large  (modulo memcpy: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       random_delays_init                140 bytes     2 paths     278 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       wait_random                        68 bytes     8 paths     328 ms
+PROVED       drbg_random8                      228 bytes     5 paths     455 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs, no exception between a load-exclusive and its store-exclusive)
+MISMATCH     rdi_handler                       140 bytes     2 paths    1073 ms  binary returns without calling wait
+PROVED       show_install_restricted_screen     24 bytes     1 paths      13 ms
+PROVED       secret_prepare_fw                  24 bytes     3 paths      80 ms
+PROVED       secret_init                         2 bytes     1 paths      12 ms
+PROVED       secret_erase                       56 bytes     2 paths      83 ms
+PROVED       secret_unlock_bootloader            4 bytes     1 paths      20 ms
+PROVED       secret_bootloader_locked           32 bytes     2 paths      67 ms
+PROVED       secret_verify_header               84 bytes     3 paths     148 ms  (modulo memcmp: BOUNDED)
+PROVED       secret_wiped                       80 bytes     8 paths     496 ms
+PROVED       unit_properties_init              304 bytes    43 paths    3972 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       unit_properties_get                52 bytes     2 paths     125 ms
+PROVED       unit_properties                    32 bytes     2 paths     101 ms
+PROVED       parse_two_digits                   34 bytes     5 paths     216 ms
+PROVED       __aeabi_llsl                       12 bytes     3 paths     151 ms  (library: 64-bit shift left)
+MISMATCH     __aeabi_memclr                     12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
+MISMATCH     __aeabi_memclr4                    12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
 MISMATCH     __aeabi_memcpy                     12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
 MISMATCH     __aeabi_memcpy4                    12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
-BOUNDED      memcmp                             12 bytes    40 paths     123 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcmp)
+BOUNDED      memcmp                             12 bytes    40 paths     136 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcmp)
 MISMATCH     memcpy                             12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x40 for r0=0xffffffff r1=0x84481048 r2=0x1 mem[0x84481048]=0x84 mem[0xffffffff]=0x40  (library: memcpy)
-MISMATCH     memset                             12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08  (library: memset)
+MISMATCH     memset                             12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08  (library: memset)
 
-functions:       27 proved, 5 bounded, 9 mismatched, 0 inconclusive, 0 unsupported
+functions:       28 proved, 6 bounded, 7 mismatched, 0 inconclusive, 0 unsupported
 hazards:         1 function(s) access memory below the stack pointer: unsafe if an exception is taken there (-v lists them, --strict-stack makes them mismatches)
-                 of the proved, 17 rest only on proved functions; 10 call a function that is not
-source coverage:  79.6%  (358 of 450 statements and branches proved)
-binary coverage:   3.7%  (3559 of 97349 code bytes proved)
+                 of the proved, 17 rest only on proved functions; 11 call a function that is not
+source coverage:  96.9%  (437 of 451 statements and branches proved)
+binary coverage:   4.3%  (4207 of 97347 code bytes proved)
   537 of the proved bytes are constants among the code, equal to the source's
   libsys.a(vectortable.o)                                         0.9%  (4 of 432)
   bootloader-7965b95f13f2c1b3.bootloader.6d83235466576e18-cgu.0.rcgu.o    0.0%  (2 of 27918)
@@ -88,8 +88,8 @@ binary coverage:   3.7%  (3559 of 97349 code bytes proved)
   libio.a(usb_config.o)                                           0.0%  (0 of 256)
   libsec.a(consumption_mask.o)                                   98.3%  (462 of 470)
   libsec.a(monoctr.o)                                            95.5%  (342 of 358)
-  libsec.a(image.o)                                              71.1%  (1126 of 1584)
-  libsec.a(random_delays.o)                                      34.7%  (200 of 576)
+  libsec.a(image.o)                                              98.0%  (1552 of 1584)
+  libsec.a(random_delays.o)                                      73.5%  (422 of 574)
   libsec.a(rsod_special.o)                                      100.0%  (24 of 24)
   libsec.a(secret.o)                                            100.0%  (278 of 278)
   libsec.a(unit_properties.o)                                    99.0%  (416 of 420)
@@ -152,8 +152,8 @@ binary coverage:   3.7%  (3559 of 97349 code bytes proved)
   libcrypto.a(ed25519-donna-32bit-tables.o)                       0.0%  (0 of 242)
 code by source directory:
   (no source function)           0.8%  (711 of 93471 bytes, 96 object(s))
-  core/embed/sec/image  71.1%  (1126 of 1584 bytes, 1 object(s))
-  core/embed/sec/random_delays/stm32  34.7%  (200 of 576 bytes, 1 object(s))
+  core/embed/sec/image  98.0%  (1552 of 1584 bytes, 1 object(s))
+  core/embed/sec/random_delays/stm32  73.5%  (422 of 574 bytes, 1 object(s))
   core/embed/sec/consumption_mask/stm32f4  98.3%  (462 of 470 bytes, 1 object(s))
   core/embed/sec/unit_properties/stm32  99.0%  (416 of 420 bytes, 1 object(s))
   core/embed/sec/monoctr/stm32f4  95.5%  (342 of 358 bytes, 1 object(s))
@@ -161,9 +161,9 @@ code by source directory:
   core/embed/sys/rng/inc/sys   0.0%  (0 of 168 bytes, 1 object(s))
   core/embed/sec/rsod 100.0%  (24 of 24 bytes, 1 object(s))
 most unproved code, by object with source:
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(image.o)    458 bytes unproved  (71.1% proved)
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(random_delays.o)    376 bytes unproved  (34.7% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sys-5a7e61ea3df111a4/out/libsys.a(rng.o)    168 bytes unproved  (0.0% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(random_delays.o)    152 bytes unproved  (73.5% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(image.o)     32 bytes unproved  (98.0% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(monoctr.o)     16 bytes unproved  (95.5% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(consumption_mask.o)      8 bytes unproved  (98.3% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(unit_properties.o)      4 bytes unproved  (99.0% proved)
@@ -171,7 +171,7 @@ most unproved code, by object with source:
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sec-cd25e2fedead2e40/out/libsec.a(secret.o)      0 bytes unproved  (100.0% proved)
 no source function (not verified): 96 object(s), 93471 bytes: /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/sys-5a7e61ea3df111a4/out/libsys.a(vectortable.o) (432), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/deps/bootloader-7965b95f13f2c1b3.bootloader.6d83235466576e18-cgu.0.rcgu.o (27918), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(bootui.o) (2053), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(fw_check.o) (930), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(main.o) (710), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(ui_helpers.o) (156), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(version_check.o) (300), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_firmware_update.o) (1292), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_image_upload.o) (1094), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_wipe_device.o) (172), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_get_features.o) (64), /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/bootloader-2e3ce616f99eb819/out/libbootloader.a(wf_initialize.o) (64), ...
 initialised data: 15 objects compared, 0 differ
-core:            ARMv7E-M, FPv4-SP FPU, from build attributes
+core:            ARMv7E-M, FPv4-SP FPU, from --cpu
 compiler:        rustc version 1.96.0-nightly (1e2183119 2026-03-15); GCC: (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614
 declared flags:  GNU C11 13.3.1 20240614 -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -mtune=cortex-m4 -march=armv7e-m+fp -g -Os -std=gnu11 -fomit-frame-pointer -fno-common -fdata-sections -ffunction-sections -fshort-enums -fstack-protector-strong -ftrivial-auto-var-init=zero -ffreestanding
 target:          ARMv7E-M or ARMv8-M Mainline with DSP; declared CPU cortex-m4

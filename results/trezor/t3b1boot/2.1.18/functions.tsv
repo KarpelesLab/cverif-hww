@@ -17,8 +17,8 @@ address	size	name	status	group	detail	ct
 0xc015f48	12	ui_fadein	proved	1		
 0xc015f54	12	ui_fadeout	proved	1		
 0xc015f60	120	check_vendor_header_lock	proved	1		
-0xc015fd8	344	fw_check	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc016130	448	fw_run_prepare	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc015fd8	344	fw_check	proved	1		
+0xc016130	448	fw_run_prepare	proved	1		
 0xc0162f0	18	fw_commit_min_version	proved	1		
 0xc016304	12	failed_jump_to_firmware	proved	1		
 0xc016310	156	real_jump_to_firmware	proved	1		
@@ -35,17 +35,17 @@ address	size	name	status	group	detail	ct
 0xc0167ea	74	fw_ui_success	proved	1		
 0xc016834	44	version_compare	proved	1		
 0xc016860	940	fw_on_headers	mismatch	1	binary calls secret_keys_present_any where the source is calling hash_processor_sha256_init	
-0xc016c0c	0	workflow_firmware_update	inconclusive	1	internal error in cverif 0.1.4 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.4/src/sym.rs:1719, called from verify::run_seg < verify::loops::explore_paths::{closure#3} < verify::loops::explore_paths < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following); this is a defect of the verifier, not a property of the function: please report it	
+0xc016c0c	0	workflow_firmware_update	inconclusive	1	internal error in cverif 0.1.5 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.5/src/sym.rs:1729, called from verify::run_seg < verify::loops::explore_paths::{closure#3} < verify::loops::explore_paths < verify::loops::prove_loops::{closure#2} < verify::loops::prove_loops < verify::loops::prove < verify::verify_attempt < verify::verify_following); this is a defect of the verifier, not a property of the function: please report it	
 0xc016ca4	58	upload_data_received	proved	1		
-0xc016ce0	1012	run_image_upload	bounded	1	time limit; 3 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
+0xc016ce0	1012	run_image_upload	unsupported	1	argument 1 of call #1 to memset: the address of a local object escapes	
 0xc0170d4	172	workflow_wipe_device	proved	1		
 0xc017180	64	workflow_get_features	proved	1		
 0xc0171c0	64	workflow_initialize	proved	1		
 0xc017200	80	workflow_ping	proved	1		
 0xc017250	176	workflow_menu	proved	1		
-0xc017300	152	handle_wait_for_host	bounded	1	time limit; 4 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
+0xc017300	152	handle_wait_for_host	bounded	1	time limit; 36 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
 0xc017398	152	workflow_bootloader	bounded	1	path limit; 337 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc0173bc); joins body-too-large	
-0xc017430	180	workflow_empty_device	bounded	1	time limit; 2 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
+0xc017430	180	workflow_empty_device	bounded	1	time limit; 21 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
 0xc0174e4	128	workflow_auto_update	proved	1		
 0xc017564	192	bootloader_process_comm	proved	1		
 0xc017624	14	bootloader_process_usb	proved	1		
@@ -59,7 +59,7 @@ address	size	name	status	group	detail	ct
 0xc017788	44	codec_parse_header	proved	1		
 0xc0177b4	212	codec_send_msg	proved	1		
 0xc017888	88	codec_recv_message	proved	1		
-0xc0178e0	66	codec_flush	bounded	1	work limit; 3 paths proved; induction budget: work limit (base case, cut at 0xc017910); joins budget	
+0xc0178e0	66	codec_flush	bounded	1	work limit; 2 paths proved; induction budget: work limit (base case, cut at 0xc017910); joins budget	
 0xc017924	20	usb_error	proved	1		
 0xc017938	24	usb_read	proved	1		
 0xc017950	34	usb_write	proved	1		
@@ -70,14 +70,14 @@ address	size	name	status	group	detail	ct
 0xc017a84	116	send_user_abort	proved	1		
 0xc017af8	116	send_msg_failure	proved	1		
 0xc017b6c	112	send_msg_success	proved	1		
-0xc017bdc	412	send_msg_features	bounded	1	time limit; 0 paths proved; induction callee-loop: the function's own body has no loop; write, which it calls, has one, and no loop of a callee can be cut (the binary calls it, or the call is not one a step can resume); joins no-join	
-0xc017d78	84	recv_msg_initialize	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc017dcc	84	recv_msg_get_features	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc017e20	84	recv_msg_wipe_device	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc017e74	100	recv_msg_ping	bounded	1	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
-0xc017ed8	88	recv_msg_firmware_erase	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc017bdc	412	send_msg_features	bounded	1	time limit; 4 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-join	
+0xc017d78	84	recv_msg_initialize	proved	1		
+0xc017dcc	84	recv_msg_get_features	proved	1		
+0xc017e20	84	recv_msg_wipe_device	proved	1		
+0xc017e74	100	recv_msg_ping	proved	1		
+0xc017ed8	88	recv_msg_firmware_erase	proved	1		
 0xc017f30	60	send_msg_request_firmware	proved	1		
-0xc017f6c	128	recv_msg_firmware_upload	bounded	1	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
+0xc017f6c	128	recv_msg_firmware_upload	proved	1		
 0xc017fec	36	recv_msg_unknown	proved	1		
 0xc018010	20	protob_init	proved	1		
 0xc018024	6	protob_get_iface_flag	proved	1		
@@ -88,7 +88,7 @@ address	size	name	status	group	detail	ct
 0xc0181ce	30	pb_field_iter_begin	proved	1		
 0xc0181ec	38	pb_field_iter_begin_extension	proved	1		
 0xc018212	22	pb_field_iter_next	proved	1		
-0xc018228	98	pb_field_iter_find	bounded	1	step limit; 5 paths proved; induction budget: step limit while looking for a path through the loop; joins budget	
+0xc018228	98	pb_field_iter_find	bounded	1	step limit; 4 paths proved; induction budget: step limit while looking for a path through the loop; joins budget	
 0xc01828a	68	pb_field_iter_find_extension	proved	1		
 0xc0182ce	4	pb_field_iter_begin_const	proved	1		
 0xc0182d2	4	pb_field_iter_begin_extension_const	proved	1		
@@ -96,24 +96,24 @@ address	size	name	status	group	detail	ct
 0xc01830a	186	pb_validate_utf8	proved	1		
 0xc0183c4	30	buf_read	proved	1		
 0xc0183e2	30	pb_readbyte	proved	1		
-0xc018400	176	pb_decode_varint32_eof	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc0184b0	124	pb_read	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc018400	176	pb_decode_varint32_eof	proved	1		
+0xc0184b0	124	pb_read	proved	1		
 0xc01852c	6	pb_decode_varint32	proved	1		
-0xc018534	124	pb_decode_varint	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc0185b0	72	pb_decode_tag	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc018534	124	pb_decode_varint	proved	1		
+0xc0185b0	72	pb_decode_tag	proved	1		
 0xc0185f8	156	pb_skip_field	bounded	1	loop bound (40 branches per path); 45 paths proved; induction step-failed: local pb_skip_varint.byte#1@c1 (offset 0) at call #1 to pb_read: source gives 0x20, binary gives 0x1c for r0=0x6 ret0:pb_decode_varint32=0x1 ret0:pb_read=0x0 ret0:pb_read~1=0x0 ret1:pb_read=0x0 ret2:pb_read=0x1 mem[0x30032928]=0x01 mem[0x30032929]=0x00 mem[0x3003292a]=0x00 mem[0x3003292b]=0x00 (step, cut at 0xc018614); joins no-join	
-0xc018694	80	pb_make_string_substream	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc018694	80	pb_make_string_substream	proved	1		
 0xc0186e4	32	pb_close_string_substream	proved	1		
-0xc018704	60	pb_decode_bool	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc018740	76	pb_decode_svarint	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc01878c	56	pb_decode_fixed32	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc0187c4	60	pb_decode_fixed64	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc018800	788	decode_basic_field	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc018b14	524	decode_field	mismatch	1	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc018d20	316	pb_message_set_to_defaults	bounded	1	work limit; 30 paths proved; induction budget: work limit (base case, cut at 0xc018d58); joins no-cut-pair	
-0xc018e5c	568	pb_decode_inner	bounded	1	time limit; 2 paths proved; induction budget: work limit (step, cut at 0xc018f18); joins no-join	
+0xc018704	60	pb_decode_bool	proved	1		
+0xc018740	76	pb_decode_svarint	proved	1		
+0xc01878c	56	pb_decode_fixed32	proved	1		
+0xc0187c4	60	pb_decode_fixed64	proved	1		
+0xc018800	788	decode_basic_field	proved	1		
+0xc018b14	524	decode_field	inconclusive	1	an internal function the compiler may call in its own way: on its own it differs (binary calls <indirect call>, which the source does not call at this point), and followed from its callers (pb_decode_ex, decode_basic_field) not all of them are proved	
+0xc018d20	316	pb_message_set_to_defaults	bounded	1	work limit; 30 paths proved; induction base-failed: local pb_field_set_to_default.ext_iter#3@c1 (offset 0) at call #6 to pb_message_set_to_defaults: prover gave up (base case, cut at 0xc018d58); joins budget	
+0xc018e5c	568	pb_decode_inner	bounded	1	time limit; 165 paths proved; induction budget: work limit (step, cut at 0xc018f18); joins no-join	
 0xc019094	120	pb_decode_ex	proved	1		
-0xc01910c	244	pb_check_proto3_default_value	bounded	1	time limit; 58 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc01916c); joins no-join	
+0xc01910c	244	pb_check_proto3_default_value	bounded	1	loop bound (40 branches per path); 106 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc01916c); joins no-cut-pair	
 0xc019200	48	pb_write	proved	1		
 0xc019230	164	pb_encode_varint	proved	1		
 0xc0192d4	18	pb_encode_svarint	proved	1		
@@ -122,10 +122,10 @@ address	size	name	status	group	detail	ct
 0xc019368	12	pb_encode_tag	proved	1		
 0xc019374	52	pb_encode_tag_for_field	proved	1		
 0xc0193a8	32	pb_encode_string	proved	1		
-0xc0193c8	160	pb_encode_submessage	bounded	1	time limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc0193f2); joins no-join	
+0xc0193c8	160	pb_encode_submessage	proved	1		
 0xc019468	484	encode_basic_field	proved	1		
-0xc01964c	328	encode_field	inconclusive	1	an internal function the compiler may call in its own way: on its own it differs (binary calls __stack_chk_fail, which the source does not call at this point), and followed from its callers (pb_encode) not all of them are proved	
-0xc019794	132	pb_encode	bounded	1	time limit; 2 paths proved; induction unsupported-shape: a stack address changes in the loop in a way that is not understood (step, cut at 0xc0197ac 0xc0197bc); joins no-join	
+0xc01964c	328	encode_field	proved	1		
+0xc019794	132	pb_encode	bounded	1	work limit; 34 paths proved; induction budget: work limit (step, cut at 0xc0197ac); joins budget	
 0xc019818	56	on_event_poll	proved	2		
 0xc019850	36	button_poll_init	proved	2		
 0xc019874	28	button_poll_deinit	proved	2		
@@ -149,7 +149,7 @@ address	size	name	status	group	detail	ct
 0xc01a03a	52	gfx_mono8_fill	proved	2		
 0xc01a06e	124	gfx_mono8_copy_mono1p	proved	2		
 0xc01a0ea	114	gfx_mono8_copy_mono4	bounded	2	work limit; 5 paths proved; induction events: the two sides arrive at different loops (step, cut at 0xc01a148 0xc01a14e); joins no-cut-pair	
-0xc01a15c	122	gfx_mono8_blend_mono1p	bounded	2	work limit; 9 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at hv1.c1.32: source gives 0x80, binary gives 0x7f for r0=0xc ret0:gfx_color16_lum=0x80 mem[0xc]=0x7f mem[0x18]=0x7f mem[0x19]=0x7f mem[0x1c]=0xf8 mem[0x1d]=0x1f mem[0x1e]=0x00 mem[0x1f]=0x00 mem[0x3ff1]=0x7f (step, cut at 0xc01a188 0xc01a190 0xc01a19a); joins body-too-large	
+0xc01a15c	122	gfx_mono8_blend_mono1p	bounded	2	work limit; 9 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at hv1.c1.32: source gives 0x80, binary gives 0x7f for r0=0xc ret0:gfx_color16_lum=0x80 mem[0xc]=0x7f mem[0x18]=0x7f mem[0x19]=0x7f mem[0x1c]=0xf8 mem[0x1d]=0x2f mem[0x1e]=0x00 mem[0x1f]=0x00 mem[0x3ff1]=0x7f (step, cut at 0xc01a188 0xc01a190 0xc01a19a); joins body-too-large	
 0xc01a1d6	124	gfx_mono8_blend_mono4	bounded	2	work limit; 3 paths proved; induction budget: work limit (step, cut at 0xc01a1f8 0xc01a200); joins no-cut-pair	
 0xc01a252	2	gfx_bitblt_init	proved	2		
 0xc01a254	2	gfx_bitblt_deinit	proved	2		
@@ -241,7 +241,7 @@ address	size	name	status	group	detail	ct
 0xc01b290	4	USBD_LL_IsoOUTIncomplete	proved	2		
 0xc01b294	4	USBD_LL_DevConnected	proved	2		
 0xc01b298	22	USBD_LL_DevDisconnected	proved	2		
-0xc01b2c4	588	USBD_StdDevReq	mismatch	2	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc01b2c4	0	USBD_StdDevReq	inconclusive	2	internal error in cverif 0.1.5 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.5/src/sym.rs:1729, called from verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it	
 0xc01b510	48	USBD_StdItfReq	proved	2		
 0xc01b540	224	USBD_StdEPReq	proved	2		
 0xc01b620	22	USBD_ParseSetupRequest	proved	2		
@@ -270,13 +270,13 @@ address	size	name	status	group	detail	ct
 0xc01be0c	40	check_image_model	proved	4		
 0xc01be34	92	get_image_fingerprint	proved	4		
 0xc01be90	112	check_image_header_sig	proved	4		
-0xc01bf00	432	read_vendor_header	mismatch	4	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc01bf00	432	read_vendor_header	bounded	4	work limit; 17 paths proved; induction budget: work limit (step, cut at 0xc01bfe8); joins step-failed	
 0xc01c0b0	20	check_vendor_header_model	proved	4		
 0xc01c0c4	164	check_vendor_header_sig	proved	4		
 0xc01c168	16	check_vendor_header_keys	proved	4		
 0xc01c178	84	vendor_header_hash	proved	4		
 0xc01c1cc	88	check_single_hash	proved	4		
-0xc01c224	240	check_image_contents	bounded	4	work limit; 548 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0xc01c23e 0xc01c2d2 0xc01c2f0 0xc01c2f0); joins no-cut-pair	
+0xc01c224	240	check_image_contents	bounded	4	work limit; 690 paths proved; induction step-failed: binary calls flash_area_get_address, which the source does not call at this point (step, cut at 0xc01c23e 0xc01c2d2 0xc01c2f0 0xc01c2f0); joins no-cut-pair	
 0xc01c314	212	drbg_random8	unsupported	4	instruction `.unsupported 0xe8d63fcf` at 0xc01c328	
 0xc01c3e8	140	rdi_handler	unsupported	4	instruction `.unsupported 0xe8d63fcf` at 0xc01c328	
 0xc01c478	140	random_delays_init	proved	4		
@@ -312,18 +312,18 @@ address	size	name	status	group	detail	ct
 0xc01d1a8	36	HAL_NVIC_SetPriorityGrouping	proved	0		
 0xc01d1cc	876	HAL_DMA_Init	proved	0		
 0xc01d538	120	HAL_DMA_Start_IT	proved	0		
-0xc01d5b0	412	HAL_DMA_IRQHandler	bounded	0	path limit; 122 paths proved; induction no-source-loop: neither the function nor what it calls has a loop; joins no-cut-pair	
+0xc01d5b0	412	HAL_DMA_IRQHandler	bounded	0	path limit; 122 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-cut-pair	
 0xc01d74c	130	HAL_DMA_ConfigChannelAttributes	proved	0		
 0xc01d7ce	34	DMA_List_CheckNodesBaseAddresses	proved	0		
 0xc01d7f0	52	DMA_List_CheckNodesTypes	proved	0		
-0xc01d824	172	DMA_List_FindNode	bounded	0	time limit; 3 paths proved; induction step-failed: memory at return: 4-byte value stored at (r2 + 4): source gives 0xdffd804e, binary gives 0xcbec4700 for r0=0x31a07bd4 r1=0x0 r2=0xc1e077d4 mem[0x31a07bd4]=0xc8 mem[0x31a07bd5]=0x00 mem[0x31a07bd6]=0xe0 mem[0x31a07bd7]=0x4a mem[0x31a07bdc]=0x01 mem[0x31a07bdd]=0x00 mem[0x31a07bde]=0x00 mem[0x31a07bdf]=0x00 (step, cut at 0xc01d85c 0xc01d848); joins no-join	
+0xc01d824	172	DMA_List_FindNode	bounded	0	time limit; 3 paths proved; induction step-failed: memory at return: 4-byte value stored at (r2 + 4): source gives 0xfc3d8108, binary gives 0xafbd5004 for r0=0x7fe48920 r1=0x0 r2=0xc0005420 mem[0x7fe48920]=0x00 mem[0x7fe48921]=0x04 mem[0x7fe48922]=0x3d mem[0x7fe48923]=0x80 mem[0x7fe48928]=0x01 mem[0x7fe48929]=0x00 mem[0x7fe4892a]=0x00 mem[0x7fe4892b]=0x00 (step, cut at 0xc01d85c 0xc01d848); joins no-join	
 0xc01d8f8	496	HAL_DMAEx_List_Init	proved	0		
-0xc01dae8	168	HAL_DMAEx_List_Start	mismatch	0	binary calls __stack_chk_fail, which the source does not call at this point	
-0xc01db90	196	HAL_DMAEx_List_Start_IT	mismatch	0	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc01dae8	168	HAL_DMAEx_List_Start	proved	0		
+0xc01db90	196	HAL_DMAEx_List_Start_IT	proved	0		
 0xc01dc54	332	HAL_DMAEx_List_BuildNode	proved	0		
-0xc01dda0	172	HAL_DMAEx_List_InsertNode_Tail	mismatch	0	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc01dda0	172	HAL_DMAEx_List_InsertNode_Tail	proved	0		
 0xc01de4c	152	HAL_DMAEx_List_SetCircularModeConfig	bounded	0	time limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc01de6c); joins no-join	
-0xc01dee4	132	HAL_DMAEx_List_SetCircularMode	mismatch	0	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc01dee4	132	HAL_DMAEx_List_SetCircularMode	bounded	0	time limit; 29 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0xc01df00); joins no-join	
 0xc01df68	160	HAL_DMAEx_List_LinkQ	proved	0		
 0xc01e008	64	FLASH_Program_QuadWord	proved	0		
 0xc01e048	68	FLASH_Program_Burst	proved	0		
@@ -362,7 +362,7 @@ address	size	name	status	group	detail	ct
 0xc01f0c8	4	HAL_HASHEx_SHA256_Accmlt_End	proved	0		
 0xc01f0cc	8	HAL_HASHEx_SHA256_Start_DMA	proved	0		
 0xc01f0d4	4	HAL_HASHEx_SHA256_Finish	proved	0		
-0xc01f0d8	272	HAL_PCD_Init	bounded	0	time limit; 1 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at (r0 + 36*zext32(hv0.c2.8) + 61): source gives 0x1, binary gives 0x0 for r0=0x80800a00 ret1:USB_CoreInit=0x0 ret2:USB_CoreInit=0x0 ret4:USB_DevInit=0x80 mem[0x80800a00]=0xd4 mem[0x80800a01]=0xfb mem[0x80800a02]=0xff mem[0x80800a03]=0x7f mem[0x80800a04]=0x02 mem[0x80800a04]=0x79 mem[0x80800a04]=0x82 mem[0x80800a05]=0x00 (step, cut at 0xc01f158 0xc01f168); joins no-join	
+0xc01f0d8	272	HAL_PCD_Init	bounded	0	time limit; 1 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at (r0 + 36*zext32(hv0.c2.8) + 61): source gives 0x1, binary gives 0x0 for r0=0x80800854 ret1:USB_CoreInit=0x0 ret2:USB_CoreInit=0x0 ret4:USB_DevInit=0x80 mem[0x80800854]=0x54 mem[0x80800855]=0xf8 mem[0x80800856]=0xff mem[0x80800857]=0x7f mem[0x80800858]=0x01 mem[0x80800858]=0x02 mem[0x80800858]=0xfe mem[0x80800859]=0x00 (step, cut at 0xc01f158 0xc01f168); joins no-join	
 0xc01f1e8	42	HAL_PCD_DeInit	proved	0		
 0xc01f212	56	HAL_PCD_Start	proved	0		
 0xc01f24a	66	HAL_PCD_Stop	proved	0		
@@ -457,7 +457,7 @@ address	size	name	status	group	detail	ct
 0xc0219f8	36	flash_unlock_write	proved	0		
 0xc021a1c	12	flash_lock_write	proved	0		
 0xc021a28	120	flash_sector_erase	proved	0		
-0xc021aa0	108	flash_write_burst	bounded	0	work limit; 9 paths proved; induction budget: work limit (step, cut at 0xc021ab6); joins no-cut-pair	
+0xc021aa0	108	flash_write_burst	bounded	0	work limit; 10 paths proved; induction budget: work limit (step, cut at 0xc021ab6); joins no-cut-pair	
 0xc021b0c	106	flash_write_block	proved	0		
 0xc021b76	68	flash_otp_read	proved	0		
 0xc021bbc	60	flash_otp_is_locked	proved	0		
@@ -542,7 +542,7 @@ address	size	name	status	group	detail	ct
 0xc02329c	12	systick_ms	proved	0		
 0xc0232a8	32	systick_us	proved	0		
 0xc0232c8	72	SysTick_Handler	unsupported	0	volatile access that is not a single 1, 2 or 4-byte integer (/home/magicaltux/projects/cverif-hww/work/runs/trezor/t3b1boot/2.1.18/build/bundle/root/reproducible-build/trezor-firmware/core/embed/sys/time/stm32/systick.c:173)	
-0xc023310	88	systick_delay_us	proved	0		
+0xc023310	88	systick_delay_us	bounded	0	work limit; 14 paths proved; induction step-failed: binary executes `wfi`, which the source does not do at this point (step, cut at 0xc02333a); joins body-too-large	
 0xc023368	12	systick_delay_ms	proved	0		
 0xc023374	4	HAL_Delay	proved	0		
 0xc023378	12	HAL_GetTick	proved	0		
@@ -560,22 +560,22 @@ address	size	name	status	group	detail	ct
 0xc023564	50	cstr_append	proved	5		
 0xc023598	124	cstr_append_int32	proved	5		
 0xc023614	76	cstr_append_uint32_hex	proved	5		
-0xc023660	140	tinf_build_tree	inconclusive	5	an internal function the compiler may call in its own way: on its own it differs (binary calls system_exit_error_ex, which the source does not call at this point), and followed from its callers (uzlib_uncompress) not all of them are proved	
+0xc023660	140	tinf_build_tree	bounded	5	work limit; 3 paths proved; induction budget: work limit (step, cut at 0xc023678); joins unsupported-shape	
 0xc0236ec	52	uzlib_get_byte	proved	5		
 0xc023720	66	tinf_read_bits	proved	5		
 0xc023762	92	tinf_decode_symbol	proved	5		
 0xc0237c0	276	tinf_decode_trees	bounded	5	path limit; 475 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair	
 0xc0238d4	28	uzlib_uncompress_init	proved	5		
 0xc0238f0	752	uzlib_uncompress	bounded	5	work limit; 43 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc0238f4); joins body-too-large	
-0xc023be0	12	tc_fault_handler	proved	3		
+0xc023be0	12	tc_fault_handler	proved	6		
 0xc023bec	76	ECRYPT_keysetup	proved	3		proved
 0xc023c38	16	ECRYPT_ivsetup	proved	3		
 0xc023c48	10	ECRYPT_ctrsetup	proved	3		
-0xc023c54	1272	ECRYPT_encrypt_bytes	bounded	3	time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc023c54	1272	ECRYPT_encrypt_bytes	bounded	3	work limit; 5 paths proved; induction budget: work limit (base case, cut at 0xc023cf8); joins no-cut-pair	
 0xc02414c	28	ECRYPT_keystream_bytes	proved	3		
 0xc024168	120	chacha_drbg_update	proved	3		
 0xc0241e0	52	chacha_drbg_generate	proved	3		
-0xc024214	236	chacha_drbg_reseed	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc024214	236	chacha_drbg_reseed	proved	3		
 0xc024300	96	chacha_drbg_init	proved	3		
 0xc024360	60	consteq	proved	3		proved
 0xc02439c	42	curve25519_copy	proved	3		
@@ -588,13 +588,13 @@ address	size	name	status	group	detail	ct
 0xc024664	168	curve25519_neg	proved	3		
 0xc02470c	1142	curve25519_mul	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
 0xc024b82	722	curve25519_square	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
-0xc024e54	738	curve25519_square_times	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0xc024e54	738	curve25519_square_times	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
 0xc025136	122	curve25519_expand	proved	3		
-0xc0251b0	668	curve25519_contract	mismatch	3	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc0251b0	668	curve25519_contract	proved	3		
 0xc02544c	186	curve25519_swap_conditional	proved	3		
-0xc025508	216	curve25519_pow_two5mtwo0_two250mtwo0	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0xc0255e0	180	curve25519_recip	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0xc025694	180	curve25519_pow_two252m3	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0xc025508	216	curve25519_pow_two5mtwo0_two250mtwo0	bounded	3	step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair	
+0xc0255e0	180	curve25519_recip	bounded	3	step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair	
+0xc025694	180	curve25519_pow_two252m3	bounded	3	step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair	
 0xc025748	50	ge25519_p1p1_to_partial	proved	3		
 0xc02577a	66	ge25519_p1p1_to_full	proved	3		
 0xc0257bc	64	ge25519_full_to_pniels	proved	3		
@@ -602,36 +602,36 @@ address	size	name	status	group	detail	ct
 0xc0258b4	288	ge25519_pnielsadd_p1p1	proved	3		
 0xc0259d4	72	ge25519_double	proved	3		
 0xc025a1c	332	ge25519_pnielsadd	proved	3		
-0xc025b68	144	ge25519_pack	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
+0xc025b68	144	ge25519_pack	proved	3		
 0xc025bf8	416	ge25519_unpack_negative_vartime	proved	3		
 0xc025d98	18	ge25519_set_neutral	proved	3		
 0xc025dac	456	ge25519_double_scalarmult_vartime	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
 0xc025f74	104	ed25519_hram	proved	3		
 0xc025fdc	232	ed25519_sign_open	unsupported	3	memory at return: 4-byte value stored at (16*zext32((SP0 - 521)[31:4]) + 160): the address of a local object escapes	
-0xc0260c4	200	ed25519_cosi_combine_publickeys	mismatch	3	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc0260c4	200	ed25519_cosi_combine_publickeys	proved	3		
 0xc02618c	4	U8TO32_LE	proved	3		
 0xc026190	288	reduce256_modm	proved	3		
 0xc0262b0	1372	barrett_reduce256_modm	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
-0xc02680c	484	expand256_modm	mismatch	3	binary calls __stack_chk_fail, which the source does not call at this point	
+0xc02680c	484	expand256_modm	proved	3		
 0xc0269f0	184	expand_raw256_modm	proved	3		
-0xc026aa8	60	is_reduced256_modm	bounded	3	path limit; 1149 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0xc026ab4); joins events	
-0xc026ae4	202	contract256_slidingwindow_modm	bounded	3	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	
+0xc026aa8	60	is_reduced256_modm	proved	3		
+0xc026ae4	202	contract256_slidingwindow_modm	bounded	3	time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
 0xc026bae	4	memzero	ct-violation	3	argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time at 0xc026bae <memzero+0x0> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c:55): any input	violation
 0xc026c00	8	sha256_Init	proved	3		
-0xc026c08	488	sha256_Transform	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0xc026c08	488	sha256_Transform	proved	3		proved
 0xc026df0	238	sha256_Update	bounded	3	work limit; 11 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0xc026e40 0xc026e60 0xc026eb4); joins no-cut-pair	
 0xc026ede	160	sha256_Final	proved	3		
 0xc026f7e	8	sha512_Init	proved	3		
-0xc026f88	1248	sha512_Transform	bounded	3	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
-0xc027468	346	sha512_Update	bounded	3	work limit; 9 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0xc0274d0 0xc0274f6 0xc027578); joins no-join	
+0xc026f88	1248	sha512_Transform	bounded	3	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	bounded
+0xc027468	346	sha512_Update	bounded	3	work limit; 9 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0xc0274d0 0xc0274f6 0xc027578); joins step-failed	
 0xc0275c2	186	sha512_Final	proved	3		
 0xc027b12	12	__aeabi_llsl	proved	0		
-0xc027b1e	12	__aeabi_memclr	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x4 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x04	
-0xc027b2a	12	__aeabi_memclr4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x4 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x04	
-0xc027b36	12	__aeabi_memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0xc for r0=0xffffffff r1=0xc6081048 r2=0x1 mem[0xc6081048]=0x20 mem[0xffffffff]=0x0c	
-0xc027b42	12	__aeabi_memcpy4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0xc for r0=0xffffffff r1=0xc6081048 r2=0x1 mem[0xc6081048]=0x20 mem[0xffffffff]=0x0c	
+0xc027b1e	12	__aeabi_memclr	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02	
+0xc027b2a	12	__aeabi_memclr4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02	
+0xc027b36	12	__aeabi_memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4	
+0xc027b42	12	__aeabi_memcpy4	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4	
 0xc027b6e	12	memcmp	bounded	1	loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair	
-0xc027b7a	12	memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x28, binary gives 0x14 for r0=0xffffffff r1=0x40085048 r2=0x1 mem[0x40085048]=0x28 mem[0xffffffff]=0x14	
-0xc027b86	12	memset	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x10, binary gives 0x1 for r0=0xffffffff r1=0x10 r2=0x1 mem[0xffffffff]=0x01	
+0xc027b7a	12	memcpy	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x46, binary gives 0x80 for r0=0xffffffff r1=0x86281008 r2=0x1 mem[0x86281008]=0x46 mem[0xffffffff]=0x80	
+0xc027b86	12	memset	mismatch	0	memory at return: 1-byte value stored at r0: source gives 0x50, binary gives 0x85 for r0=0xffffffff r1=0x50 r2=0x1 mem[0xffffffff]=0x85	
 0xc027b92	12	strlen	bounded	4	loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair	
 0xc027bcc	36	strncmp	proved	2		
