@@ -179,18 +179,18 @@
  "verify": {
   "groups": 10,
   "function_counts": {
-   "proved": 909,
+   "proved": 901,
    "mismatch": 44,
-   "bounded": 191,
-   "unsupported": 9,
-   "ct-violation": 33,
+   "bounded": 189,
+   "unsupported": 10,
+   "ct-violation": 42,
    "inconclusive": 5
   },
   "functions": 1191,
-  "binary_proved_bytes": 427226,
+  "binary_proved_bytes": 427406,
   "binary_counted_bytes": 574437,
-  "binary_coverage": 74.37299477575435,
-  "source_proved": 14364,
+  "binary_coverage": 74.40432980466092,
+  "source_proved": 14394,
   "source_total": 23627,
   "data_compared": 658,
   "data_issues": 1,
@@ -420,7 +420,170 @@
    "specs": [
     "trezor-crypto"
    ],
-   "marked": [],
+   "marked": [
+    {
+     "name": "ecdsa_sign_digest",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "priv_key: the signing key; ECDSA timing that depends on the key or nonce leaks the key"
+    },
+    {
+     "name": "ecdsa_get_public_key33",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "priv_key: public key derivation multiplies the base point by the private key"
+    },
+    {
+     "name": "ecdsa_get_public_key65",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "priv_key: same"
+    },
+    {
+     "name": "scalar_multiply",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "k: k*G with a secret scalar (keys, nonces)"
+    },
+    {
+     "name": "point_multiply",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "k: k*P with a secret scalar"
+    },
+    {
+     "name": "init_rfc6979",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "priv_key: RFC 6979 deterministic nonce, seeded from the key"
+    },
+    {
+     "name": "generate_k_rfc6979",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "state: the nonce generator's state derives from the key"
+    },
+    {
+     "name": "ed25519_publickey",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "sk"
+    },
+    {
+     "name": "ed25519_sign",
+     "mark": "ct=*2",
+     "spec": "trezor-crypto",
+     "why": "sk"
+    },
+    {
+     "name": "ed25519_publickey_keccak",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "sk (NEM)"
+    },
+    {
+     "name": "ed25519_sign_keccak",
+     "mark": "ct=*2",
+     "spec": "trezor-crypto",
+     "why": "sk (NEM)"
+    },
+    {
+     "name": "curve25519_scalarmult_basepoint",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "secret (named e in the definition)"
+    },
+    {
+     "name": "hmac_sha256",
+     "mark": "ct=*0,*2",
+     "spec": "trezor-crypto",
+     "why": "key, msg: BIP-32 derivation and SLIP-21 hash secret data"
+    },
+    {
+     "name": "hmac_sha512",
+     "mark": "ct=*0,*2",
+     "spec": "trezor-crypto",
+     "why": "key, msg"
+    },
+    {
+     "name": "hmac_sha256_Init",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "key"
+    },
+    {
+     "name": "hmac_sha512_Init",
+     "mark": "ct=*1",
+     "spec": "trezor-crypto",
+     "why": "key"
+    },
+    {
+     "name": "hmac_drbg_init",
+     "mark": "ct=*1,*3",
+     "spec": "trezor-crypto",
+     "why": "entropy, nonce"
+    },
+    {
+     "name": "hmac_drbg_generate",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "ctx: the DRBG state"
+    },
+    {
+     "name": "sha256_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data: the compression function hashes secrets"
+    },
+    {
+     "name": "sha512_Transform",
+     "mark": "ct=*0,*1",
+     "spec": "trezor-crypto",
+     "why": "state_in, data"
+    },
+    {
+     "name": "aes_encrypt",
+     "mark": "ct=*0,*2",
+     "spec": "trezor-crypto",
+     "why": "in, cx: plaintext and key schedule (Gladman AES is table based)"
+    },
+    {
+     "name": "aes_decrypt",
+     "mark": "ct=*2",
+     "spec": "trezor-crypto",
+     "why": "cx: key schedule"
+    },
+    {
+     "name": "aes_encrypt_key256",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "key"
+    },
+    {
+     "name": "aes_decrypt_key256",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "key"
+    },
+    {
+     "name": "aes_cbc_encrypt",
+     "mark": "ct=*0,*4",
+     "spec": "trezor-crypto",
+     "why": "ibuf, ctx"
+    },
+    {
+     "name": "aes_cbc_decrypt",
+     "mark": "ct=*4",
+     "spec": "trezor-crypto",
+     "why": "ctx"
+    },
+    {
+     "name": "memzero",
+     "mark": "ct=*0",
+     "spec": "trezor-crypto",
+     "why": "pnt: wiping must not depend on what is wiped"
+    }
+   ],
    "absent": [
     "ECRYPT_keysetup",
     "aes_encrypt_key128",
@@ -444,130 +607,58 @@
     "zkp_ecdsa_get_public_key65",
     "zkp_ecdsa_sign_digest"
    ],
-   "dropped": [
-    {
-     "name": "hmac_drbg_init",
-     "error": "cverif: --constant-time: no function hmac_drbg_init in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "hmac_drbg_generate",
-     "error": "cverif: --constant-time: no function hmac_drbg_generate in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "init_rfc6979",
-     "error": "cverif: --constant-time: no function init_rfc6979 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "generate_k_rfc6979",
-     "error": "cverif: --constant-time: no function generate_k_rfc6979 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ed25519_publickey_keccak",
-     "error": "cverif: --constant-time: no function ed25519_publickey_keccak in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ed25519_sign_keccak",
-     "error": "cverif: --constant-time: no function ed25519_sign_keccak in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "hmac_sha256_Init",
-     "error": "cverif: --constant-time: no function hmac_sha256_Init in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "hmac_sha256",
-     "error": "cverif: --constant-time: no function hmac_sha256 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "hmac_sha512_Init",
-     "error": "cverif: --constant-time: no function hmac_sha512_Init in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "hmac_sha512",
-     "error": "cverif: --constant-time: no function hmac_sha512 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_encrypt_key256",
-     "error": "cverif: --constant-time: no function aes_encrypt_key256 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_decrypt_key256",
-     "error": "cverif: --constant-time: no function aes_decrypt_key256 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_cbc_encrypt",
-     "error": "cverif: --constant-time: no function aes_cbc_encrypt in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_cbc_decrypt",
-     "error": "cverif: --constant-time: no function aes_cbc_decrypt in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_encrypt",
-     "error": "cverif: --constant-time: no function aes_encrypt in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "aes_decrypt",
-     "error": "cverif: --constant-time: no function aes_decrypt in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "sha256_Transform",
-     "error": "cverif: --constant-time: no function sha256_Transform in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "sha512_Transform",
-     "error": "cverif: --constant-time: no function sha512_Transform in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ed25519_publickey",
-     "error": "cverif: --constant-time: no function ed25519_publickey in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ed25519_sign",
-     "error": "cverif: --constant-time: no function ed25519_sign in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "curve25519_scalarmult_basepoint",
-     "error": "cverif: --constant-time: no function curve25519_scalarmult_basepoint in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "memzero",
-     "error": "cverif: --constant-time: no function memzero in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "point_multiply",
-     "error": "cverif: --constant-time: no function point_multiply in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "scalar_multiply",
-     "error": "cverif: --constant-time: no function scalar_multiply in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ecdsa_sign_digest",
-     "error": "cverif: --constant-time: no function ecdsa_sign_digest in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ecdsa_get_public_key33",
-     "error": "cverif: --constant-time: no function ecdsa_get_public_key33 in the sources (a mark of the symbol table)"
-    },
-    {
-     "name": "ecdsa_get_public_key65",
-     "error": "cverif: --constant-time: no function ecdsa_get_public_key65 in the sources (a mark of the symbol table)"
-    }
-   ],
+   "dropped": [],
    "counts": {
-    "proved": 16,
-    "bounded": 10,
-    "violation": 33,
-    "inconclusive": 1
+    "proved": 17,
+    "violation": 42,
+    "bounded": 11,
+    "inconclusive": 2
    },
    "functions": [
     {
      "name": "sha256_Transform",
      "address": "0x80899e8",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, checked for the secrets of caller sha256_Final, sha256_Update, update_k, update_v too",
+     "checked_for": [
+      "sha256_Final",
+      "sha256_Update",
+      "update_k",
+      "update_v"
+     ],
      "violation": null
+    },
+    {
+     "name": "sha256_Update",
+     "address": "0x8089bdc",
+     "claim": "violation",
+     "note": "not constant time, checked for caller update_k",
+     "checked_for": [
+      "update_k"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0x8089c48` depends on secrets",
+      "address": 134781950,
+      "witness": "false with secret *(u32 *)0x40000008 = 0x78; true with secret *(u32 *)0x40000008 = 0x0 (public: context = 0x3fffffe8)",
+      "symbol": "sha256_Update",
+      "symbol_offset": 34
+     }
+    },
+    {
+     "name": "sha256_Final",
+     "address": "0x8089cfc",
+     "claim": "violation",
+     "note": "not constant time, checked for caller update_k",
+     "checked_for": [
+      "update_k"
+     ],
+     "violation": {
+      "reason": "the address of a 1-byte store depends on secrets",
+      "address": 134782240,
+      "witness": "0x34b72 with secret *(u32 *)0x34b30 = 0xe202d7d0; 0x34b38 with secret *(u32 *)0x34b30 = 0x0 (public: context = 0x34b10)",
+      "symbol": "sha256_Final",
+      "symbol_offset": 36
+     }
     },
     {
      "name": "sha512_Transform",
@@ -671,16 +762,20 @@
      "name": "memzero",
      "address": "0x80929bc",
      "claim": "violation",
-     "note": "not constant time, checked for the secrets of caller bn_mod, bn_multiply, ecdsa_get_public_key33, ecdsa_get_public_key65, hmac_sha512_Final, point_multiply, sha512_Final, sha512_Init too",
+     "note": "not constant time, checked for the secrets of caller bn_mod, bn_multiply, ecdsa_get_public_key33, ecdsa_get_public_key65, generate_k_rfc6979, hmac_drbg_init, hmac_sha512_Final, point_multiply, sha256_Final, sha512_Final, sha512_Init, update_k too",
      "checked_for": [
       "bn_mod",
       "bn_multiply",
       "ecdsa_get_public_key33",
       "ecdsa_get_public_key65",
+      "generate_k_rfc6979",
+      "hmac_drbg_init",
       "hmac_sha512_Final",
       "point_multiply",
+      "sha256_Final",
       "sha512_Final",
-      "sha512_Init"
+      "sha512_Init",
+      "update_k"
      ],
      "violation": {
       "reason": "argument 1 of the call to explicit_bzero depends on secrets",
@@ -689,6 +784,58 @@
       "symbol": "memzero",
       "symbol_offset": 36
      }
+    },
+    {
+     "name": "hmac_drbg_init",
+     "address": "0x8089278",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "init_rfc6979"
+     ],
+     "violation": null
+    },
+    {
+     "name": "hmac_drbg_reseed",
+     "address": "0x8089200",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "hmac_drbg_init"
+     ],
+     "violation": null
+    },
+    {
+     "name": "hmac_drbg_generate",
+     "address": "0x808931c",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "generate_rfc6979"
+     ],
+     "violation": null
+    },
+    {
+     "name": "update_k",
+     "address": "0x80890b8",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "hmac_drbg_generate",
+      "hmac_drbg_reseed"
+     ],
+     "violation": null
+    },
+    {
+     "name": "update_v",
+     "address": "0x8089074",
+     "claim": "proved",
+     "note": "constant time, checked for caller hmac_drbg_generate, hmac_drbg_reseed",
+     "checked_for": [
+      "hmac_drbg_generate",
+      "hmac_drbg_reseed"
+     ],
+     "violation": null
     },
     {
      "name": "ed25519_publickey",
@@ -718,10 +865,11 @@
      "name": "bn_read_be",
      "address": "0x808eb00",
      "claim": "proved",
-     "note": "constant time, checked for caller ecdsa_get_public_key33, ecdsa_get_public_key65",
+     "note": "constant time, checked for caller ecdsa_get_public_key33, ecdsa_get_public_key65, generate_k_rfc6979",
      "checked_for": [
       "ecdsa_get_public_key33",
-      "ecdsa_get_public_key65"
+      "ecdsa_get_public_key65",
+      "generate_k_rfc6979"
      ],
      "violation": null
     },
@@ -1241,6 +1389,48 @@
      }
     },
     {
+     "name": "ed25519_publickey_keccak",
+     "address": "0x809b480",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "ed25519_sign_keccak",
+     "address": "0x809b4f4",
+     "claim": "inconclusive",
+     "note": "constant time not checked: the binary differs from the source",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "init_rfc6979",
+     "address": "0x809b0d4",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "generate_rfc6979",
+     "address": "0x809b10c",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "generate_k_rfc6979"
+     ],
+     "violation": null
+    },
+    {
+     "name": "generate_k_rfc6979",
+     "address": "0x809b140",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
      "name": "generate_k_random",
      "address": "0x8098364",
      "claim": "violation",
@@ -1313,15 +1503,15 @@
    "unspecified-behaviour": 2
   },
   "ct_verdicts": {
-   "cverif-false-alarm": 18,
+   "cverif-false-alarm": 27,
    "timing-leak": 7,
    "declassified-by-design": 4,
    "spec-too-broad": 4
   },
   "findings": 19,
   "by_severity": {
-   "info": 18,
-   "low": 1
+   "info": 17,
+   "low": 2
   }
  }
 }

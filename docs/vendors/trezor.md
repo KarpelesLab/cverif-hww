@@ -287,6 +287,10 @@ the published code and its source.
   libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which cverif rejects:
   issue 27). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
   (`results/trezor/t1b1/1.14.3`, `ct-umull`, `ct-field-asm`).
+- **AES tables in flash (Trezor One).** Gladman AES's round tables are in flash and indexed by
+  secret bytes, and `setup()` enables the STM32F2's flash data cache (`FLASH_ACR_DCEN`), so a
+  lookup takes 0 or 3 wait states depending on the line: low severity, used by
+  `CipherKeyValue` (`ct-aes-flash-tables`). KeepKey has the same (`results/keepkey/`).
 
 ## 8. Open questions
 

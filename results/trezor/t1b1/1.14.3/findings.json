@@ -398,6 +398,14 @@
    "functions": [
     "secp256k1_context_writable_randomize"
    ]
+  },
+  {
+   "id": "ct-aes-flash-tables",
+   "kind": "security",
+   "severity": "low",
+   "confidence": "medium",
+   "title": "AES table lookups in flash behind the STM32F2's data cache",
+   "summary": "Gladman AES indexes its round tables (in flash: `aes_encrypt` loads its table base `0x080808e0` from its literal pool at `0x804410c`) with secret state bytes, and its key schedule with key bytes. Trezor One's own `setup()` (`legacy/setup.c:67`) configures 120 MHz with libopencm3's `rcc_hse_8mhz_3v3[RCC_CLOCK_3V3_120MHZ]`, whose `flash_config` sets `FLASH_ACR_DCEN | FLASH_ACR_ICEN` (`libopencm3/lib/stm32/f2/rcc.c:60`): the ART accelerator's flash data cache (8 lines of 128 bits) is on, so a lookup's latency depends on whether its line is cached (0 vs 3 wait states), which depends on the secret index. The user is `CipherKeyValue` (`fsm_msg_crypto.h:59-65`), with a key derived from the HD node. Low severity: a few cycles' variation per lookup, local timing only; no attack established. cverif reports the round-count branch first (`ct-aes-cbc-status`), so these loads sit behind that violation; the functions are listed there."
   }
  ]
 }

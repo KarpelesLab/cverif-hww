@@ -20,14 +20,6 @@
    "summary": "The `KPKY` header carries key indices 1, 2, 3; all three signatures verify against the keys in the tag's `pubkeys.h`. The one initialised-data object reported as differing is `__stack_chk_guard` (`0x2001f7f8`, a linker-script address outside the image)."
   },
   {
-   "id": "ct-marks-dropped",
-   "kind": "coverage",
-   "severity": "info",
-   "confidence": "high",
-   "title": "Six constant-time marks were not applied",
-   "summary": "The run gave every flag group the marks of the whole image; cverif 0.1.5 rejects a mark of a function a group neither defines nor calls (`--constant-time: no function hmac_drbg_init in the sources`), and `verify.py` then drops the mark from every group. The crypto group (group 1) ran after six drops, so `hmac_drbg_init`, `hmac_drbg_generate`, `init_rfc6979`, `generate_k_rfc6979`, `ed25519_publickey_keccak` and `ed25519_sign_keccak` were not checked for constant time; the other marks applied. A harness bug, to be fixed and the run repeated."
-  },
-  {
    "id": "string-builtins",
    "kind": "mismatch-triage",
    "severity": "info",
@@ -190,7 +182,14 @@
     "bn_cnegate",
     "jacobian_to_curve",
     "ecdsa_get_public_key33",
-    "ecdsa_get_public_key65"
+    "ecdsa_get_public_key65",
+    "update_k",
+    "hmac_drbg_reseed",
+    "hmac_drbg_init",
+    "hmac_drbg_generate",
+    "init_rfc6979",
+    "generate_rfc6979",
+    "generate_k_rfc6979"
    ],
    "cverif_issue": 35
   },
@@ -212,7 +211,9 @@
     "point_is_infinity",
     "point_is_equal",
     "point_is_negative_of",
-    "bn_addmod"
+    "bn_addmod",
+    "sha256_Update",
+    "sha256_Final"
    ],
    "cverif_issue": 34
   },
@@ -239,7 +240,7 @@
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "Load from a table indexed by the secret scalar's digits",
-   "summary": "`point_multiply` passes `&pmult[bits >> 1]`, the precomputed multiple selected by the current digit of the secret scalar, to `curve_to_jacobian` and `point_jacobian_add` (`ecdsa.c:483`, `:520`); `bn_multiply` and `bn_multiply_long` then load through that pointer (`ldr` at `0x808ef36`: \"secret k\"). The address depends on the secret. The STM32F205 has no data cache and reads its SRAM in a fixed number of cycles, so no timing difference is expected on this chip; it is the pattern that would leak on a core with a data cache.",
+   "summary": "`point_multiply` passes `&pmult[bits >> 1]`, the precomputed multiple selected by the current digit of the secret scalar, to `curve_to_jacobian` and `point_jacobian_add` (`ecdsa.c:483`, `:520`); `bn_multiply` and `bn_multiply_long` then load through that pointer (`ldr` at `0x808ef36`: \"secret k\"). The address depends on the secret. `pmult` is a local array (`curve_point pmult[8] = {0}`, `ecdsa.c:422`), so the table is on the stack, in SRAM, which the STM32F205 reads in a fixed number of cycles with no cache in front of it: no timing difference is expected from these loads. (The chip's ART accelerator caches flash only; see `ct-aes-flash-tables` for a secret-indexed table that is in flash.)",
    "functions": [
     "bn_multiply_long",
     "bn_multiply"
@@ -284,6 +285,19 @@
     "aes_decrypt",
     "aes_cbc_encrypt",
     "aes_cbc_decrypt"
+   ]
+  },
+  {
+   "id": "ct-aes-flash-tables",
+   "kind": "ct-triage",
+   "severity": "low",
+   "verdict": "timing-leak",
+   "confidence": "medium",
+   "title": "AES table lookups indexed by secret state read flash, behind the ART data cache",
+   "summary": "Gladman's AES (`aes/aescrypt.c`, table-based) indexes its 4 KB round tables with bytes of the secret state: `t_fn` at 0x080eb54c, `t_fl` at 0x080ea54c in flash, 224 indexed loads in `aes_encrypt` (7.14.2), the same construction in `aes_decrypt`; the key schedule (`aes_encrypt_key256`, bounded here) indexes the S-box tables with key bytes the same way. KeepKey encrypts its storage with these functions under the storage key (`lib/firmware/storage.c:481`, `:494`, `:581`). The STM32F205's ART accelerator puts a data cache of 8 lines of 128 bits in front of flash data reads: when it is enabled, a lookup that hits takes no wait states and one that misses takes the flash latency (3 wait states at 120 MHz), so the time of an AES call depends on which table lines the secret indices touch (cache-timing on AES). The firmware does not configure the flash interface (no access to `FLASH_ACR`); the bootloader does, and libopencm3's 120 MHz setup enables the data cache (not verified for KeepKey's bootloader, which is not in this build). cverif reports the round-count branch first (`ct-aes-cbc-status`), so these loads are a second violation behind it. Low severity: a local timing measurement of a cache with 8 lines; no attack is established.",
+   "functions": [
+    "aes_encrypt",
+    "aes_decrypt"
    ]
   }
  ]

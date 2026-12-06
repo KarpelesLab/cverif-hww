@@ -6,9 +6,9 @@ Verified on 2026-12-06 with cverif 0.1.5.
 
 | | |
 |---|---|
-| functions | 909 proved, 191 bounded, 44 mismatch, 5 inconclusive, 9 unsupported |
-| code bytes proved | 427226 of 574437 (74.4%) |
-| source statements and branches proved | 14364 of 23627 (60.8%) |
+| functions | 901 proved, 189 bounded, 44 mismatch, 5 inconclusive, 10 unsupported |
+| code bytes proved | 427406 of 574437 (74.4%) |
+| source statements and branches proved | 14394 of 23627 (60.9%) |
 | initialised data | 658 objects compared, 1 differ |
 
 ### Mismatches
@@ -64,16 +64,22 @@ Verdicts: 42 cverif-false-alarm, 2 unspecified-behaviour.
 
 ## Constant time
 
-Functions marked constant time by the specs `ct/trezor-crypto.ct` (0 marks placed; 21 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+Functions marked constant time by the specs `ct/trezor-crypto.ct` (27 marks placed; 21 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 10 bounded, 1 inconclusive, 16 proved, 33 violation.
+Claims: 11 bounded, 2 inconclusive, 17 proved, 42 violation.
 
+- `sha256_Update`: the condition of the branch `beq 0x8089c48` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
+- `sha256_Final`: the address of a 1-byte store depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
 - `sha512_Init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `sha512_Update`: the condition of the branch `beq 0x808a388` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
 - `sha512_Final`: the address of a 1-byte store depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
 - `hmac_sha512_Final`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `hmac_sha512`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `memzero`: argument 1 of the call to explicit_bzero depends on secrets (**cverif-false-alarm**, ct-explicit-bzero)
+- `hmac_drbg_init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
+- `hmac_drbg_reseed`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
+- `hmac_drbg_generate`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
+- `update_k`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `bn_cnegate`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `bn_mult_k`: not constant time (**timing-leak**, ct-umull)
 - `bn_mod`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
@@ -96,38 +102,14 @@ Claims: 10 bounded, 1 inconclusive, 16 proved, 33 violation.
 - `aes_decrypt`: the condition of the branch `beq 0x809c5a0` depends on secrets (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_cbc_encrypt`: the condition of the branch `bne 0x809ad94` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/aes/aes_modes.c:330) (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_cbc_decrypt`: the condition of the branch `bne 0x809af10` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/aes/aes_modes.c:424) (**spec-too-broad**, ct-aes-cbc-status)
+- `init_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
+- `generate_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
+- `generate_k_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `generate_k_random`: the call to random32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and random32 is not checked as constant time for that (**declassified-by-design**, ct-random-z)
 - `curve_to_jacobian`: not constant time (**declassified-by-design**, ct-random-z)
 - `jacobian_to_curve`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `point_jacobian_add`: the condition of the branch `beq 0x8098a1a` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:266) (**cverif-false-alarm**, ct-coarse-memory)
 - `point_jacobian_double`: not constant time (**timing-leak**, ct-umull)
-- mark dropped: `hmac_drbg_init`: cverif: --constant-time: no function hmac_drbg_init in the sources (a mark of the symbol table)
-- mark dropped: `hmac_drbg_generate`: cverif: --constant-time: no function hmac_drbg_generate in the sources (a mark of the symbol table)
-- mark dropped: `init_rfc6979`: cverif: --constant-time: no function init_rfc6979 in the sources (a mark of the symbol table)
-- mark dropped: `generate_k_rfc6979`: cverif: --constant-time: no function generate_k_rfc6979 in the sources (a mark of the symbol table)
-- mark dropped: `ed25519_publickey_keccak`: cverif: --constant-time: no function ed25519_publickey_keccak in the sources (a mark of the symbol table)
-- mark dropped: `ed25519_sign_keccak`: cverif: --constant-time: no function ed25519_sign_keccak in the sources (a mark of the symbol table)
-- mark dropped: `hmac_sha256_Init`: cverif: --constant-time: no function hmac_sha256_Init in the sources (a mark of the symbol table)
-- mark dropped: `hmac_sha256`: cverif: --constant-time: no function hmac_sha256 in the sources (a mark of the symbol table)
-- mark dropped: `hmac_sha512_Init`: cverif: --constant-time: no function hmac_sha512_Init in the sources (a mark of the symbol table)
-- mark dropped: `hmac_sha512`: cverif: --constant-time: no function hmac_sha512 in the sources (a mark of the symbol table)
-- mark dropped: `aes_encrypt_key256`: cverif: --constant-time: no function aes_encrypt_key256 in the sources (a mark of the symbol table)
-- mark dropped: `aes_decrypt_key256`: cverif: --constant-time: no function aes_decrypt_key256 in the sources (a mark of the symbol table)
-- mark dropped: `aes_cbc_encrypt`: cverif: --constant-time: no function aes_cbc_encrypt in the sources (a mark of the symbol table)
-- mark dropped: `aes_cbc_decrypt`: cverif: --constant-time: no function aes_cbc_decrypt in the sources (a mark of the symbol table)
-- mark dropped: `aes_encrypt`: cverif: --constant-time: no function aes_encrypt in the sources (a mark of the symbol table)
-- mark dropped: `aes_decrypt`: cverif: --constant-time: no function aes_decrypt in the sources (a mark of the symbol table)
-- mark dropped: `sha256_Transform`: cverif: --constant-time: no function sha256_Transform in the sources (a mark of the symbol table)
-- mark dropped: `sha512_Transform`: cverif: --constant-time: no function sha512_Transform in the sources (a mark of the symbol table)
-- mark dropped: `ed25519_publickey`: cverif: --constant-time: no function ed25519_publickey in the sources (a mark of the symbol table)
-- mark dropped: `ed25519_sign`: cverif: --constant-time: no function ed25519_sign in the sources (a mark of the symbol table)
-- mark dropped: `curve25519_scalarmult_basepoint`: cverif: --constant-time: no function curve25519_scalarmult_basepoint in the sources (a mark of the symbol table)
-- mark dropped: `memzero`: cverif: --constant-time: no function memzero in the sources (a mark of the symbol table)
-- mark dropped: `point_multiply`: cverif: --constant-time: no function point_multiply in the sources (a mark of the symbol table)
-- mark dropped: `scalar_multiply`: cverif: --constant-time: no function scalar_multiply in the sources (a mark of the symbol table)
-- mark dropped: `ecdsa_sign_digest`: cverif: --constant-time: no function ecdsa_sign_digest in the sources (a mark of the symbol table)
-- mark dropped: `ecdsa_get_public_key33`: cverif: --constant-time: no function ecdsa_get_public_key33 in the sources (a mark of the symbol table)
-- mark dropped: `ecdsa_get_public_key65`: cverif: --constant-time: no function ecdsa_get_public_key65 in the sources (a mark of the symbol table)
 
 ## Chain of evidence
 

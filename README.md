@@ -28,7 +28,7 @@ how it is done, and the [results](results/).
 
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
-| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.5: 946 functions proved, 65.4% of code bytes; 16 mismatches, 14 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity timing dependence of the Cortex-M3's variable-time multiplies (`umull`/`umlal`) on secret limbs in `bn_multiply`, curve25519 and libsecp256k1 |
+| Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.5: 946 functions proved, 65.4% of code bytes; 16 mismatches, 14 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity timing dependence of the Cortex-M3's variable-time multiplies (`umull`/`umlal`) on secret limbs in `bn_multiply`, curve25519 and libsecp256k1, and AES table lookups in flash behind the enabled ART data cache (low) |
 | Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.5: 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); kernel only published, cverif 0.1.1 and without `-mcmse` read as secure: re-run queued |
 | Trezor | `trezor/t2t1` Model T | core | reproduces (2.13.1); verify to run |
@@ -39,8 +39,8 @@ how it is done, and the [results](results/).
 | OneKey | `onekey/pro-bootloader` Pro bootloader | C | reproduces (2.8.4); cverif 0.1.4: 700 functions proved, 67.5% of code bytes; 36 mismatches, all cverif false alarms; constant time: one low-severity timing leak (trezor-crypto's `bn_cmov`/`bn_cnegate` asserts compiled into branches on the secret condition, built without `NDEBUG`; reached with the MCU–SE session's ephemeral ECDH key) |
 | OneKey | `onekey/pro` Pro | Trezor core fork | reproduces (4.21.0); verify to run |
 | OneKey | `onekey/classic1s` Classic 1S | Trezor legacy fork, Cortex-M4 (GD32F470) | reproduces (3.21.0); cverif 0.1.5: 1814 functions proved, 81.4% of code bytes; 39 mismatches, 38 cverif false alarms and 1 needing undefined behaviour; constant time: no leak established (secret-indexed table lookups: info) |
-| KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); cverif 0.1.5: 909 functions proved, 74.4% of code bytes; 44 mismatches, 42 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity Cortex-M3 `umull` dependence on secret limbs (as Trezor One); 6 marks not applied (a harness bug since fixed) |
-| KeepKey | `keepkey/keepkey-btconly` KeepKey Bitcoin-only | C, Cortex-M3 | reproduces (7.14.3); cverif 0.1.5: 713 functions proved, 69.9% of code bytes; 22 mismatches, 21 cverif false alarms and 1 needing undefined behaviour; constant time: the same low-severity Cortex-M3 `umull` dependence |
+| KeepKey | `keepkey/keepkey` KeepKey | C, Cortex-M3 (Trezor One-derived) | reproduces (7.14.2); cverif 0.1.5: 909 functions proved, 74.4% of code bytes; 44 mismatches, 42 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity Cortex-M3 `umull` dependence on secret limbs (as Trezor One), and AES table lookups in flash behind the ART data cache (low) |
+| KeepKey | `keepkey/keepkey-btconly` KeepKey Bitcoin-only | C, Cortex-M3 | reproduces (7.14.3); cverif 0.1.5: 713 functions proved, 69.9% of code bytes; 22 mismatches, 21 cverif false alarms and 1 needing undefined behaviour; constant time: the same low-severity Cortex-M3 `umull` dependence, and AES table lookups in flash behind the ART data cache (low) |
 | Coldcard, BitBox, Keystone | | | documented in docs/vendors/, no target yet |
 
 See [docs/vendors/](docs/vendors/) for what is known about each vendor's release
