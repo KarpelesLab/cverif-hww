@@ -120,18 +120,18 @@ release other than the pin, which are due to be re-run.
 What is to be run (each `bin/hww run <target> <version>`, every step, then triage the
 mismatches and constant-time violations in the result's `findings.json`, see
 [docs/findings.md](docs/findings.md), and `python3 -I lib/hww/findings.py check results`).
-Every target above was verified with cverif 0.1.5 between 2026-12-06 05:29 and 20:27 (three
-runs at a time, 64 jobs each, started only while the machine's load and free memory allowed;
-3 hours per flag group, `HWW_TIMEOUT=10800`: 0.1.5 shares the deadline so that every function
-is tried, the rest `BOUNDED`), and every mismatch and constant-time violation is triaged in the
-result's `findings.json`. Since 2026-12-07 they are being re-run with cverif 0.1.8, which fixes
-nearly every cverif issue filed below; a row says which cverif its numbers are from. To extend
-a result, run it again with the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
+Every target above was verified with cverif 0.1.8 between 2026-12-07 23:55 and 2026-12-08
+07:07 (three runs at a time, 64 jobs each, started only while the machine's load and free
+memory allowed; 3 hours per flag group, `HWW_TIMEOUT=10800`, every function tried, the rest
+`BOUNDED`), and every mismatch and constant-time violation is triaged in the result's
+`findings.json`. With 0.1.5 (2026-12-06) the same targets had 2 to 20 times as many mismatches (487 in all, against 99 now),
+nearly all cverif false alarms since fixed. To extend a result, run it again with the same
+`HWW_CACHE` and a longer `HWW_TIMEOUT`.
 
 Known cverif problems that still cost coverage or give false alarms are filed as
 [cverif issues](https://github.com/KarpelesLab/cverif/issues) (#16 on; #16 to #68 are fixed in
-0.1.8, #69 and #71 to #73 open); a result's `findings.json` names the issue behind each false
-alarm (`cverif_issue`).
+0.1.8, later ones are fixed upstream or open); a result's `findings.json` names the issue
+behind each false alarm (`cverif_issue`).
 
 ## Layout
 
