@@ -285,12 +285,36 @@ or `bn_cnegate`, unlike the Trezor core builds).
   [cverif#29](https://github.com/KarpelesLab/cverif/issues/29) and
   [cverif#28](https://github.com/KarpelesLab/cverif/issues/28), both fixed in 0.1.8.
 
-`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.5, 2026-12-06): 713 functions proved, 69.9% of the code bytes; 22
-mismatches, none a real difference (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
-the same classes (string built-ins, `base32_8to5`'s callers, ed25519/curve25519 over-aligned
-locals, the libopencm3 USB alias), plus three board hooks defined `__weak` in `lib/board` and for
-real in `lib/firmware` ([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)) and a counterexample whose `memcpy` covers the function's own
-frame. Its trezor-crypto is newer (`cdc05beb`; 7.14.2: `03d8a55a`): `point_multiply` and
-`ecdsa_get_public_key33`/`65` check the scalar's range first. Constant time (41 violations, all
-marks applied): the same low-severity Cortex-M3 `UMULL` dependence and `pmult[digit]` loads; the
-RFC 6979 HMAC-DRBG reports only newlib's `explicit_bzero`; the rest as in 7.14.2 with 0.1.5.
+`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.8, 2026-12-08): 724 functions proved, 72.8% of
+the code bytes (67.8% of source statements and branches; with 0.1.5: 713, 69.9%, 60.9%). All
+660 initialised-data objects match. 9 mismatches, none a difference between the published
+firmware and its source (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
+
+- `memcmp_s`, `pin_request` and `webusb_control_vendor_request`: the cverif false alarms of
+  7.14.2 ([cverif#75](https://github.com/KarpelesLab/cverif/issues/75),
+  [#76](https://github.com/KarpelesLab/cverif/issues/76),
+  [#77](https://github.com/KarpelesLab/cverif/issues/77)).
+- `bip32_node_to_string`: for a token, `isAccountBased("Ethereum")` is followed on both sides;
+  cverif's source folds `strcmp("Ethereum", "Cosmos")` and the others into constants, the
+  binary calls `strcmp` ([cverif#80](https://github.com/KarpelesLab/cverif/issues/80)).
+- `address_to_script_pubkey`: the counterexample has `address_prefix_bytes_len` (1 to 4) return
+  104, so `memcpy(script_pubkey + 3, addr_raw + 104, 20)` reads past the 65-byte `addr_raw`,
+  undefined behaviour cverif does not exclude
+  ([cverif#81](https://github.com/KarpelesLab/cverif/issues/81)).
+- three board hooks defined `__weak` in `lib/board` and for real in `lib/firmware`: the
+  `lib/firmware` group proves them, the `lib/board` group (weak definitions only) reports a
+  mismatch, and the merge of the groups keeps that one because it does not match CMake's
+  `home_sm.c.obj` with `home_sm.c` (this project's pipeline; cverif's own handling of `__weak`,
+  [cverif#18](https://github.com/KarpelesLab/cverif/issues/18), is fixed).
+- `usb_standard_get_descriptor`: the libopencm3 strict-aliasing case of 7.14.2.
+
+The 0.1.5 run had 22 mismatches; the string built-ins, `base32_8to5`'s callers and the
+over-aligned ed25519/curve25519 locals are gone. Its trezor-crypto is newer (`cdc05beb`; 7.14.2:
+`03d8a55a`): `point_multiply` and `ecdsa_get_public_key33`/`65` check the scalar's range first.
+Constant time (81 violations; 41 with 0.1.5, all marks applied), classified as in 7.14.2: 23
+low-severity Cortex-M3 `UMULL` dependences (ECDSA and Ed25519, including `ed25519_publickey*`
+and `curve25519_scalarmult_basepoint`) and the AES flash tables (low, behind the round-count
+branch); 8 secret-selected SRAM loads (`pmult[digit]`, `bn_inverse_fast`); 7 declassified (key
+range, RFC 6979 rejection, projective randomisation); 4 spec too broad (AES round count); 39
+cverif false alarms ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), and
+[cverif#78](https://github.com/KarpelesLab/cverif/issues/78) for `U32TO8_LE`/`U8TO32_LE`).

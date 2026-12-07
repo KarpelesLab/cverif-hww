@@ -6,7 +6,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
-| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 713 / 941 | 69.9% | 22 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |
+| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 724 / 941 | 72.8% | 9 | 0 | 0.1.8 | 2026-12-08 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 940 / 1190 | 78.1% | 6 | 0 | 0.1.8 | 2026-12-08 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1814 / 2462 | 81.4% | 39 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |
 | [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 714 / 982 | 70.3% | 29 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |

@@ -1,15 +1,15 @@
-BOUNDED      aes                       416 bytes     3 paths   42199 ms  work limit; 3 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       test_mode                  92 bytes     6 paths      42 ms
-PROVED       test_mode_state           120 bytes    14 paths      68 ms
-PROVED       test_parameter_content    124 bytes    53 paths     141 ms
-BOUNDED      aes128_cbc_sca_encrypt    328 bytes    40 paths  284378 ms  loop bound (40 branches per path); 40 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo aes: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      aes128_cbc_sca_decrypt    360 bytes    40 paths  296688 ms  loop bound (40 branches per path); 40 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo aes: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      memset                    164 bytes    84 paths     183 ms  work limit; 84 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x808cd68); joins no-cut-pair  (library: memset)
+BOUNDED      aes                       416 bytes     3 paths   36304 ms  work limit; 3 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       test_mode                  92 bytes     6 paths      37 ms
+PROVED       test_mode_state           120 bytes    14 paths     155 ms
+PROVED       test_parameter_content    124 bytes    53 paths     321 ms
+BOUNDED      aes128_cbc_sca_encrypt    328 bytes    40 paths   60645 ms  loop bound (40 branches per path); 40 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo aes: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      aes128_cbc_sca_decrypt    360 bytes    40 paths   59623 ms  loop bound (40 branches per path); 40 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo aes: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      memset                    164 bytes    52 paths     171 ms  work limit; 52 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x808cd68 0x808cd02 0x808ccfa); joins no-cut-pair  (library: memset)
 
 functions:       3 proved, 4 bounded, 0 mismatched, 0 inconclusive, 0 unsupported
                  of the proved, 3 rest only on proved functions; 0 call a function that is not
 source coverage:  76.3%  (103 of 135 statements and branches proved)
-binary coverage:   0.4%  (1288 of 340630 code bytes proved)
+binary coverage:   0.4%  (1286 of 340630 code bytes proved)
   libopencm3_stm32f2.a(vector.o)                            0.0%  (0 of 372)
   keepkey_main.c.obj                                        0.0%  (0 of 801)
   startup.s.obj                                             0.0%  (0 of 140)
@@ -121,7 +121,7 @@ binary coverage:   0.4%  (1288 of 340630 code bytes proved)
   libc.a(lib_a-memcmp.o)                                    0.0%  (0 of 102)
   libc.a(lib_a-memcpy.o)                                    0.0%  (0 of 236)
   libc.a(lib_a-memmove.o)                                   0.0%  (0 of 246)
-  libc.a(lib_a-memset.o)                                  100.0%  (164 of 164)
+  libc.a(lib_a-memset.o)                                   98.8%  (162 of 164)
   libc.a(lib_a-signal.o)                                    0.0%  (0 of 92)
   libc.a(lib_a-signalr.o)                                   9.1%  (4 of 44)
   libc.a(lib_a-snprintf.o)                                  0.0%  (0 of 132)
@@ -214,11 +214,11 @@ binary coverage:   0.4%  (1288 of 340630 code bytes proved)
   libtrezorcrypto.a(ed25519-donna-32bit-tables.c.obj)       0.0%  (0 of 40)
   libc.a(lib_a-ctype_.o)                                    0.0%  (0 of 130)
 code by source directory:
-  (no source function)           0.4%  (1288 of 340630 bytes, 203 object(s))
+  (no source function)           0.4%  (1286 of 340630 bytes, 203 object(s))
 most unproved code, by object with source:
 no source function (not verified): 203 object(s), 340630 bytes: /root/libopencm3/lib/libopencm3_stm32f2.a(vector.o) (372), CMakeFiles/firmware.keepkey.elf.dir/keepkey_main.c.obj (801), CMakeFiles/firmware.keepkey.elf.dir/startup.s.obj (140), CMakeFiles/firmware.keepkey.elf.dir/__/bootloader/isr.s.obj (664), ../../lib/libkkfirmware.a(app_layout.c.obj) (2983), ../../lib/libkkfirmware.a(fsm.c.obj) (12776), ../../lib/libkkfirmware.a(home_sm.c.obj) (1128), ../../lib/libkkfirmware.a(passphrase_sm.c.obj) (414), ../../lib/libkkfirmware.a(pin_sm.c.obj) (1231), ../../lib/libkkfirmware.a(recovery_cipher.c.obj) (3746), ../../lib/libkkfirmware.a(reset.c.obj) (2457), ../../lib/libkkfirmware.a(signing.c.obj) (14752), ...
 initialised data: 0 objects compared, 0 differ
-core:            ARMv7-M, no FPU, from build attributes
+core:            ARMv7-M, no FPU, from --cpu
 compiler:        GCC: (GNU Arm Embedded Toolchain 10-2020-q4-major) 10.2.1 20201103 (release)
 declared flags:  GNU C99 10.2.1 20201103 (release) -mcpu=cortex-m3 -mthumb -mfloat-abi=soft -march=armv7-m -ggdb3 -Os -std=c99 -fno-common -ffunction-sections -fdata-sections
 target:          ARMv7-M or ARMv8-M Mainline; declared CPU 7-M
