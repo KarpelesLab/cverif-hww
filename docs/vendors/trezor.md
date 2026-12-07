@@ -249,7 +249,7 @@ data where the source defines it. Out of scope:
 
 | target | what | status |
 |---|---|---|
-| `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
+| `trezor/t1b1` | Model One firmware 1.14.3 (legacy) | end to end (cverif 0.1.8): reproduces; 975 functions proved, 71.0% of code bytes (70.6% of source statements); all 700 initialised-data objects match; 7 mismatches, none a difference: 5 cverif false alarms (a plain read next to a volatile store in `flash_write_*`, [cverif#82](https://github.com/KarpelesLab/cverif/issues/82); an error callback resolved to a function writing into a merged string literal in `secp256k1_ec_pubkey_parse`, [#83](https://github.com/KarpelesLab/cverif/issues/83); the lost store of `webusb_control_vendor_request`, [#77](https://github.com/KarpelesLab/cverif/issues/77)) and 2 needing undefined behaviour (with 0.1.5: 16, 14 of them cverif false alarms); constant time (122 violations; 88 with 0.1.5): the Cortex-M3 multiplies on secret limbs (low, now also Ed25519 and libsecp256k1's modular inverse), AES tables in flash (low), the rest false alarms ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), [#78](https://github.com/KarpelesLab/cverif/issues/78)), declassified checks or public data (`results/trezor/t1b1/1.14.3/`) |
 | `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.8): reproduces; 567 functions proved, 45.0% of code bytes; 1 mismatch, needing undefined behaviour (with 0.1.5: 19, 18 of them cverif false alarms); no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
 | `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | end to end (cverif 0.1.5, 3 h per flag group): reproduces; 2088 functions proved (72.4% of the C source's statements, 31.4% of code bytes); 29 mismatches, 27 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low, NIST P-256 signing nonces and keys), AES key expansion's S-box lookups (low), the rest false alarms or public data (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | end to end (cverif 0.1.5, 3 h per flag group): reproduces, fingerprint as published; 1926 functions proved, 39.0% of code bytes; 28 mismatches, 26 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch on NIST P-256 nonces and keys (low, found by disassembly; fixed upstream after 2.13.1); flash data cache off, so AES table lookups are uniform (`results/trezor/t2t1/2.13.1/`) |
@@ -291,11 +291,15 @@ the published code and its source.
   into production firmware. The fix is after `core/v2.13.1`, the latest core release. The same code in the OneKey Pro bootloader: `results/onekey/pro-bootloader/2.8.4`.
   To check a build: disassemble `bn_cmov` and look for a call to `__assert_impl` or
   `__assert_func`.
-- **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL` finish early on operands below 2^16
-  (TRM instruction timings), and secret limbs reach them in `bn_multiply`, curve25519 and
-  libsecp256k1 (including its assembly field multiply, `field_10x26_arm.s`, which cverif rejects:
-  [cverif#21](https://github.com/KarpelesLab/cverif/issues/21)). A cycle or two, on roughly 2^-10 to 2^-16 of limbs; low severity
-  (`results/trezor/t1b1/1.14.3`, `ct-umull`, `ct-field-asm`).
+- **Cortex-M3 multiplies (Trezor One).** `UMULL`/`UMLAL`/`SMULL` finish early on operands below
+  2^16 (TRM instruction timings), and secret limbs reach them in trezor-crypto's bignum
+  (`bn_fast_mod`, `bn_multiply_reduce_step`), Ed25519/curve25519 (`curve25519_mul`, the
+  `ge25519_*` point operations, `mul256_modm`, `barrett_reduce256_modm`; reported with cverif
+  0.1.8) and libsecp256k1 (`secp256k1_scalar_mul`, the constant-time inverse
+  `secp256k1_modinv32`, and its assembly field multiply, `field_10x26_arm.s`, which cverif 0.1.8
+  proves equivalent to the file but does not check for constant time). A cycle or two, on
+  roughly 2^-10 to 2^-16 of limbs; low severity (`results/trezor/t1b1/1.14.3`, `ct-umull`,
+  `ct-field-asm`).
 - **AES tables in flash (Trezor One).** Gladman AES's round tables are in flash and indexed by
   secret bytes, and `setup()` enables the STM32F2's flash data cache (`FLASH_ACR_DCEN`), so a
   lookup takes 0 or 3 wait states depending on the line: low severity, used by
