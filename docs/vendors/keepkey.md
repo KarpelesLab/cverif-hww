@@ -231,37 +231,61 @@ or may not still reproduce; not tried.
 
 **Priority: high.** First of the four to implement (done up to extract).
 
-### Verification (cverif 0.1.5, 2026-12-06)
+### Verification
 
-`keepkey/keepkey 7.14.2`: 909 functions proved, 74.4% of the code bytes (60.8% of source
-statements and branches); 44 mismatches, none a difference between the published firmware and
+`keepkey/keepkey 7.14.2` (cverif 0.1.8, 2026-12-08): 940 functions proved, 78.1% of the code
+bytes (70.6% of source statements and branches; with 0.1.5: 909, 74.4%, 60.8%). All the
+initialised data matches. 6 mismatches, none a difference between the published firmware and
 its source (`results/keepkey/keepkey/7.14.2/findings.json`):
 
-- 42 cverif false alarms: string functions GCC evaluates as built-ins (`strcmp(s, "")` as
-  `s[0]`, `strncmp` with a literal's size as `strcmp`, `strlen` of a `char[288]` at most 287,
-  values kept across a `strcmp`: [cverif#17](https://github.com/KarpelesLab/cverif/issues/17)); the EOS names, a **64-bit enumeration**
-  (`EOS_eosio_token = 0x5530ea033482a600L`) that cverif reads as 32-bit ([cverif#19](https://github.com/KarpelesLab/cverif/issues/19)); static
-  functions compiled for their callers (`base32_8to5` is declared `static inline` in
-  `base32.c`, so its `length > 8` test is gone; null tests of nanopb array members: issue
-  12); arguments no caller passes (peripheral-range pointers, an object wrapping round the
-  address space, a pointer to a static whose address is never taken); a merged copy of a string
-  literal; an over-aligned `ge25519 ALIGN(16)` local placed at run time.
+- 4 cverif false alarms, each reproduced on a small example and filed. `memcmp_s`: `asc_fill`
+  in `memcmp_cst.S` is a `.global` label without `.type`, so the call to it is followed
+  inline ([cverif#75](https://github.com/KarpelesLab/cverif/issues/75)). `pin_request`: GCC
+  makes `strlen(pin)` again at `decode_pin`'s loop head where cverif's source reuses it
+  ([cverif#76](https://github.com/KarpelesLab/cverif/issues/76)).
+  `webusb_control_vendor_request`: the store to `url->bLength` before `memcpy(&url->URL, ...)`
+  is lost on the source side ([cverif#77](https://github.com/KarpelesLab/cverif/issues/77)).
+  `cosmos_validate_unsigned_decimal`: `!value` is dropped because every caller passes
+  `&msg->member` ([cverif#79](https://github.com/KarpelesLab/cverif/issues/79)).
 - 2 the source leaves open: `memcheck` compares the address of a local, which the compiler
   places; `usb_standard_get_descriptor`'s counterexample needs a store that strict aliasing
   forbids.
 
-Constant time (33 violations): the build defines `NDEBUG` (no assert branch in `bn_cmov` or
-`bn_cnegate`, unlike the Trezor core builds). One low-severity timing dependence: the Cortex-M3's
-variable-time `UMULL` on limbs of the secret-derived Jacobian coordinates (`bn_fast_mod`,
-`bn_multiply_reduce_step`), as on Trezor One. `point_multiply` loads from `pmult[digit]`, a table
-indexed by the secret scalar; the STM32F205 has no data cache and reads SRAM in a fixed time, so
-no difference is expected on this chip. The rest: newlib's `explicit_bzero` ([cverif#29](https://github.com/KarpelesLab/cverif/issues/29)), public
-data treated as secret (SHA-512's length, `curve->a`, the table of multiples of the public
-point: [cverif#28](https://github.com/KarpelesLab/cverif/issues/28)), the `k = 0` special case, projective randomisation, AES's round count. Six
-marks (`hmac_drbg_*`, `init_rfc6979`, `generate_k_rfc6979`, the keccak Ed25519 pair) were
-dropped by a harness bug and not checked.
+The 0.1.5 run had 44 mismatches. 40 of its 42 false alarms are gone with 0.1.8: the string
+built-ins ([cverif#17](https://github.com/KarpelesLab/cverif/issues/17)); the EOS names, a
+**64-bit enumeration** (`EOS_eosio_token = 0x5530ea033482a600L`,
+[cverif#19](https://github.com/KarpelesLab/cverif/issues/19)); static functions compiled for
+constant arguments (`base32_8to5`, #16; now `INCONCLUSIVE`); peripheral-range and wrapping
+pointers; a merged string literal; a static reached through a pointer; and the over-aligned
+`ge25519 ALIGN(16)` local.
 
-`keepkey/keepkey-btconly 7.14.3`: 713 functions proved, 69.9% of the code bytes; 22
+Constant time (78 violations; 42 with 0.1.5, as 0.1.8 follows the secrets into callees and
+Ed25519, and all marks are applied). The build defines `NDEBUG` (no assert branch in `bn_cmov`
+or `bn_cnegate`, unlike the Trezor core builds).
+
+- Low-severity timing dependence: the Cortex-M3's variable-time `UMULL`/`UMLAL` on secret
+  limbs, as on Trezor One. In ECDSA this is `bn_fast_mod` and `bn_multiply_reduce_step` on the
+  Jacobian coordinates. In Ed25519 it is `curve25519_mul`/`square` on `R = rB`, and
+  `mul256_modm`/`barrett_reduce256_modm` on the secret scalar and nonce. A second one: AES table
+  lookups in flash behind the ART data cache, in `aes_encrypt`/`aes_decrypt` and the key
+  schedule `aes_encrypt_key256`.
+- Secret-selected loads from SRAM, where no difference is expected (no cache in front of
+  SRAM). These are `point_multiply`'s `pmult[digit]`, and `bn_inverse_fast`'s pointer choice
+  among its locals (`BN_INVERSE_FAST_TERNARY`), which upstream documents as not constant in
+  memory access.
+- Declassified: the `k = 0` special case, projective randomisation, the RFC 6979 rejection of
+  an out-of-range candidate. AES's round count is a spec too broad.
+- 40 cverif false alarms. A callee checked for its callers' secrets takes a pointer into
+  secret memory, and the whole object behind it, as secret
+  ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74): `memzero`'s
+  `explicit_bzero` pointer, SHA-2's bit count, Keccak's position, `curve->a`, `bn_mod`).
+  Separately, ed25519-donna's `U32TO8_LE`/`U8TO32_LE`, `static inline` in a header several
+  units include, are not checked as callees
+  ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78)). These replace 0.1.5's
+  [cverif#29](https://github.com/KarpelesLab/cverif/issues/29) and
+  [cverif#28](https://github.com/KarpelesLab/cverif/issues/28), both fixed in 0.1.8.
+
+`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.5, 2026-12-06): 713 functions proved, 69.9% of the code bytes; 22
 mismatches, none a real difference (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
 the same classes (string built-ins, `base32_8to5`'s callers, ed25519/curve25519 over-aligned
 locals, the libopencm3 USB alias), plus three board hooks defined `__weak` in `lib/board` and for
@@ -269,4 +293,4 @@ real in `lib/firmware` ([cverif#18](https://github.com/KarpelesLab/cverif/issues
 frame. Its trezor-crypto is newer (`cdc05beb`; 7.14.2: `03d8a55a`): `point_multiply` and
 `ecdsa_get_public_key33`/`65` check the scalar's range first. Constant time (41 violations, all
 marks applied): the same low-severity Cortex-M3 `UMULL` dependence and `pmult[digit]` loads; the
-RFC 6979 HMAC-DRBG reports only newlib's `explicit_bzero`; the rest as in 7.14.2.
+RFC 6979 HMAC-DRBG reports only newlib's `explicit_bzero`; the rest as in 7.14.2 with 0.1.5.
