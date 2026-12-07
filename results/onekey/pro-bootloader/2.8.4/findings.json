@@ -24,45 +24,8 @@
    "kind": "coverage",
    "severity": "info",
    "confidence": "high",
-   "title": "9 of 135 units skipped by cverif",
-   "summary": "cverif 0.1.4 skips 9 units (`verify/group0.err`). Six define the strong version of an STM32 HAL `__weak` callback and are rejected as `redefinition of HAL_...`: `trezorhal/qspi_flash.c`, `usbd_conf.c`, `spi_legacy.c`, `usart.c`, `camera.c`, `stm32_it_handler.c` (KarpelesLab/cverif#18), so neither those callbacks nor the rest of these units are verified. Two use initializers GCC folds as constants: `mipi_lcd.c:81` (`.end_x = lcd_params.hres - 1`, a member of a `const` struct) and `usbd_msc_storage.c:83` (`TO_CHAR(x)`, `(TO_STR(x))[0]`, a subscripted string literal). `stm32h7xx_ll_fmc.c` fails with `#endif without #if` at its last line; its conditionals are balanced and a reduced copy of the opening `#if` parses, so the cause is not known yet."
-  },
-  {
-   "id": "weak-callbacks",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "HAL callbacks compared with the HAL's empty __weak definitions",
-   "summary": "The STM32H7 HAL defines these callbacks `__weak` and empty; the bootloader's `trezorhal` units define them for real. The link map keeps those (`.text.HAL_QSPI_CmdCpltCallback 0x803c478 ... qspi_flash.o`, `usbd_conf.o`, `spi_legacy.o`, `usart.o`, `camera.o`, `stm32_it_handler.o`) and discards the HAL's (size 2 at address 0). cverif skips the units with the strong definitions (`redefinition of ...`) and compares the binary with the weak ones (KarpelesLab/cverif#18), hence calls (`USBD_LL_StallEP`, `usart_rx_dma_process`, `spi_cs_irq_handler`, `lcd_cover_background_hide` through `__fatal_error`) and stores the empty functions lack. `SPI_DMAError` is the HAL's own static function: it calls `HAL_SPI_ErrorCallback`, the strong one (0x80368c6 `bl 0x803e31c`, which calls `__fatal_error`), where the weak source returns.",
-   "functions": [
-    "HAL_QSPI_CmdCpltCallback",
-    "HAL_QSPI_RxCpltCallback",
-    "HAL_QSPI_TxCpltCallback",
-    "HAL_QSPI_StatusMatchCallback",
-    "HAL_PCD_MspInit",
-    "HAL_PCD_MspDeInit",
-    "HAL_PCD_SetupStageCallback",
-    "HAL_PCD_DataOutStageCallback",
-    "HAL_PCD_DataInStageCallback",
-    "HAL_PCD_SOFCallback",
-    "HAL_PCD_ResetCallback",
-    "HAL_PCD_SuspendCallback",
-    "HAL_PCD_ResumeCallback",
-    "HAL_PCD_ConnectCallback",
-    "HAL_PCD_DisconnectCallback",
-    "HAL_SPI_RxCpltCallback",
-    "HAL_SPI_TxCpltCallback",
-    "HAL_SPI_ErrorCallback",
-    "HAL_SPI_AbortCpltCallback",
-    "HAL_UART_RxCpltCallback",
-    "HAL_UART_RxHalfCpltCallback",
-    "HAL_UART_TxCpltCallback",
-    "HAL_DCMI_FrameEventCallback",
-    "HAL_GPIO_EXTI_Callback",
-    "SPI_DMAError"
-   ],
-   "cverif_issue": 18
+   "title": "1 of 135 units skipped by cverif",
+   "summary": "With cverif 0.1.8 one unit is skipped (`verify/group0.err`): `stm32h7xx_ll_fmc.c`, with `#endif without #if` at its line 1061. The cause is `#if defined(FMC_BWTRx_BUSTURN)` ... `#else` ... `#endif` inside the arguments of a `MODIFY_REG(...)` call (`:387-395`, `FMC_NORSRAM_Extended_Timing_Init`), which ISO C leaves undefined and GCC accepts; cverif's preprocessor loses track of the conditional stack. Reproduced in 13 lines (KarpelesLab/cverif#100, new). With 0.1.4/0.1.5, 8 more units were skipped and are now read. Six define the strong version of an STM32 HAL `__weak` callback (`trezorhal/qspi_flash.c`, `usbd_conf.c`, `spi_legacy.c`, `usart.c`, `camera.c`, `stm32_it_handler.c`, KarpelesLab/cverif#18, fixed). The 25 `MISMATCH`es that came from comparing the binary with the HAL's empty weak callbacks are gone: the callbacks and `SPI_DMAError` are proved. The other two use initializers GCC folds as constants (`mipi_lcd.c`, `usbd_msc_storage.c`, KarpelesLab/cverif#27, fixed). The assembly sources are read: `startup.s`, `util.s` and `vectortable.s`, whose code (`reset_handler`, `memset_reg`, `jump_to`, `jump_to_with_flag`, `jump_to_unprivileged`, `shutdown_privileged`, `default_handler`) is proved instruction for instruction, as with 0.1.5. `header.S`, now read through its preprocessed copy without a warning, holds only the image header's data (`g_header`), no code. The 662-byte vector table (`vectortable.o`, 6 of 668 bytes proved) is data and is not compared. Also `UNSUPPORTED`: 24 `se0N_get_*` accessors whose block-scope statics share a name (`static char version[16]` in each; KarpelesLab/cverif#99, new), `install_firmware` and `mini_vsnprintf` (GNU nested functions, `EXEC_RETRY`'s `loop_exec` and `_putc`, a parse error: KarpelesLab/cverif#101, new), `verify_firmware` (a local's address escapes) and `process_msg_EmmcDirList` (a VLA bound in a cast). `USBD_StdDevReq` is still `INCONCLUSIVE` on an internal error (KarpelesLab/cverif#71, fixed upstream after 0.1.8)."
   },
   {
    "id": "interpolate-color",
@@ -71,38 +34,36 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "interpolate_color specialised for its callers' step range",
-   "summary": "`static inline uint16_t interpolate_color(color0, color1, uint8_t step)` computes `(... * step + ... * (15 - step)) / 15` in `int`; every caller passes 0 to 15 (`set_color_table`'s `i`, and `d - 16` or `d` in `display.c:433`/`:435` with `d` split at 16), so the sums are never negative and GCC divides with `udiv` (0x8029756). The counterexample has `step = 254`, where the source's signed division gives another result (KarpelesLab/cverif#16: a static function compiled for the arguments its callers pass).",
+   "summary": "`static inline uint16_t interpolate_color(color0, color1, uint8_t step)` computes `(... * step + ... * (15 - step)) / 15` in `int`. Every caller passes 0 to 15: `set_color_table` passes its loop counter `i`, and `display_avatar` passes `d - 16` or `d`, with `d` split at 16 (`display.c:433`, `:435`). So the sums are never negative, and GCC divides with `udiv` (0x8029756). In the binary its only caller is `set_color_table` (`display_avatar` is not linked). The counterexample has `step = 0xfa` (`color0 = 0x3840`, `color1 = 0xf85e`), where the source's signed division gives another result (KarpelesLab/cverif#16: a static function compiled for the arguments its callers pass). With `display.c` as the only source, cverif 0.1.8 proves it \"as called from set_color_table\". Bisecting the sources shows that adding `mini_printf.c` is enough to make it report the counterexample instead. Its `mini_vsnprintf` is a parse error (a GNU nested function, KarpelesLab/cverif#101, new), and `display.c` calls it from `display_printf`, not from `interpolate_color`'s callers. Why that blocks the fit was not established. With 0.1.5 the same `MISMATCH` (`step = 254`).",
    "functions": [
     "interpolate_color"
    ],
    "cverif_issue": 16
   },
   {
-   "id": "init-template",
+   "id": "arg-eval-order",
    "kind": "mismatch-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "send_msg_features_simple: `= Features_init_default` done by memcpy",
-   "summary": "`MSG_SEND_INIT(Features)` declares `Features msg_send = Features_init_default`; GCC copies the template from flash with `memcpy` (0x802e2f6), then the binary calls `memzero`, `strncpy`, ... `_send_msg` in the source's order. cverif expects no call for the initializer and reports the `memcpy` where the source calls `explicit_bzero` (as KarpelesLab/cverif#23, with `memcpy` from a constant template instead of `memset`).",
+   "title": "check_file_contents: strncpy's destination index read before format_ver is called",
+   "summary": "`check_file_contents` (`emmc_wrapper/emmc_commands.c:763-778`) runs `strncpy(update_info.items[update_info.item_count].current_version, format_ver(\"%d.%d.%d\", current_hdr.onekey_version), sizeof(...))`. C leaves the order in which a call's arguments are evaluated unspecified (C11 6.5.2.2p10). GCC reads `item_count` and computes the destination before calling `format_ver` (`ldr.w r3, [r4, #532]`, 0x8045906; `bl format_ver`, 0x8045918). cverif's source reads it after the call (`--json`: source `&update_info + 12 + 76 * item_count{after call #6}`, binary `{after call #5 to load_vendor_header}`). `format_ver` calls `mini_snprintf`, which is `UNSUPPORTED`, so for cverif the call may change `item_count`. Both orders are correct translations, and `format_ver` writes only its static `ver_str`. Reproduced in 12 lines: proved without either of the two statements that follow and use `item_count` again (KarpelesLab/cverif#98, new). `BOUNDED` with 0.1.5. With 0.1.5 `send_msg_features_simple` had a false call `MISMATCH` (`= Features_init_default` done by `memcpy`, KarpelesLab/cverif#23, fixed); it is proved with 0.1.8.",
    "functions": [
-    "send_msg_features_simple"
+    "check_file_contents"
    ],
-   "cverif_issue": 23
+   "cverif_issue": 98
   },
   {
-   "id": "dma-handle-in-mmio",
+   "id": "flash-word-uninit",
    "kind": "mismatch-triage",
    "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "HAL_DMA_Start_IT: counterexample puts the DMA handle in peripheral space",
-   "summary": "The counterexample has `hdma = 0x40000000`, inside the default peripheral range (`--mmio 40000000-5fffffff`), with `hdma->Instance` (read from there) equal to `DMA1_Stream0` (`0x40020010`). The binary reads `Instance` once and takes a path specialised for that stream (0x8031b28: `ldr r1, =0x40020000; ldr r2, [r1, #16]`); the source reads `hdma->Instance` again for each access, and a read of an address in the peripheral range gives a fresh value each time, so cverif does not see the same register access. Every `DMA_HandleTypeDef` in the bootloader is a RAM static; no caller passes a handle in peripheral space. With cverif 0.1.5 `HAL_DMA_Abort` is reported the same way (`hdma = 0x40000000`); `HAL_DMA_Start_IT`'s counterexample now places `hdma` at `0xc0000000` (the FMC external-memory range), with the same path (`Instance` read once, then the stream-specific code).",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "flash_write_words checks an uninitialised buffer against flash",
+   "summary": "`flash_write_words` (`trezorhal/flash.c:251`) declares `uint32_t flash_word[8];` and, before anything is stored in it, refuses the write if `flash_word[i] != (flash_word[i] & *(address + 4 * i))` (`:265-270`). The `memcpy(flash_word, data, 32)` comes after, at `:276`. The check reads indeterminate values (it was presumably meant for `data`). The binary does the same: it loads the stack slots (`ldr.w r1, [r2], #4` from `sp`, 0x803b560) before the `memcpy` (0x803b57c). cverif gives the source's and the binary's uninitialised reads independent values: the source refuses the write (`uninit(flash_word) != (uninit(flash_word) & t2)`), while the binary goes on to `HAL_FLASH_Program`, which reads bank 2's `FLASH_SR2` (0x52002110, sector 13). This is not a difference between binary and source. It is a bug in the source: whatever is on the stack decides the check, so it does not check that the new data only clears bits. Writes to erased flash (all ones) always pass it, as intended; a write over programmed flash may be attempted, and then fails the read-back comparison after three tries (`:292-296`), as it would have without the check. With 0.1.5 `BOUNDED`. With 0.1.5 `HAL_DMA_Abort` and `HAL_DMA_Start_IT` were reported with the same message for another cause (a DMA handle placed in peripheral space, KarpelesLab/cverif#26, fixed); with 0.1.8 they are proved and `BOUNDED`.",
    "functions": [
-    "HAL_DMA_Abort",
-    "HAL_DMA_Start_IT"
-   ],
-   "cverif_issue": 26
+    "flash_write_words"
+   ]
   },
   {
    "id": "ct-assert-branch",
@@ -111,7 +72,7 @@
    "verdict": "timing-leak",
    "confidence": "high",
    "title": "bn_cmov/bn_cnegate: the assert on the secret condition is compiled into branches",
-   "summary": "`bn_cmov` and `bn_cnegate` (`bignum.c:275`, `:295`) start with `assert((int)(cond == 1) | (int)(cond == 0));`, written with `|` \"to ensure constant time\". The bootloader is built without `NDEBUG` (`-Os`), and GCC compiles it as `cmp cond, #1; beq ok; cbz cond, ok` (0x80246b0, 0x8024bce): `cond = 1` takes the first branch, `cond = 0` executes one more instruction and takes the second. `point_multiply` calls `bn_cnegate((sign ^ nsign) & 1, ...)` once per 4-bit window with `sign` from the secret scalar's digits (`ecdsa.c`), and `bn_mod` calls `bn_cmov` on whether the value is below the prime (`jacobian_to_curve` on the secret-derived result). In this bootloader `point_multiply` runs with a secret scalar in `ecdh_multiply` for the MCU–SE session key (`se_sync_session_key_ex`: a fresh random `prikey_tmp` per session). The difference is about a cycle per call on a Cortex-M7 with branch prediction, on an ephemeral key: hard to exploit, but the code is not constant time as its comment intends. Trezor changed the assert upstream to `assert(cond <= 1)` (trezor-firmware `7829d7c7`, 2026-11-16, \"hardening against potential side-channel leakage\"), which takes the same path for 0 and 1; OneKey's tree has the earlier form. OneKey was pointed to Trezor's fix on 2026-12-06.",
+   "summary": "`bn_cmov` and `bn_cnegate` (`bignum.c:275`, `:295`) start with `assert((int)(cond == 1) | (int)(cond == 0));`, written with `|` \"to ensure constant time\". The bootloader is built without `NDEBUG` (`-Os`), and GCC compiles it as `cmp cond, #1; beq ok; cbz cond, ok` (0x80246b0, 0x8024bce; cverif 0.1.8: \"false with secret cond = 0x0; true with secret cond = 0x1\"): `cond = 1` takes the first branch, `cond = 0` executes one more instruction and takes the second. `point_multiply` calls `bn_cnegate((sign ^ nsign) & 1, ...)` once per 4-bit window with `sign` from the secret scalar's digits (`ecdsa.c`), and `bn_mod` calls `bn_cmov` on whether the value is below the prime (`jacobian_to_curve` on the secret-derived result). In this bootloader `point_multiply` runs with a secret scalar in `ecdh_multiply` for the MCU–SE session key (`se_sync_session_key_ex`: a fresh random `prikey_tmp` per session). The difference is about a cycle per call on a Cortex-M7 with branch prediction, on an ephemeral key: hard to exploit, but the code is not constant time as its comment intends. Trezor changed the assert upstream to `assert(cond <= 1)` (trezor-firmware `7829d7c7`, 2026-11-16, \"hardening against potential side-channel leakage\"), which takes the same path for 0 and 1; OneKey's tree has the earlier form. OneKey was pointed to Trezor's fix on 2026-12-06.",
    "functions": [
     "bn_cmov",
     "bn_cnegate",
@@ -126,7 +87,7 @@
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "point_multiply's table pmult indexed by the secret scalar's digits",
-   "summary": "`point_multiply` reads `pmult[bits >> 1]` (`curve_to_jacobian`, `point_jacobian_add`), `bits` being a digit of the secret scalar; the field arithmetic then loads through that pointer (`bn_multiply_long`, `bignum.c:538`). Secret-dependent addresses are a timing leak in cverif's model. `pmult` is on the stack, and the stack (`.stack` at `0x2000ca50`) is in the STM32H747's DTCM (`0x20000000`–`0x2001ffff`): not behind the Cortex-M7's data cache, fixed latency, so the dependency should not show in timing on this chip, as for `ct-aes-sbox`.",
+   "summary": "`point_multiply` reads `pmult[bits >> 1]` (`curve_to_jacobian`, `point_jacobian_add`), `bits` being a digit of the secret scalar; the field arithmetic then loads through that pointer (`bn_multiply_long`, `bignum.c:538`, \"secret k\"; `bn_multiply` inherits it). Secret-dependent addresses are a timing leak in cverif's model. `pmult` is on the stack (`.stack`, `0x2000ca50`-`0x2000da4f` in the ELF), which is in the STM32H747's DTCM (`0x20000000`-`0x2001ffff`). DTCM is not behind the Cortex-M7's data cache and has a fixed latency, so the dependency should not show in timing on this chip, as for `ct-aes-sbox`.",
    "functions": [
     "bn_multiply_long",
     "bn_multiply"
@@ -139,12 +100,15 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "UMULL on the Cortex-M7",
-   "summary": "cverif flags `umull` with secret operands because the image records only ARMv7E-M (`--cpu` not given: Cortex-M4 or M7) and nothing documents its timing as fixed. The STM32H747 is a Cortex-M7, whose multiplier is a pipelined fixed-latency unit with no early termination (unlike the Cortex-M3's); ARM publishes no cycle table for the M7, so this rests on that common understanding, not on a document.",
+   "summary": "With `--cpu cortex-m7` (passed by the pipeline since 0.1.8), cverif reports `umull` with secret operands: \"on the Cortex-M7 it takes a number of cycles that nothing documents as fixed\". The functions are `bn_fast_mod` (`bignum.c:759`) and, behind it, `bn_mult_k`, `bn_addmod`, `point_add` and `point_jacobian_double`; and `bn_multiply_reduce_step` (`:617`), behind `bn_multiply_reduce`. The STM32H747 is a Cortex-M7, whose multiplier is a pipelined fixed-latency unit with no early termination (unlike the Cortex-M3's). Arm publishes no cycle table for the M7, so this rests on that common understanding, not on a document (confidence medium, as in the firmware).",
    "functions": [
     "bn_multiply_reduce_step",
     "bn_multiply_reduce",
     "bn_fast_mod",
-    "bn_addmod"
+    "bn_addmod",
+    "bn_mult_k",
+    "point_add",
+    "point_jacobian_double"
    ]
   },
   {
@@ -170,59 +134,38 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "Private-key range checks branch on the key (k = 0 or k >= n)",
-   "summary": "`point_multiply` (`ecdsa.c:413`, `if (!bn_is_less(k, &curve->order)) return 1;`) and `ecdsa_get_public_key65` (`ecdsa.c:816`, `bn_is_zero`) reject a scalar that is zero or not below the group order before using it; `scalar_multiply` inherits `point_multiply`'s check. The branch reveals only whether the key is valid, which the result reveals anyway; a valid key never takes it.",
+   "summary": "`point_multiply` (`ecdsa.c:413`, `if (!bn_is_less(k, &curve->order)) return 1;`), `ecdh_multiply` (`:644`, `bn_is_zero(&k) || !bn_is_less(&k, &curve->order)`) and `ecdsa_get_public_key65` (`:816`, `bn_is_zero`) reject a scalar that is zero or not below the group order before using it; `scalar_multiply` inherits `point_multiply`'s check. The branch reveals only whether the key is valid, which the result reveals anyway; a valid key never takes it. With 0.1.5 `ecdh_multiply` was reported first for reading the SE's public key (`ct-coarse-memory`).",
    "functions": [
     "point_multiply",
     "scalar_multiply",
+    "ecdh_multiply",
     "ecdsa_get_public_key65"
    ]
   },
   {
-   "id": "ct-public-memory",
+   "id": "ct-coarse-memory",
    "kind": "ct-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Public data taken as secret in callees",
-   "summary": "A function cverif checks \"for the secrets its callers give it\" takes as secret every byte its pointers reach that is not shown public, including constants in flash and plain globals. Here that is: the SE's public key and its validation in `ecdh_multiply` (`ecdsa.c:638`, `ecdsa_read_pubkey`), `ecdsa_validate_pubkey`, `uncompress_coords` (the key's parity byte), `bn_sqrt`, `bn_power_mod`, `bn_subi`, `point_is_infinity`; the `secp256k1` constants (`prime->val`, `curve->a` in `point_jacobian_add`/`_double`'s `assert(-3 <= a && a <= 0)`, the exponent `(p+1)/4`) and `bn_mult_k`'s constant multiplier; the precomputation on the public point in `point_multiply` (`point_double`, `point_add`, `point_is_equal`, `point_is_negative_of` on `pmult`, multiples of the SE's public key); and the error path every marked function can reach (`ensure` → `__fatal_error` → `lcd_cover_background_hide`, display, touch, I2C): `__assert_func`, `__fatal_error`, `display_*`, `get_glyph`, `touch_*`, `gt911_*`, `HAL_I2C_Mem_*`, `I2C_RequestMemory*`, `i2c_master_send`/`_recive` (the I2C handle pointer), `dwt_delay_ms` (`SystemCoreClock`). None of these values is secret.",
+   "title": "Memory a callee may have written, or the whole object behind a pointer, taken as secret",
+   "summary": "With cverif 0.1.8, a callee checked \"for the secrets its callers give it\" takes as secret all memory behind a pointer, and any memory that a callee given secrets may have written (KarpelesLab/cverif#74, effect 2; fixed upstream after 0.1.8). The values these functions branch on or compute with are public. In the ECDH: the SE's public key and its validation (`ecdsa_read_pubkey`, `ecdsa_validate_pubkey`, `ecdsa.c:978`; `uncompress_coords` on its Y parity, `:941`; `bn_sqrt` and `bn_power_mod` on the public exponent `(p+1)/4`, `bignum.c:826`); the affine helpers `point_multiply` applies to the public input point when building its table (`point_is_infinity`, `point_double`, `point_is_equal`, `point_is_negative_of`); and the curve constant (`point_jacobian_add`, `curve->a`, `ecdsa.c:266`). In the SE driver: the I2C handle's state (`i2c_master_send`, `i2c_master_recive`, `hi2c->State`, `thd89.c:290`, `:422`). And `SystemCoreClock`, divided by 1000 with `udiv` in `dwt_delay_ms` (`systick.c:117`). With 0.1.5 (KarpelesLab/cverif#28) the error path every marked function can reach was also reported and is now proved constant time: `ensure` -> `__fatal_error` -> display, touch and I2C (`__assert_func`, `display_*`, `get_glyph`, `touch_*`, `gt911_*`, `HAL_I2C_Mem_*`, `I2C_RequestMemory*`). So were `bn_subi`, and `memzero` (newlib's `explicit_bzero`, KarpelesLab/cverif#29, fixed).",
    "functions": [
-    "ecdh_multiply",
     "ecdsa_read_pubkey",
     "ecdsa_validate_pubkey",
     "uncompress_coords",
     "bn_sqrt",
     "bn_power_mod",
-    "bn_subi",
     "point_is_infinity",
-    "point_jacobian_add",
-    "point_jacobian_double",
-    "bn_mult_k",
     "point_double",
-    "point_add",
     "point_is_equal",
     "point_is_negative_of",
-    "__assert_func",
-    "__fatal_error",
-    "display_clear",
-    "display_bar",
-    "display_image",
-    "display_text",
-    "display_text_printf",
-    "display_text_render",
-    "get_glyph",
-    "touch_click",
-    "touch_read",
-    "gt911_read_location",
-    "gt911_read",
-    "gt911_write",
-    "HAL_I2C_Mem_Read",
-    "HAL_I2C_Mem_Write",
-    "I2C_RequestMemoryRead",
-    "I2C_RequestMemoryWrite",
+    "point_jacobian_add",
     "i2c_master_send",
     "i2c_master_recive",
     "dwt_delay_ms"
-   ]
+   ],
+   "cverif_issue": 74
   },
   {
    "id": "ct-se-wire",
@@ -231,7 +174,7 @@
    "verdict": "declassified-by-design",
    "confidence": "medium",
    "title": "SE protocol: branches on lengths and transfer status",
-   "summary": "`se_transmit_mac_ex` (`se_thd89.c:168`), `se_random_encrypted_ex` (`:317`) and `thd89_transmit_ex` (`thd89.c:549`) branch on whether an I2C exchange with the SE succeeded; `cal_mac` (`:139`), `aes_ecb_decrypt` and `aes_cbc_decrypt` (`aes_modes.c:203`, `:363`, `len & 15`) on a message length. Both are visible on the I2C bus (the frames and their lengths), as the spec's comment says of lengths; the session key only enters the bytes, which are encrypted and MACed.",
+   "summary": "These branch on whether an I2C exchange with the SE succeeded and on its status word (`thd89_transmit_ex`, `thd89.c:572`, `sw1`), and on message lengths: the response length (`se_transmit_mac_ex`, `se_thd89.c:214`, `se_recv_len`; `se_random_encrypted_ex`, `:324`, `recv_len`), and the length passed to `cal_mac` (`:139`), `aes_ecb_decrypt` and `aes_cbc_decrypt` (`aes_modes.c:203`, `:363`, `len & 15`). Both are visible on the I2C bus (the frames and their lengths), as the spec's comment says of lengths; the session key only enters the bytes, which are encrypted and MACed.",
    "functions": [
     "se_transmit_mac_ex",
     "se_random_encrypted_ex",
@@ -248,33 +191,23 @@
    "verdict": "spec-too-broad",
    "confidence": "high",
    "title": "AES: the branch is on the key schedule's length field, not on key material",
-   "summary": "`aes_encrypt`/`aes_decrypt` start with `if (cx->inf.b[0] != 10*16 && ...) return EXIT_FAILURE;` (`aescrypt.c:104`, `:239`): `cx[240]` is the key length in the schedule, public. The spec marks the whole `cx` secret, so the check is flagged; `aes_cbc_encrypt` then branches on `aes_encrypt`'s return value, which depends only on that field. The spec should mark only the round keys. As above, the table-driven rounds after the check were not analysed; Gladman AES uses lookup tables indexed by the state, so they are not constant time by construction.",
+   "summary": "`aes_encrypt`/`aes_decrypt` start with `if (cx->inf.b[0] != 10*16 && ...) return EXIT_FAILURE;` (`aescrypt.c:104`, `:239`). `cx[240]` is the key length in the schedule, which is public. The spec marks the whole `cx` secret, so the check is flagged (\"true with secret cx[240] = 0xa0\"). `aes_cbc_encrypt` gives the context to `aes_encrypt` and inherits it. The spec should mark only the round keys. With 0.1.5, `aes_encrypt` and `aes_decrypt` were `INCONCLUSIVE` (\"prover gave up\"). Because the check is reported first, cverif doesn't analyse the table-driven rounds after it; they index Gladman's tables with the state, which on this chip are in DTCM (`ct-aes-sbox`).",
    "functions": [
+    "aes_encrypt",
+    "aes_decrypt",
     "aes_cbc_encrypt"
    ]
   },
   {
    "id": "ct-aes-sbox",
    "kind": "ct-triage",
-   "severity": "low",
+   "severity": "info",
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "AES key expansion looks up the S-box with key bytes",
-   "summary": "`aes_encrypt_key128` (`aeskey.c:91`, the `ke4` round of Gladman's key schedule) loads from the table `t_fl` at an address computed from the key's bytes. In this bootloader AES is used with the SE session key (the AES-CBC-MAC and encryption of SE commands, `se_thd89.c`). The tables are built at boot into RAM at 0x2000xxxx (`STATIC_TABLES=0`), which on the STM32H747's Cortex-M7 is DTCM: uncached, fixed latency, so the dependency should not show in timing on this chip, short of bus contention. It is a timing leak in cverif's model (any secret-dependent address) and would be one on a core with a data cache in front of the table.",
+   "summary": "`aes_encrypt_key128` (`aeskey.c:91`, the `ke4` round of Gladman's key schedule) loads from the table `t_fl` at an address computed from the key's bytes (0x20003af0 or 0x20003b14 for two keys). In this bootloader AES is used with the SE session key (the AES-CBC-MAC and encryption of SE commands, `se_thd89.c`). The tables are built at boot into `.bss` (`STATIC_TABLES=0`): `t_im`, `t_il`, `t_in`, `t_fl`, `t_fn`, `t_rc` at `0x20000294`-`0x20006293` in the ELF. On the STM32H747's Cortex-M7 that is DTCM, which is uncached with a fixed latency, so the dependency should not show in timing on this chip, short of bus contention. The rounds in `aes_encrypt`/`aes_decrypt` index the same tables with the state (`ct-aes-key-length`). It is a timing leak in cverif's model (any secret-dependent address) and would be one on a core with a data cache in front of the tables, as in the Pro firmware 4.21.0, whose tables are in flash (`ct-aes-flash-tables` there). Severity info: published as low with 0.1.5, lowered because nothing on this chip makes the latency depend on the address.",
    "functions": [
     "aes_encrypt_key128"
-   ]
-  },
-  {
-   "id": "ct-memzero",
-   "kind": "ct-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "memzero calls explicit_bzero on secret memory",
-   "summary": "`memzero` is `explicit_bzero(pnt, len)`; newlib's `explicit_bzero` falls into `bzero`, then `memset`, whose branches depend on the pointer's alignment and the length only. cverif has no constant-time knowledge of the library function.",
-   "functions": [
-    "memzero"
    ]
   }
  ]

@@ -176,34 +176,52 @@ fingerprint library, the toolchain libraries, and everything that runs on the ot
 
 ## 6. Results
 
-With the cverif in `tools/cverif.pin` (0.1.4 for the bootloader). Triage of every mismatch
+With the cverif in `tools/cverif.pin` (0.1.8). Triage of every mismatch
 and constant-time violation is in each result's `findings.json`; vendor-wide findings in
 [results/onekey/findings.json](../../results/onekey/findings.json).
 
 **Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/),
-[findings](../../results/onekey/pro-bootloader/2.8.4/findings.md)): reproduces (fields of
+[findings](../../results/onekey/pro-bootloader/2.8.4/findings.json)): reproduces (fields of
 the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from 0x3f8 to
-0x400). With cverif 0.1.4: 700 functions proved, 67.5% of code bytes (58.0% of source
-statements and branches; 32.6% with 0.1.1, when the CMSIS units were skipped); 678
-initialised objects compared, none differs. 36 mismatches, all cverif false alarms (an
-argument pointed at the stack guard, HAL `__weak` callbacks compared in place of the
-bootloader's, an inline atomic, a static function fitted to its callers, a struct template
-copied by `memcpy`, a DMA handle placed in peripheral space). 9 of 135 units are still
-skipped, six of them for defining a HAL callback the HAL defines `__weak` ([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)).
+0x400). With cverif 0.1.8: 851 functions proved, 75.7% of code bytes (69.9% of source
+statements and branches); 724 initialised objects compared, none differs. With 0.1.5: 714
+functions, 70.3% of code bytes, 29 mismatches, all cverif false alarms, and 9 of 135 units
+skipped. Now 1 unit is skipped: the HAL's `stm32h7xx_ll_fmc.c`, which has an `#if` inside a
+macro's arguments ([cverif#100](https://github.com/KarpelesLab/cverif/issues/100)). The HAL
+`__weak` callbacks are now compared with the bootloader's own definitions and proved. The
+assembly (`startup.s`, `util.s`, `vectortable.s`) is proved instruction for instruction;
+`header.S` is data only.
 
-Constant time, 57 violations: one small **timing leak**: trezor-crypto's `bn_cmov` and
+3 mismatches, none a difference between the binary and the source:
+- 2 cverif false alarms:
+  - `interpolate_color`: a static function GCC compiled for its callers' range 0 to 15.
+  - `check_file_contents`: `strncpy`'s destination index is read before the call in its
+    other argument, an order C leaves open
+    ([cverif#98](https://github.com/KarpelesLab/cverif/issues/98)).
+- 1 source bug where C leaves the value open: `flash_write_words` checks an uninitialised
+  buffer against flash before it copies the data into it. The check is meaningless, but
+  writes to erased flash always pass it, and a bad write still fails its read-back
+  comparison. No security effect.
+
+Constant time, 45 violations: one small **timing leak**: trezor-crypto's `bn_cmov` and
 `bn_cnegate` open with `assert((int)(cond == 1) | (int)(cond == 0))`, meant to be
 branch-free; the bootloader is built without `NDEBUG` and GCC compiles it into two branches
 on the secret `cond`, which `point_multiply` passes from the scalar's digits once per window.
 The secret scalar here is the ephemeral ECDH key of the MCU–SE session-key exchange
 (`se_sync_session_key_ex`), a fresh key per session, and the difference is about a cycle per
 call. Trezor fixed the assert upstream (`assert(cond <= 1)`, trezor-firmware `7829d7c7`,
-2026-11-16); OneKey was pointed to that commit on 2026-12-06. Secret-indexed loads (`pmult[digit]` in `point_multiply`, Gladman AES's tables in
-`aes_encrypt_key128`) are in DTCM, uncached on the Cortex-M7, so they should not show in
-timing. The rest: rejection sampling and key-range checks (by design), branches on SE frame
-lengths and transfer status (on the wire), and public data cverif takes as secret in
-callees (curve constants in flash, the SE's public key, the `ensure`/`__fatal_error` path
-through display, touch and I2C).
+2026-11-16); OneKey was pointed to that commit on 2026-12-06. Secret-indexed loads
+(`pmult[digit]` in `point_multiply` on the stack, Gladman AES's tables built at boot in
+`.bss` and used by `aes_encrypt_key128` and the rounds) are in DTCM (`0x2000xxxx`), which is
+not cached on the Cortex-M7, so they should not show in timing (info).
+
+The other violations:
+- by design: rejection sampling, key-range checks, branches on SE frame lengths and
+  transfer status (visible on the bus);
+- spec too broad: the AES round count;
+- cverif false alarms: `umull` on the Cortex-M7, and public data cverif takes as secret in
+  callees (the SE's public key, curve constants, the I2C handle's state, `SystemCoreClock`;
+  [cverif#74](https://github.com/KarpelesLab/cverif/issues/74)).
 
 **Firmware 4.21.0** ([results](../../results/onekey/pro/4.21.0/),
 [findings](../../results/onekey/pro/4.21.0/findings.json)): reproduces (the published image
