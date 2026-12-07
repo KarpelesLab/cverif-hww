@@ -209,18 +209,20 @@ through display, touch and I2C).
 [findings](../../results/onekey/pro/4.21.0/findings.json)): reproduces (the published image
 with signature, sigmask, code hashes, `hash_block` and `hdrlen` zeroed is byte-identical to
 the build, sha256 `29b83635...`); the app's channel serves it with the THD89 SE firmware
-appended. With cverif 0.1.5 (one flag group of 529 units, 3-hour deadline): 4187 functions
-proved, 66.4% of code bytes (52.9% of source statements and branches); 3699 initialised
-objects compared, one differs (MicroPython's computed-goto table, `&&label` addresses cverif
-reads as 0).
+appended. With cverif 0.1.8 (one flag group of 529 units, 3-hour deadline): 4549 functions
+proved, 71.6% of code bytes (61.1% of source statements and branches); 40305 initialised
+objects compared, one reported: MicroPython's frozen-module table, in the segment copied
+from QSPI flash to SDRAM at boot, which cverif takes as outside the image (a cverif limit, not
+a difference; the computed-goto table is checked only to point into `mp_execute_bytecode`).
+With 0.1.5: 4187 functions, 66.4% of code bytes, 67 mismatches.
 
-67 mismatches: 51 cverif false alarms (31 HAL `__weak` callbacks, small `memcpy`/`memset`
-done as calls, `isnan`, static functions fitted to their callers, an inlined asm helper,
-wrapping objects, a DMA handle in peripheral space, realigned locals, and two `abs` calls
-from `-ffreestanding` units the pipeline doesn't tell cverif about), 14 needing inputs that
-are undefined behaviour (a buffer pointer set past `mp_buffer_info_t`, a 2^31-element list, 128
-gradient stops in a 2-element array, stack-depth arithmetic, a volatile bit-field's access
-width), and **2 real differences, low severity**: `SVC_Handler` and `PendSV_Handler` are
+25 mismatches: 10 cverif false alarms (`isnan` and `abs` expected inline, `memset` calls
+paired wrong next to VLAs, a static function not fitted to its callers' constant argument,
+`&p->member` wrapping round to `NULL`, an argument placed over another object, the literal
+pool after an assembly handler's last `bl`, the frozen-module table in SDRAM read as unknown),
+13 needing inputs that are undefined behaviour (a buffer pointer set past `mp_buffer_info_t`,
+an output area overlapping the object it is computed from, 128 gradient stops in a 2-element
+array, stack-depth arithmetic), and **2 real differences, low severity**: `SVC_Handler` and `PendSV_Handler` are
 `naked` (assembly only), yet with `-fstack-protector-all` GCC emits a canary store,
 `str r3, [sp, #4]`, before their first instruction. With no frame, `[sp, #4]` is the
 exception frame's stacked R1: the handler overwrites the interrupted code's R1 with
@@ -228,12 +230,16 @@ exception frame's stacked R1: the handler overwrites the interrupted code's R1 w
 4.21.0 in production: the firmware runs privileged, so no `svc` is executed, and PendSV is
 pended only by the USB VCP's Ctrl-C hook, a debug-only interface.
 
-Constant time, 16 violations, none a leak by itself: key-range checks and SE wire lengths
-(by design), `umull` on the Cortex-M7, unmarked byte-packing helpers and public data taken as
-secret (cverif). Behind `point_multiply`'s key check sits the same `bn_cmov`/`bn_cnegate`
-assert branch as in the bootloader (built without `NDEBUG`): **low-severity timing leak**,
-reached here with the ephemeral ECDH keys of the SE session and of the SCP11 channel to the
-Lite card (signing is done in the SE).
+Constant time, 137 violations (16 with 0.1.5): the same `bn_cmov`/`bn_cnegate` assert
+branch as in the bootloader (built without `NDEBUG`), now reported by cverif itself:
+**low-severity timing leak**, reached here with the ephemeral ECDH keys of the SE session and
+of the SCP11 channel to the Lite card (signing is done in the SE). `pmult[digit]` loads are
+in DTCM (info). The rest: key-validity checks, SE frame lengths and status words, the PIN's
+length (shown on screen anyway), the RNG's continuous test and libsecp256k1's public-key
+code (by design); the ChaCha20 counter and AES round count (spec too broad); `umull` on the
+Cortex-M7 (no published timing; taken as fixed-latency), the assembly field multiply, header
+byte helpers, and memory cverif takes as secret in callees, including the whole display path
+of the wipe-code screen reached from `se_verifyPin_ex` (cverif false alarms).
 
 ## 7. Open questions
 
