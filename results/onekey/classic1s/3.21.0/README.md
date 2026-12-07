@@ -6,7 +6,7 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 | | |
 |---|---|
-| functions | 1961 proved, 376 bounded, 7 mismatch, 14 inconclusive, 18 unsupported |
+| functions | 1963 proved, 376 bounded, 5 mismatch, 14 inconclusive, 18 unsupported |
 | code bytes proved | 1318112 of 1554552 (84.8%) |
 | source statements and branches proved | 34832 of 57593 (60.5%) |
 | initialised data | 1751 objects compared, 0 differ |
@@ -15,12 +15,10 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 6 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 4 cverif-false-alarm, 1 unspecified-behaviour.
 
 - `secp256k1_gej_double_var` at 0x80158a6: memory at call #1 to secp256k1_fe_mul_inner: 4-byte value stored at r2: source gives 0x400, binary gives 0x0 for r0=0x3fffffa4 r1=0x3fffffa4 r2=0x4000001c mem[0x3fffffcc]=0x1c mem[0x3fffffcd]=0xf0 mem[0x3fffffce]=0xf5 mem[0x3fffffcf]=0x2f mem[0x3fffffd0]=0x0c mem[0x3fffffd1]=0xa9 mem[0x3fffffd2]=0x00 mem[0x3fffffd3]=0x00 (**cverif-false-alarm**, impossible-placement)
 - `secp256k1_ec_pubkey_parse` at 0x8016c24: memory at return: 1-byte value stored at 0x80927f6: source gives 0x0, binary gives 0x70 for r0=0x800000fc r1=0x0 r2=0x80000002 mem[0x8000019c]=0x89 mem[0x8000019d]=0x1a mem[0x8000019e]=0x01 mem[0x8000019f]=0x08 mem[0x800001a0]=0x40 mem[0x800001a1]=0x28 mem[0x800001a2]=0x09 mem[0x800001a3]=0x08 (**cverif-false-alarm**, literal-callback-write)
-- `hard_fault_handler_impl` at 0x80183f0: binary executes `mrs msp` where the source is calling layoutDialogCenterAdapterEx (**cverif-false-alarm**, same-name-static)
-- `mem_manage_handler_impl` at 0x8018410: binary executes `mrs msp` where the source is calling layoutDialogCenterAdapterEx (**cverif-false-alarm**, same-name-static)
 - `babylon_derive_context_hash` at 0x803aa3c: local babylon_derive_context_hash.response#7@1 (offset 0) at call #4 to memcpy: source gives 0x62ddae86, binary gives 0x8ddae86 for r0=0x2000f35d r1=0x5fddfffe r2=0x35 ret2:memcpy=0x2000b34e ret3:memcpy=0x2000b3a7 ret4:se_transmit_mac=0x2aaaaaaa stk0=0x9fdf4d37 stk4=0x3a6 stk8=0xd7ca4eb7 mem[0x20001768]=0x00 mem[0x20002a6c]=0x00 mem[0x20002a7c]=0x00 mem[0x20003708]=0x00 mem[0x20003709]=0x00 mem[0x2000370a]=0x00 mem[0x2000370b]=0x00 mem[0x20003734]=0x47 (**cverif-false-alarm**, impossible-placement)
 - `bitstring_write_bit` at 0x806bfa0: memory at return: 1-byte value stored at (r0 + zext32(mem0.16[(r0 + 128)][15:3])): source gives 0x81, binary gives 0x1 for r0=0x4000000e mem[0x20001768]=0x00 mem[0x20002a6c]=0x00 mem[0x20002a7c]=0x00 mem[0x20003708]=0x00 mem[0x20003709]=0x00 mem[0x2000370a]=0x00 mem[0x2000370b]=0x00 mem[0x20003734]=0xff (**unspecified-behaviour**, ton-bitstring-index)
 - `webusb_control_vendor_request` at 0x808d2b8: memory at return: 2-byte value stored at r3: source gives 0xdc, binary gives 0xda for r0=0x40288046 r1=0xe0000000 r2=0x30000c r3=0x6f9febce ret0:strlen=0x14003ed7 ret1:memcpy=0xdc00003f stk0=0x3fefec mem[0x30000c]=0x3c mem[0x30000d]=0x00 mem[0x30000e]=0x00 mem[0x30000f]=0xdc mem[0x2001b964]=0x00 mem[0x2001c568]=0x00 mem[0x2001c569]=0x11 mem[0x2001c56a]=0x08 (**cverif-false-alarm**, store-before-copy)

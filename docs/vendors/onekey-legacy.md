@@ -114,18 +114,18 @@ findings in [results/onekey/findings.json](../../results/onekey/findings.json).
 tag checked, **build reproduces**, header hashes check, transplant covers every published
 byte. 270 translation units linked, 5 flag groups; the parse limits that skipped 37 files
 with 0.1.1 are gone (`fsm.c`, `config.c`, `se_chip.c`, `signing.c`, `ethereum.c` are
-verified). 1961 functions proved (1814 with 0.1.5), 84.8% of the code bytes (81.4%), 60.5%
+verified). 1963 functions proved (1814 with 0.1.5), 84.8% of the code bytes (81.4%), 60.5%
 of the source statements and branches (51.9%).
 
-- **7 mismatches (39 with 0.1.5), none a real difference**: 6 cverif false alarms and one
+- **5 mismatches (39 with 0.1.5), none a real difference**: 4 cverif false alarms and one
   needing undefined behaviour (`bitstring_write_bit` writing `data[128]`). The false alarms:
   `secp256k1_ec_pubkey_parse`, an error callback resolved to a function of another type that
   writes into a tail-merged string literal ([cverif#83](https://github.com/KarpelesLab/cverif/issues/83), as in Trezor One);
   `webusb_control_vendor_request`, a store before a `memcpy` lost ([cverif#77](https://github.com/KarpelesLab/cverif/issues/77));
-  two counterexamples overlapping objects no caller can ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34)); and
-  `hard_fault_handler_impl`/`mem_manage_handler_impl`, proved against `fault_entry.c` in
-  flag group 0 but reported from the weak definitions of `setup.c` in group 2, because our
-  merge does not match the link map's directory-less `fault_entry.o` with its source. 33 of
+  and two counterexamples overlapping objects no caller can ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34)).
+  `hard_fault_handler_impl`/`mem_manage_handler_impl` (proved against `fault_entry.c` in
+  group 0) were reported from the weak definitions of `setup.c` in group 2 until our merge
+  matched the link map's directory-less `fault_entry.o` with its source (2026-12-08). 33 of
   the 38 false alarms of 0.1.5 (`= {0}` locals cleared by `memset`, C library calls,
   same-name statics, over-aligned locals, ...) are gone.
 - **Initialised data**: all 1751 objects match (0.1.5 misread an initialiser over a struct

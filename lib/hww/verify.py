@@ -220,7 +220,8 @@ def unit_key(path):
     if m:
         return (None, stem(os.path.basename(m.group(1))))
     d, b = os.path.split(os.path.normpath(path))
-    return (os.path.basename(d), stem(b))
+    # A bare object name (`fault_entry.o` in a link map) says no directory: like an archive member.
+    return (os.path.basename(d) or None, stem(b))
 
 
 def defines(group, obj):

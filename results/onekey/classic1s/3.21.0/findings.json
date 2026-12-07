@@ -68,19 +68,6 @@
    "cverif_issue": 77
   },
   {
-   "id": "same-name-static",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "hard_fault_handler_impl, mem_manage_handler_impl: the weak definition kept instead of the one the link map names",
-   "summary": "Both are `__weak` in `setup.c` (flag group 2) and strong in `firmware/fault_entry.c` (`DEFINE_FAULT_ENTRY`, flag group 0), which the link map keeps (`.text.hard_fault_handler_impl 0x080183f0 0x20 fault_entry.o`). Group 0 proves both against `fault_entry.c` (\"assembly: every instruction is the source's\"); group 2 compares them with the weak C definition, which calls `layoutDialogCenterAdapterEx`. The merge should keep group 0's result, but the link map names the object without a directory (`fault_entry.o`), which `verify.py` does not match with `legacy/firmware/fault_entry.c`, so the mismatch was kept. With 0.1.5 this was KarpelesLab/cverif#18 (fixed); the other two functions of this finding then, `is_ethereum_slip44` and `ethereum_slip44_by_chain_id` (KarpelesLab/cverif#22), are proved with 0.1.8.",
-   "functions": [
-    "hard_fault_handler_impl",
-    "mem_manage_handler_impl"
-   ]
-  },
-  {
    "id": "impossible-placement",
    "kind": "mismatch-triage",
    "severity": "info",
