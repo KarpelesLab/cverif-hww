@@ -20,80 +20,12 @@
    "summary": "The bootloader UI is Rust, out of cverif's scope (see the README's composition table), and so are `memcpy`, `memset`, `memmove`, `strlen` and the `__aeabi_mem*` helpers: weak C-ABI wrappers that tail-jump to Rust's `compiler_builtins`."
   },
   {
-   "id": "weak-callbacks",
-   "kind": "mismatch-triage",
+   "id": "coverage",
+   "kind": "coverage",
    "severity": "info",
-   "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "HAL callbacks and handlers compared with their __weak defaults",
-   "summary": "The STM32 HAL defines these callbacks `__weak` and empty (and `vectortable.S` declares the interrupt handlers as weak aliases of `default_handler`); the firmware's drivers (`usbd_conf.c`, and on T3W1 `nrf_spi.c`, `display_fb.c`, `display_driver.c`) define them for real. The link map keeps the drivers' definitions and discards the HAL's (`0x0 0x2 ...hal_*.o`); cverif compares the binary with the weak definition (KarpelesLab/cverif#18).",
-   "cverif_issue": 18,
-   "functions": [
-    "HAL_PCD_DataInStageCallback",
-    "HAL_PCD_DataOutStageCallback",
-    "HAL_PCD_DisconnectCallback",
-    "HAL_PCD_MspDeInit",
-    "HAL_PCD_MspInit",
-    "HAL_PCD_ResetCallback",
-    "HAL_PCD_ResumeCallback",
-    "HAL_PCD_SOFCallback",
-    "HAL_PCD_SetupStageCallback",
-    "HAL_PCD_SuspendCallback"
-   ]
-  },
-  {
-   "id": "boot-command-64bit",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (KarpelesLab/cverif#19): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
-   "cverif_issue": 19,
-   "functions": [
-    "bootargs_init"
-   ]
-  },
-  {
-   "id": "atomics",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "__atomic built-ins expanded inline",
-   "summary": "`rdi.c` guards the random-delay generator with `__atomic_test_and_set`; GCC expands it to `dmb` and exclusive loads/stores, which cverif compares with a call (a cverif issue fixed in 0.1.5; `USBD_StdDevReq` inlines `drbg_random8`).",
-   "functions": [
-    "rdi_handler"
-   ]
-  },
-  {
-   "id": "aeabi-mem",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's own frame",
-   "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
-   "functions": [
-    "__aeabi_memclr",
-    "__aeabi_memclr4",
-    "__aeabi_memcpy",
-    "__aeabi_memcpy4",
-    "memcpy",
-    "memset"
-   ]
-  },
-  {
-   "id": "ct-memzero",
-   "kind": "ct-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "memzero calls explicit_bzero on secret memory",
-   "summary": "`memzero` is `explicit_bzero(pnt, len)`. newlib's `explicit_bzero` falls through into `bzero`, which tail-calls `memset` (the `compiler_builtins` one): its branches depend on the pointer's alignment and the length, never on the bytes it overwrites. cverif has no constant-time knowledge of the library function.",
-   "functions": [
-    "memzero"
-   ]
+   "title": "Verified with cverif 0.1.8; no mismatch left",
+   "summary": "cverif 0.1.8 (one flag group, core Cortex-M4): 519 functions proved (468 with 0.1.5), 78.2% of the C source's statements and branches (71.5%), 45.1% of the counted code bytes (40.5%), the rest being mostly Rust; 113 initialised-data objects compared, none differs. The assembly units (`header.S`, `vectortable.S`) are read now (with 0.1.5 the bundle's preprocessed copies kept `-g3` `#define` lines and cverif skipped them): `default_handler`, `ensure_thread_mode`, `BusFault_Handler` and the other handlers it aliases are proved; `reset_handler` stays `BOUNDED` (time limit), as with 0.1.5. Units not read: only `i2c_bus.c` (`&PERIPH->REG` in a static initializer, KarpelesLab/cverif#72). Not verified: 18 functions `UNSUPPORTED` (21): naked functions and inline assembly (`clear_unused_stack`, `call_with_new_stack`, `jump_to_vectbl`, the fault handlers, `system_emergency_rescue`, `scheduler_pendsv`'s `MSR control`); six system-timer functions on a `volatile uint64_t` (KarpelesLab/cverif#73); `bootargs_set`, whose static `g_boot_command` is only written on the STM32F4, so GCC removed it and cverif can't locate it (KarpelesLab/cverif#95); `init_linker_sections` (`_data_section_start` not located); `gfx_color16_gradient_a4` (its static `cache` not located). 5 `INCONCLUSIVE` (prover gave up; `USBD_StdDevReq` is an internal error, KarpelesLab/cverif#71), 66 `BOUNDED`. With 0.1.8 the mismatches go from 18 to 0; gone, each function now proved or bounded: the STM32 HAL's `__weak` USB callbacks compared instead of `usbd_conf.c`'s (`HAL_PCD_*`, KarpelesLab/cverif#18), the 64-bit `boot_command_t` (`bootargs_init`, KarpelesLab/cverif#19), `rdi_handler`'s `__atomic_test_and_set` and inlined `wait()`, and the Rust `compiler_builtins` memory wrappers `memcpy`/`memset`/`__aeabi_mem*` (counterexamples wrapping round the address space)."
   },
   {
    "id": "constant-time",
@@ -101,7 +33,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. The one violation reported, `memzero` passing secret memory to `explicit_bzero`, is a library call whose timing depends on alignment and length only (above)."
+   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.8, `ECRYPT_keysetup` (key setup of the ChaCha-based random generator), `memzero` and `sha256_Transform` are proved constant time; `sha512_Transform` is constant time on every path explored before the time limit. With 0.1.5 the one violation reported was `memzero` passing secret memory to newlib's `explicit_bzero` (whose timing depends on alignment and length only), gone with 0.1.8."
   }
  ]
 }

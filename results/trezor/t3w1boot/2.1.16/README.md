@@ -1,65 +1,30 @@
 # trezor/t3w1boot 2.1.16
 
-Verified on 2026-12-06 with cverif 0.1.5.
+Verified on 2026-12-08 with cverif 0.1.8.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 790 proved, 122 bounded, 35 mismatch, 8 inconclusive, 27 unsupported |
-| code bytes proved | 86968 of 208652 (41.7%) |
-| source statements and branches proved | 11285 of 16040 (70.4%) |
-| initialised data | 174 objects compared, 1 differ |
+| functions | 877 proved, 113 bounded, 1 mismatch, 10 inconclusive, 23 unsupported |
+| code bytes proved | 93362 of 208601 (44.8%) |
+| source statements and branches proved | 12273 of 16628 (73.8%) |
+| initialised data | 178 objects compared, 1 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 27 cverif-false-alarm, 8 unspecified-behaviour.
+Verdicts: 1 unspecified-behaviour.
 
-- `bootargs_set` at 0xc032b40: memory at return: 4-byte value stored at 0x30000004: source gives 0x0, binary gives 0x80000006 for r1=0x80000006 mem[0x300c0028]=0x9c mem[0x300c0029]=0x7f mem[0x300c002a]=0xf5 mem[0x300c002b]=0x59 mem[0x300c0798]=0xf7 mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, boot-command-64bit)
-- `bootargs_init` at 0xc032bdc: memory at return: 4-byte value stored at 0x300c0824: source gives 0x7fffffff, binary gives 0x80000000 for mem[0x30000004]=0x00 mem[0x30000005]=0x00 mem[0x30000006]=0x00 mem[0x30000007]=0x80 mem[0x300c0028]=0xff mem[0x300c0029]=0x7f mem[0x300c002a]=0xaa mem[0x300c002b]=0xaa (**cverif-false-alarm**, boot-command-64bit)
-- `reboot_to_off` at 0xc032c18: memory at call #1 to call_with_new_stack: 4-byte value stored at 0x30000004: source gives 0x0, binary gives 0x2 for mem[0x300c0028]=0xff mem[0x300c0029]=0xff mem[0x300c002a]=0xff mem[0x300c002b]=0x7f mem[0x300c0798]=0xff mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, boot-command-64bit)
-- `reboot_with_rsod` at 0xc032c30: memory at call #1 to call_with_new_stack: 4-byte value stored at 0x300000c8: source gives 0x4000000, binary gives 0x0 for r0=0x2fffff44 mem[0x30000004]=0x00 mem[0x30000005]=0x00 mem[0x30000006]=0x00 mem[0x30000007]=0x04 mem[0x300c0028]=0x5c mem[0x300c0029]=0xbe mem[0x300c002a]=0x79 mem[0x300c002b]=0x59 (**cverif-false-alarm**, boot-command-64bit)
-- `HAL_PCD_MspInit` at 0xc034c58: binary reads 4 byte(s) of the peripheral register at 0x56020c8c (instruction at 0xc034c74) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_MspDeInit` at 0xc034d68: binary reads 4 byte(s) of the peripheral register at 0x56020c8c (instruction at 0xc034d72) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SetupStageCallback` at 0xc034d94: binary calls USBD_LL_StallEP, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DataOutStageCallback` at 0xc034da0: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DataInStageCallback` at 0xc034db2: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SOFCallback` at 0xc034dc2: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_ResetCallback` at 0xc034dca: binary calls USBD_LL_OpenEP, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SuspendCallback` at 0xc034dea: memory at return: 1-byte value stored at (mem0.32[(r0 + 1288)] + 509): source gives 0x7f, binary gives 0x80 for r0=0x80808ace mem[0x300c0028]=0x80 mem[0x300c0029]=0x82 mem[0x300c002a]=0x80 mem[0x300c002b]=0x88 mem[0x300c0798]=0x80 mem[0x300c0799]=0x80 mem[0x300c079a]=0x80 mem[0x300c079b]=0x80 (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_ResumeCallback` at 0xc034df2: memory at return: 1-byte value stored at (mem0.32[(r0 + 1288)] + 508): source gives 0x7f, binary gives 0x80 for r0=0x80000096 mem[0x300c0028]=0x80 mem[0x300c0029]=0x80 mem[0x300c002a]=0xb0 mem[0x300c002b]=0x80 mem[0x300c0798]=0x80 mem[0x300c0799]=0x80 mem[0x300c079a]=0x80 mem[0x300c079b]=0x80 (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DisconnectCallback` at 0xc034e12: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `LTDC_ER_IRQHandler` at 0xc036944: binary executes `mrs primask`, which the source does not do at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_LTDC_LineEventCallback` at 0xc037050: binary executes `mrs primask`, which the source does not do at this point (**cverif-false-alarm**, weak-callbacks)
-- `fb_queue_take` at 0xc037220: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x1063fa mem[0x1063fe]=0x02 mem[0x1063ff]=0x7f mem[0x300c0028]=0x9f mem[0x300c0029]=0x7f mem[0x300c002a]=0x1f mem[0x300c002b]=0x84 mem[0x300c0798]=0x00 mem[0x300c0799]=0x00 (**unspecified-behaviour**, fb-queue-index)
-- `ble_write` at 0xc03a760: argument 2 of call #3 to memcpy: source gives 0xc800000e, binary gives 0x300c3490 for r0=0xc800000e ret3:nrf_send_msg=0x0 ret4:tsqueue_enqueue=0x0 mem[0x300c0028]=0x9c mem[0x300c0029]=0x7f mem[0x300c002a]=0xf5 mem[0x300c002b]=0x59 mem[0x300c0798]=0xf7 mem[0x300c0799]=0xff mem[0x300c079a]=0xff mem[0x300c079b]=0x7f (**cverif-false-alarm**, ble-write-memcpy)
-- `HAL_SPI_RxCpltCallback` at 0xc03b940: binary calls nrf_spi_transfer_complete, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_SPI_TxRxCpltCallback` at 0xc03b944: binary calls nrf_spi_transfer_complete, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_SPI_ErrorCallback` at 0xc03b948: binary executes `mrs primask`, which the source does not do at this point (**cverif-false-alarm**, weak-callbacks)
-- `calc_ocv` at 0xc03ebc0: return value: source gives 0xa12f1a97, binary gives 0xa12f1a98 for r0=0x38 r1=0x4 s0=0xa9400d84 mem[0xc]=0x80 mem[0xd]=0x01 mem[0xe]=0x40 mem[0xf]=0x80 mem[0x10]=0x00 mem[0x11]=0x00 mem[0x12]=0x10 mem[0x13]=0x42 (**unspecified-behaviour**, fp-contract)
-- `calc_soc_from_ocv` at 0xc03ec1e: return value: source gives 0xc7896ee1, binary gives 0xc7896ee0 for r0=0x4 r1=0x10 s0=0xc346c000 mem[0x8]=0x8b mem[0x9]=0x84 mem[0xa]=0x8b mem[0xb]=0x8a mem[0xc]=0x04 mem[0xd]=0x85 mem[0xe]=0x84 mem[0xf]=0x82 (**unspecified-behaviour**, fp-contract)
-- `calc_ocv_slope` at 0xc03ec8a: return value: source gives 0xd85c35bd, binary gives 0xd85c35bf for r0=0x4 r1=0x4 s0=0x81400000 mem[0x8]=0x00 mem[0x9]=0x00 mem[0xa]=0x00 mem[0xb]=0x00 mem[0xc]=0x0d mem[0xd]=0x07 mem[0xe]=0xd1 mem[0xf]=0x00 (**unspecified-behaviour**, fp-contract)
-- `battery_rint` at 0xc03ece8: return value: source gives 0x80583199, binary gives 0x805addc4 for r0=0x8080809c s0=0x41f40000 mem[0x300c0028]=0x80 mem[0x300c0029]=0x80 mem[0x300c002a]=0x80 mem[0x300c002b]=0x82 mem[0x300c0798]=0x80 mem[0x300c0799]=0x80 mem[0x300c079a]=0x80 mem[0x300c079b]=0x00 (**unspecified-behaviour**, fp-contract)
-- `battery_meas_to_ocv` at 0xc03ed94: return value: source gives 0x8d106a6c, binary gives 0x8d106a6d for r0=0x800028 s0=0x80800001 s1=0x9e51c170 s2=0x1 mem[0x800004]=0x01 mem[0x800005]=0x00 mem[0x800006]=0x80 mem[0x800007]=0x80 mem[0x800008]=0xf7 mem[0x800009]=0x19 mem[0x80000a]=0xd9 mem[0x80000b]=0xb4 (**unspecified-behaviour**, fp-contract)
-- `battery_ocv` at 0xc03edb8: return value: source gives 0x3f800002, binary gives 0x3f800004 for r0=0x58 s0=0x3f000001 s1=0xe6d82ef0 mem[0x44]=0x01 mem[0x45]=0x00 mem[0x46]=0x00 mem[0x47]=0x00 mem[0x48]=0x00 mem[0x49]=0x00 mem[0x4a]=0x80 mem[0x4b]=0x00 (**unspecified-behaviour**, fp-contract)
-- `battery_ocv_slope` at 0xc03eea0: return value: source gives 0x196e75c, binary gives 0x196e75d for r0=0x808280d8 s0=0xc06ad800 s1=0xe07bf859 mem[0x300c0028]=0xbe mem[0x300c0029]=0xac mem[0x300c002a]=0x85 mem[0x300c002b]=0x00 mem[0x300c0798]=0x85 mem[0x300c0799]=0x0e mem[0x300c079a]=0x89 mem[0x300c079b]=0x06 (**unspecified-behaviour**, fp-contract)
-- `memcpy` at 0xc049f76: memory at return: 1-byte value stored at r0: source gives 0x8, binary gives 0x0 for r0=0xffffffff r1=0x86281008 r2=0x1 mem[0x86281008]=0x08 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
-- `memmove` at 0xc04a214: memory at return: 1-byte value stored at r0: source gives 0x80, binary gives 0x7f for r0=0xffffffff r1=0x100000 r2=0x1 mem[0x100000]=0x80 mem[0xffffffff]=0x7f (**cverif-false-alarm**, aeabi-mem)
-- `memset` at 0xc04a27a: memory at return: 1-byte value stored at r0: source gives 0x8, binary gives 0x0 for r0=0xffffffff r1=0x8 r2=0x1 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memcpy` at 0xc04a2cc: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x6281008 r2=0x1 mem[0x6281008]=0x01 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memcpy4` at 0xc04a2f0: memory at return: 1-byte value stored at r0: source gives 0x1, binary gives 0x0 for r0=0xffffffff r1=0x6281008 r2=0x1 mem[0x6281008]=0x01 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memclr` at 0xc04a32e: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x1 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x01 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memclr4` at 0xc04a348: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x1 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x01 (**cverif-false-alarm**, aeabi-mem)
+- `fb_queue_take` at 0xc037220: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x168 mem[0x16c]=0x02 mem[0x16d]=0x7f mem[0x300c0028]=0xff mem[0x300c0029]=0x7f mem[0x300c002a]=0x34 mem[0x300c002b]=0x6d mem[0x300c0798]=0x00 mem[0x300c0799]=0x00 (**unspecified-behaviour**, fb-queue-index)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 61 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 1 bounded, 2 proved, 1 violation.
+Claims: 1 bounded, 3 proved.
 
-- `memzero`: argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time (vendor/trezor-crypto/memzero.c:55) (**cverif-false-alarm**, ct-memzero)
 
 ## Chain of evidence
 

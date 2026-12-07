@@ -25,7 +25,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "Read as secure code (-mcmse)",
-   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. `verify.py` passes `-D__ARM_FEATURE_CMSE=3`."
+   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. cverif 0.1.8 takes `-mcmse` itself (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`)."
   },
   {
    "id": "sigmask",
@@ -36,97 +36,12 @@
    "summary": "`g_bootloader_header` (`sec/image/boot_header.c`) differs at offset 25, `sigmask`: the source sets 0 (\"properly initialized later by headertool_pq\"), the published, signed image has `0x03` (keys 1 and 2)."
   },
   {
-   "id": "weak-callbacks",
-   "kind": "mismatch-triage",
+   "id": "coverage",
+   "kind": "coverage",
    "severity": "info",
-   "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "HAL callbacks and handlers compared with their __weak defaults",
-   "summary": "The STM32 HAL defines these callbacks `__weak` and empty (and `vectortable.S` declares the interrupt handlers as weak aliases of `default_handler`); the firmware's drivers (`usbd_conf.c`, and on T3W1 `nrf_spi.c`, `display_fb.c`, `display_driver.c`) define them for real. The link map keeps the drivers' definitions and discards the HAL's (`0x0 0x2 ...hal_*.o`); cverif compares the binary with the weak definition (KarpelesLab/cverif#18).",
-   "cverif_issue": 18,
-   "functions": [
-    "HAL_LTDC_LineEventCallback",
-    "HAL_PCD_DataInStageCallback",
-    "HAL_PCD_DataOutStageCallback",
-    "HAL_PCD_DisconnectCallback",
-    "HAL_PCD_MspDeInit",
-    "HAL_PCD_MspInit",
-    "HAL_PCD_ResetCallback",
-    "HAL_PCD_ResumeCallback",
-    "HAL_PCD_SOFCallback",
-    "HAL_PCD_SetupStageCallback",
-    "HAL_PCD_SuspendCallback",
-    "HAL_SPI_ErrorCallback",
-    "HAL_SPI_RxCpltCallback",
-    "HAL_SPI_TxRxCpltCallback",
-    "LTDC_ER_IRQHandler"
-   ]
-  },
-  {
-   "id": "boot-command-64bit",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (KarpelesLab/cverif#19): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
-   "cverif_issue": 19,
-   "functions": [
-    "bootargs_init",
-    "bootargs_set",
-    "reboot_to_off",
-    "reboot_with_rsod"
-   ]
-  },
-  {
-   "id": "fp-contract",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "unspecified-behaviour",
-   "confidence": "high",
-   "title": "Floating-point a*b+c computed with one rounding (vfma)",
-   "summary": "The battery model (`io/power_manager/battery/battery_model.c`) is built with `-std=gnu11`, where GCC contracts `a * b + c` into a fused multiply-add (`-ffp-contract=fast`; `vfma.f32`/`vfms.f32`/`vfnms.f32` in `calc_ocv`, `calc_soc_from_ocv`, `calc_ocv_slope`, `battery_rint`, `battery_meas_to_ocv`), rounding once where the source's two operations round twice; C allows contraction (C11 6.5p8, `FP_CONTRACT`). The results differ in the last bit; `battery_ocv` and `battery_ocv_slope` differ through `calc_ocv`. cverif evaluates without contraction (KarpelesLab/cverif#25).",
-   "functions": [
-    "battery_meas_to_ocv",
-    "battery_ocv",
-    "battery_ocv_slope",
-    "battery_rint",
-    "calc_ocv",
-    "calc_ocv_slope",
-    "calc_soc_from_ocv"
-   ],
-   "cverif_issue": 25
-  },
-  {
-   "id": "ble-write-memcpy",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "ble_write: a 6-byte memcpy done as a call",
-   "summary": "`memcpy(&tx_buf[1], drv->connected_addr.addr, 6)` is a call in the binary (`bl memcpy` at `0xc03a7b0`, then the data copy at `0xc03a7c2`), in the source's order; cverif expects GCC to expand the 6-byte copy inline, so its call numbering is off by one and it compares the data copy's arguments with the address copy's (KarpelesLab/cverif#23).",
-   "functions": [
-    "ble_write"
-   ],
-   "cverif_issue": 23
-  },
-  {
-   "id": "aeabi-mem",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's own frame",
-   "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
-   "functions": [
-    "__aeabi_memclr",
-    "__aeabi_memclr4",
-    "__aeabi_memcpy",
-    "__aeabi_memcpy4",
-    "memcpy",
-    "memmove",
-    "memset"
-   ]
+   "title": "Verified with cverif 0.1.8",
+   "summary": "cverif 0.1.8 (one flag group, core Cortex-M33): 877 functions proved (790 with 0.1.5), 73.8% of the C source's statements and branches (70.4%), 44.8% of the counted code bytes (41.7%), the rest being mostly Rust. The assembly units (`vectortable.S`) are read now (with 0.1.5 the bundle's preprocessed copies kept `-g3` `#define` lines and cverif skipped them): `default_handler`, `ensure_thread_mode`, `BusFault_Handler` and the other handlers it aliases are proved; `reset_handler`, `UNSUPPORTED` with 0.1.5 on its `msr` instruction, is proved too. Units not read: `trustzone.c` and `i2c_bus.c` (`&PERIPH->REG` in a static initializer, KarpelesLab/cverif#72), and `secret_keys.c` and `storage_salt.c`: `sec/secret_keys.h` includes `<../vendor/mldsa-native/mldsa/params.h>`, which GCC finds through the `vendor/trezor-crypto` symbolic link (to `../../crypto`) and which the source bundle lacks, so cverif can't parse them (as with 0.1.5; a cverif-hww bundle problem, not cverif's). Not verified: 23 functions `UNSUPPORTED` (27): naked functions and inline assembly (`clear_unused_stack`, `call_with_new_stack`, `jump_to_vectbl`, the fault handlers, `system_emergency_rescue`, `scheduler_pendsv`'s `MSR control`, `systask_exit_fault`'s `MRS control_ns`, `display_refresh_rate_config`'s `ldrex`); six system-timer functions on a `volatile uint64_t` (KarpelesLab/cverif#73), and `LTDC_ER_IRQHandler`, which identical-code folding made a branch to `LTDC_IRQHandler` (`b.w` at `0xc036944`) that reaches them; `backup_ram_erase_protected` (a volatile access wider than 4 bytes); `ble_process_rx_msg`, `ble_loop` and `ble_set_name` (a nested designator for a bit-field in `ble_send_advertising_on`, KarpelesLab/cverif#93); `gfx_color32_gradient_a4` (its static `cache` not located). 10 `INCONCLUSIVE` (prover gave up, among them `battery_ocv` and `battery_ocv_slope`; `USBD_StdDevReq` is an internal error, KarpelesLab/cverif#71), 113 `BOUNDED`. With 0.1.8 the mismatches go from 35 to 1; gone, each function now proved, bounded or (`LTDC_ER_IRQHandler`) unsupported: the STM32 HAL's `__weak` callbacks compared instead of the drivers' (`HAL_PCD_*`, `HAL_SPI_*Callback`, `HAL_LTDC_LineEventCallback`, `LTDC_ER_IRQHandler`; KarpelesLab/cverif#18), the 64-bit `boot_command_t` (`bootargs_init`, `bootargs_set`, `reboot_to_off`, `reboot_with_rsod`; KarpelesLab/cverif#19), the battery model's fused multiply-adds, which C allows (`calc_ocv`, `calc_soc_from_ocv`, `calc_ocv_slope`, `battery_rint`, `battery_meas_to_ocv`, now proved; `battery_ocv`, `battery_ocv_slope` inconclusive; KarpelesLab/cverif#25), `ble_write`'s 6-byte `memcpy` call (KarpelesLab/cverif#23), and the Rust `compiler_builtins` memory wrappers `memcpy`/`memset`/`memmove`/`__aeabi_mem*` (counterexamples wrapping round the address space). The data difference is `sigmask` (above), as with 0.1.5."
   },
   {
    "id": "fb-queue-index",
@@ -141,24 +56,12 @@
    ]
   },
   {
-   "id": "ct-memzero",
-   "kind": "ct-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "memzero calls explicit_bzero on secret memory",
-   "summary": "`memzero` is `explicit_bzero(pnt, len)`. newlib's `explicit_bzero` falls through into `bzero`, which tail-calls `memset` (the `compiler_builtins` one): its branches depend on the pointer's alignment and the length, never on the bytes it overwrites. cverif has no constant-time knowledge of the library function.",
-   "functions": [
-    "memzero"
-   ]
-  },
-  {
    "id": "constant-time",
    "kind": "coverage",
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. The one violation reported, `memzero` passing secret memory to `explicit_bzero`, is a library call whose timing depends on alignment and length only (above)."
+   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.8, `ECRYPT_keysetup` (key setup of the ChaCha-based random generator), `memzero` and `sha256_Transform` are proved constant time; `sha512_Transform` is constant time on every path explored before the time limit. With 0.1.5 the one violation reported was `memzero` passing secret memory to newlib's `explicit_bzero` (whose timing depends on alignment and length only), gone with 0.1.8."
   }
  ]
 }

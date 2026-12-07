@@ -1,13 +1,13 @@
 PROVED       tc_fault_handler     12 bytes     1 paths       0 ms
-PROVED       __aeabi_llsl         12 bytes     3 paths     147 ms  (library: 64-bit shift left)
-MISMATCH     __aeabi_memclr       12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4      12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memcpy       12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4      12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4  (library: memcpy (run-time ABI))
+PROVED       __aeabi_llsl         12 bytes     3 paths     125 ms  (library: 64-bit shift left)
+BOUNDED      __aeabi_memclr       12 bytes    16 paths     159 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr4      12 bytes    24 paths     156 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memcpy       12 bytes    16 paths     144 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4      12 bytes    16 paths     140 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
 
-functions:       2 proved, 0 bounded, 4 mismatched, 0 inconclusive, 0 unsupported
+functions:       2 proved, 4 bounded, 0 mismatched, 0 inconclusive, 0 unsupported
 source coverage: 100.0%  (1 of 1 statements and branches proved)
-binary coverage:   0.2%  (250 of 106222 code bytes proved)
+binary coverage:   0.4%  (420 of 106222 code bytes proved)
   libsys.a(vectortable.o)                                         0.6%  (4 of 624)
   bootloader-cdf74d491ddcd2b6.bootloader.d818559b1005a4fc-cgu.0.rcgu.o    0.0%  (0 of 27900)
   libbootloader.a(bootui.o)                                       0.5%  (12 of 2338)
@@ -109,7 +109,7 @@ binary coverage:   0.2%  (250 of 106222 code bytes proved)
   libcrypto.a(modm-donna-32bit.o)                                 0.0%  (0 of 2614)
   libcrypto.a(memzero.o)                                        100.0%  (4 of 4)
   libcrypto.a(sha2.o)                                             0.0%  (0 of 3750)
-  libcompiler_builtins-d60c0c458de279c2.rlib(compiler_builtins-d60c0c458de279c2.compiler_builtins.e35486076ebb58e4-cgu.0.rcgu.o)   11.7%  (158 of 1352)
+  libcompiler_builtins-d60c0c458de279c2.rlib(compiler_builtins-d60c0c458de279c2.compiler_builtins.e35486076ebb58e4-cgu.0.rcgu.o)   24.3%  (328 of 1352)
   libc_nano.a(libc_a-abs.o)                                       0.0%  (0 of 8)
   libc_nano.a(libc_a-strncmp.o)                                   0.0%  (0 of 36)
   libc_nano.a(libc_a-strncpy.o)                                   0.0%  (0 of 38)
@@ -120,7 +120,7 @@ binary coverage:   0.2%  (250 of 106222 code bytes proved)
   libsys.a(flash_layout.o)                                        0.0%  (0 of 34)
   libcrypto.a(ed25519-donna-32bit-tables.o)                       0.0%  (0 of 242)
 code by source directory:
-  (no source function)           0.2%  (238 of 106210 bytes, 110 object(s))
+  (no source function)           0.4%  (408 of 106210 bytes, 110 object(s))
   core/embed/crypto/src 100.0%  (12 of 12 bytes, 1 object(s))
 most unproved code, by object with source:
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/crypto-8b04f02f1bfd19fd/out/libcrypto.a(fault_handler.o)      0 bytes unproved  (100.0% proved)
@@ -135,9 +135,9 @@ flags in effect: -fstack-protector (95%), -g (100%)
 flags not used:  -momit-leaf-frame-pointer (80%), -fropi (85%), -frwpi (90%), -fno-jump-tables (95%), -mfloat-abi=soft (90%)
 declared only:   -fomit-frame-pointer on, -mno-unaligned-access off, -fshort-enums on, -ffunction-sections on, -fdata-sections on
 likely built as: arm-none-eabi-gcc -mcpu=cortex-m33 -mthumb -Os|-Oz -ffunction-sections -fdata-sections -fstack-protector -g
-source read as:  GCC 13.3.1, v8-M.mainline, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float (taken from the image's records; -D and -U override)
+source read as:  GCC 13.3.1, v8-M.mainline, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float, __ARM_FEATURE_CMSE 3 (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    29 (each proved to be a jump to its target; a call to one is a call to the target)
-score:           0.0 / 100
-verdict:         MISMATCH - the binary does not match the source
+score:           50.2 / 100
+verdict:         no difference found
 not in binary:   8 source functions (20 statements and branches) have no code in this image: not verified, not counted (-v lists them)

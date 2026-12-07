@@ -1,7 +1,7 @@
 {
  "target": "trezor/t2b1boot",
  "version": "2.1.18",
- "date": "2026-12-06",
+ "date": "2026-12-08",
  "published": {
   "url": "https://data.trezor.io/bootloader/t2b1/bootloader-t2b1-2.1.18.bin",
   "file": "bootloader-t2b1-2.1.18.bin",
@@ -108,85 +108,27 @@
   ]
  },
  "cverif": {
-  "version": "0.1.5",
+  "version": "0.1.8",
   "work_limit": "default",
   "timeout": "10800"
  },
  "verify": {
   "groups": 7,
   "function_counts": {
-   "proved": 484,
-   "bounded": 58,
-   "unsupported": 18,
-   "mismatch": 11,
-   "inconclusive": 5,
-   "ct-violation": 1
+   "proved": 501,
+   "bounded": 61,
+   "unsupported": 15,
+   "inconclusive": 4
   },
-  "functions": 577,
-  "binary_proved_bytes": 51837,
+  "functions": 581,
+  "binary_proved_bytes": 54445,
   "binary_counted_bytes": 97903,
-  "binary_coverage": 52.94730498554692,
-  "source_proved": 7209,
-  "source_total": 8984,
+  "binary_coverage": 55.61116615425472,
+  "source_proved": 7454,
+  "source_total": 9024,
   "data_compared": 36,
   "data_issues": 0,
-  "mismatches": [
-   {
-    "name": "main",
-    "address": "0x8026314",
-    "detail": "binary calls screen_boot_stage_1 where the source is calling erase_storage"
-   },
-   {
-    "name": "fw_on_headers",
-    "address": "0x80267a4",
-    "detail": "binary calls secret_bootloader_locked where the source is calling blake2s_Init"
-   },
-   {
-    "name": "rdi_handler",
-    "address": "0x802c168",
-    "detail": "binary returns without calling wait"
-   },
-   {
-    "name": "bootargs_init",
-    "address": "0x802f260",
-    "detail": "memory at return: 4-byte value stored at 0x100081fc: source gives 0x1, binary gives 0x0 for mem[0x100081fc]=0x01 mem[0x100081fd]=0x00 mem[0x100081fe]=0x00 mem[0x100081ff]=0x00"
-   },
-   {
-    "name": "__assert_impl",
-    "address": "0x8030240",
-    "detail": "argument 1 of call #1 to strlen: source gives 0x40000, binary gives 0x8037aba for r0=0x40000"
-   },
-   {
-    "name": "__aeabi_memclr",
-    "address": "0x80359b2",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
-   },
-   {
-    "name": "__aeabi_memclr4",
-    "address": "0x80359be",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
-   },
-   {
-    "name": "__aeabi_memcpy",
-    "address": "0x80359ca",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42"
-   },
-   {
-    "name": "__aeabi_memcpy4",
-    "address": "0x80359d6",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42"
-   },
-   {
-    "name": "memcpy",
-    "address": "0x8035a0e",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x40 for r0=0xffffffff r1=0x84481048 r2=0x1 mem[0x84481048]=0x84 mem[0xffffffff]=0x40"
-   },
-   {
-    "name": "memset",
-    "address": "0x8035a1a",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08"
-   }
-  ],
+  "mismatches": [],
   "constant_time": {
    "specs": [
     "trezor-crypto",
@@ -289,26 +231,17 @@
    ],
    "dropped": [],
    "counts": {
-    "violation": 1,
-    "proved": 3,
+    "proved": 4,
     "bounded": 1
    },
    "functions": [
     {
      "name": "memzero",
      "address": "0x8034a46",
-     "claim": "violation",
-     "note": "not constant time",
+     "claim": "proved",
+     "note": "constant time",
      "checked_for": null,
-     "violation": {
-      "reason": "argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time",
-      "address": 134433350,
-      "witness": "any input",
-      "symbol": "memzero",
-      "symbol_offset": 0,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c",
-      "line": 55
-     }
+     "violation": null
     },
     {
      "name": "ECRYPT_keysetup",
@@ -346,15 +279,11 @@
   }
  },
  "findings": {
-  "verdicts": {
-   "cverif-false-alarm": 11
-  },
-  "ct_verdicts": {
-   "cverif-false-alarm": 1
-  },
-  "findings": 8,
+  "verdicts": {},
+  "ct_verdicts": {},
+  "findings": 4,
   "by_severity": {
-   "info": 8
+   "info": 4
   }
  }
 }

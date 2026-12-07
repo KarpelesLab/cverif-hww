@@ -1,31 +1,31 @@
-PROVED       system_exit_error          58 bytes     8 paths     115 ms  (modulo strlen: BOUNDED)
-PROVED       system_exit_fatal          46 bytes     4 paths      59 ms  (modulo strlen: BOUNDED)
-PROVED       error_shutdown_ex           6 bytes     8 paths     153 ms  (modulo strlen: BOUNDED)
-PROVED       error_shutdown             12 bytes     2 paths      58 ms  (modulo strlen: BOUNDED)
-PROVED       __fatal_error               6 bytes     4 paths      83 ms  (modulo strlen: BOUNDED)
-MISMATCH     __assert_impl              16 bytes     0 paths      39 ms  argument 1 of call #1 to strlen: source gives 0x40000, binary gives 0xc029d42 for r0=0x40000
-PROVED       __stack_chk_fail           12 bytes     1 paths       6 ms
-PROVED       cstr_append                50 bytes    11 paths    5319 ms
-PROVED       cstr_append_int32         124 bytes    21 paths    1406 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       cstr_append_uint32_hex     76 bytes     1 paths     225 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       uzlib_get_byte             52 bytes     5 paths     153 ms
-PROVED       uzlib_uncompress_init      28 bytes     1 paths      20 ms
-BOUNDED      uzlib_uncompress          752 bytes    43 paths  105396 ms  work limit; 43 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc0238f4); joins body-too-large  (modulo tinf_decode_trees: BOUNDED)
-BOUNDED      tinf_build_tree           140 bytes     3 paths   68522 ms  work limit; 3 paths proved; induction budget: work limit (step, cut at 0xc023678); joins unsupported-shape  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       tinf_read_bits             66 bytes    11 paths     489 ms
-PROVED       tinf_decode_symbol         92 bytes   152 paths   29864 ms
-BOUNDED      tinf_decode_trees         276 bytes   475 paths   29649 ms  path limit; 475 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo tinf_build_tree: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       __aeabi_llsl               12 bytes     3 paths     135 ms  (library: 64-bit shift left)
-MISMATCH     __aeabi_memclr             12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4            12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memcpy             12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4            12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4  (library: memcpy (run-time ABI))
-BOUNDED      strlen                     12 bytes    40 paths      68 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: strlen)
+PROVED       system_exit_error          58 bytes     8 paths      91 ms  (modulo strlen: BOUNDED)
+PROVED       system_exit_fatal          46 bytes     4 paths      47 ms  (modulo strlen: BOUNDED)
+PROVED       error_shutdown_ex           6 bytes     8 paths     115 ms  (modulo strlen: BOUNDED)
+PROVED       error_shutdown             12 bytes     1 paths       7 ms
+PROVED       __fatal_error               6 bytes     4 paths      71 ms  (modulo strlen: BOUNDED)
+PROVED       __assert_impl              16 bytes     1 paths       7 ms
+PROVED       __stack_chk_fail           12 bytes     1 paths       7 ms
+PROVED       cstr_append                50 bytes    11 paths    1543 ms
+PROVED       cstr_append_int32         124 bytes    21 paths     520 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       cstr_append_uint32_hex     76 bytes     1 paths     165 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       uzlib_get_byte             52 bytes     5 paths     108 ms
+PROVED       uzlib_uncompress_init      28 bytes     1 paths      10 ms
+BOUNDED      uzlib_uncompress          752 bytes    43 paths   41787 ms  work limit; 43 paths proved; induction body-too-large: branch depth limit (step, cut at 0xc0238f4 0xc0239e2); joins body-too-large; calls compared first: binary calls uzlib_get_byte where the source is calling tinf_read_bits  (modulo tinf_decode_trees: BOUNDED)
+BOUNDED      tinf_build_tree           140 bytes     3 paths   31596 ms  work limit; 3 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0xc023678 0xc023686 0xc023690); joins unsupported-shape  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       tinf_read_bits             66 bytes    11 paths     298 ms
+PROVED       tinf_decode_symbol         92 bytes   152 paths   14617 ms
+BOUNDED      tinf_decode_trees         276 bytes   475 paths    6273 ms  path limit; 475 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair  (modulo tinf_build_tree: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       __aeabi_llsl               12 bytes     3 paths     119 ms  (library: 64-bit shift left)
+BOUNDED      __aeabi_memclr             12 bytes    16 paths     148 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr4            12 bytes    24 paths     147 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memcpy             12 bytes    16 paths     135 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4            12 bytes    16 paths     134 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      strlen                     12 bytes    40 paths      66 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: strlen)
 
-functions:       14 proved, 4 bounded, 5 mismatched, 0 inconclusive, 0 unsupported
-                 of the proved, 8 rest only on proved functions; 6 call a function that is not
-source coverage:  93.0%  (238 of 256 statements and branches proved)
-binary coverage:   1.9%  (2069 of 106219 code bytes proved)
+functions:       15 proved, 8 bounded, 0 mismatched, 0 inconclusive, 0 unsupported
+                 of the proved, 8 rest only on proved functions; 7 call a function that is not
+source coverage:  91.8%  (235 of 256 statements and branches proved)
+binary coverage:   2.1%  (2207 of 106219 code bytes proved)
   150 of the proved bytes are constants among the code, equal to the source's
   libsys.a(vectortable.o)                                         0.6%  (4 of 624)
   bootloader-cdf74d491ddcd2b6.bootloader.d818559b1005a4fc-cgu.0.rcgu.o    0.0%  (1 of 27900)
@@ -114,9 +114,9 @@ binary coverage:   1.9%  (2069 of 106219 code bytes proved)
   libsys.a(systask.o)                                             0.0%  (0 of 850)
   libsys.a(systick.o)                                             0.9%  (4 of 424)
   libsys.a(systimer.o)                                            0.0%  (0 of 318)
-  librtl.a(error_handling.o)                                     89.7%  (140 of 156)
+  librtl.a(error_handling.o)                                    100.0%  (156 of 156)
   librtl.a(strutils.o)                                           96.8%  (240 of 248)
-  librtl.a(tinflate.o)                                           90.8%  (1403 of 1545)
+  librtl.a(tinflate.o)                                           87.7%  (1355 of 1545)
   libcrypto.a(fault_handler.o)                                    0.0%  (0 of 12)
   libcrypto.a(chacha_merged.o)                                    0.0%  (0 of 1434)
   libcrypto.a(chacha_drbg.o)                                      0.0%  (0 of 504)
@@ -128,7 +128,7 @@ binary coverage:   1.9%  (2069 of 106219 code bytes proved)
   libcrypto.a(modm-donna-32bit.o)                                 0.0%  (0 of 2614)
   libcrypto.a(memzero.o)                                        100.0%  (4 of 4)
   libcrypto.a(sha2.o)                                             0.0%  (0 of 3750)
-  libcompiler_builtins-d60c0c458de279c2.rlib(compiler_builtins-d60c0c458de279c2.compiler_builtins.e35486076ebb58e4-cgu.0.rcgu.o)   13.0%  (176 of 1352)
+  libcompiler_builtins-d60c0c458de279c2.rlib(compiler_builtins-d60c0c458de279c2.compiler_builtins.e35486076ebb58e4-cgu.0.rcgu.o)   25.6%  (346 of 1352)
   libc_nano.a(libc_a-abs.o)                                       0.0%  (0 of 8)
   libc_nano.a(libc_a-strncmp.o)                                   0.0%  (0 of 36)
   libc_nano.a(libc_a-strncpy.o)                                   0.0%  (0 of 38)
@@ -139,13 +139,13 @@ binary coverage:   1.9%  (2069 of 106219 code bytes proved)
   libsys.a(flash_layout.o)                                        0.0%  (0 of 34)
   libcrypto.a(ed25519-donna-32bit-tables.o)                       0.0%  (0 of 242)
 code by source directory:
-  (no source function)           0.3%  (286 of 104270 bytes, 108 object(s))
-  core/vendor/micropython/lib/uzlib  90.8%  (1403 of 1545 bytes, 1 object(s))
-  core/embed/rtl  94.1%  (380 of 404 bytes, 2 object(s))
+  (no source function)           0.4%  (456 of 104270 bytes, 108 object(s))
+  core/vendor/micropython/lib/uzlib  87.7%  (1355 of 1545 bytes, 1 object(s))
+  core/embed/rtl  98.0%  (396 of 404 bytes, 2 object(s))
 most unproved code, by object with source:
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/rtl-2e09e0d2d6418e81/out/librtl.a(tinflate.o)    142 bytes unproved  (90.8% proved)
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/rtl-2e09e0d2d6418e81/out/librtl.a(error_handling.o)     16 bytes unproved  (89.7% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/rtl-2e09e0d2d6418e81/out/librtl.a(tinflate.o)    190 bytes unproved  (87.7% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/rtl-2e09e0d2d6418e81/out/librtl.a(strutils.o)      8 bytes unproved  (96.8% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/rtl-2e09e0d2d6418e81/out/librtl.a(error_handling.o)      0 bytes unproved  (100.0% proved)
 no source function (not verified): 108 object(s), 104270 bytes: /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/sys-03388e2296a52e15/out/libsys.a(vectortable.o) (624), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/deps/bootloader-cdf74d491ddcd2b6.bootloader.d818559b1005a4fc-cgu.0.rcgu.o (27900), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(bootui.o) (2337), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(fw_check.o) (930), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(main.o) (726), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(ui_helpers.o) (156), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(version_check.o) (300), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(wf_firmware_update.o) (1292), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(wf_image_upload.o) (1070), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(wf_wipe_device.o) (172), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(wf_get_features.o) (64), /reproducible-build/trezor-firmware/core/embed/../build/thumbv8m.main-none-eabihf/release/build/bootloader-f2d3316248f1ca3c/out/libbootloader.a(wf_initialize.o) (64), ...
 initialised data: 4 objects compared, 0 differ
 core:            ARMv8-M Mainline with DSP, FPv5-SP FPU, from --cpu
@@ -157,9 +157,9 @@ flags in effect: -fstack-protector (95%), -g (100%)
 flags not used:  -momit-leaf-frame-pointer (80%), -fropi (85%), -frwpi (90%), -fno-jump-tables (95%), -mfloat-abi=soft (90%)
 declared only:   -fomit-frame-pointer on, -mno-unaligned-access off, -fshort-enums on, -ffunction-sections on, -fdata-sections on
 likely built as: arm-none-eabi-gcc -mcpu=cortex-m33 -mthumb -Os|-Oz -ffunction-sections -fdata-sections -fstack-protector -g
-source read as:  GCC 13.3.1, v8-M.mainline, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float (taken from the image's records; -D and -U override)
+source read as:  GCC 13.3.1, v8-M.mainline, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float, __ARM_FEATURE_CMSE 3 (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    29 (each proved to be a jump to its target; a call to one is a call to the target)
-score:           0.0 / 100
-verdict:         MISMATCH - the binary does not match the source
-not in binary:   23 source functions (142 statements and branches) have no code in this image: not verified, not counted (-v lists them)
+score:           46.9 / 100
+verdict:         no difference found
+not in binary:   23 source functions (155 statements and branches) have no code in this image: not verified, not counted (-v lists them)

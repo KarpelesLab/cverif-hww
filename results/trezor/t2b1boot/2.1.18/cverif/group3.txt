@@ -1,80 +1,80 @@
-PROVED       blake2s_Init                            148 bytes     3 paths     602 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      blake2s_Update                           12 bytes     2 paths  300042 ms  time limit; 2 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-UNSUPPORTED  blake2s_Final                           192 bytes     3 paths   99301 ms  argument 1 of call #2 to memcpy: the address of a local object escapes
-PROVED       blake2s                                 108 bytes     4 paths    4210 ms  (modulo blake2s_Update: BOUNDED, blake2s_Final: UNSUPPORTED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-CT-VIOLATION memzero                                   4 bytes     1 paths      52 ms  argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time at 0x8034a46 <memzero+0x0> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c:55): any input
-PROVED       blake2s_init_param                      168 bytes     1 paths    8748 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       blake2s_compress                       3776 bytes     1 paths    7875 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ECRYPT_keysetup                          72 bytes     2 paths   10753 ms  [constant time]
-PROVED       ECRYPT_ivsetup                           16 bytes     1 paths    1246 ms
-PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths     551 ms
-BOUNDED      ECRYPT_encrypt_bytes                   1272 bytes     9 paths  247324 ms  work limit; 9 paths proved; induction budget: work limit (base case, cut at 0x8031b8c); joins no-cut-pair  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths    1241 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
-PROVED       sha256_Transform                        488 bytes     1 paths    6226 ms  (modulo memset: MISMATCH)  [constant time]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       sha256_Init                               8 bytes     2 paths     158 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
-BOUNDED      sha256_Update                           238 bytes    11 paths  276364 ms  work limit; 11 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0x8034cd8 0x8034cf8 0x8034d4c); joins no-cut-pair  (modulo memcpy: MISMATCH)
-PROVED       sha256_Final                            160 bytes     3 paths   10245 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
-BOUNDED      sha512_Transform                       1244 bytes     0 paths  109567 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair  (modulo memset: MISMATCH)  [constant time on the explored paths only]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       sha512_Init                               8 bytes     2 paths     236 ms  (modulo memzero: CT-VIOLATION, memcpy: MISMATCH)
-BOUNDED      sha512_Update                           346 bytes     9 paths  285226 ms  work limit; 9 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x8035364 0x803538a 0x803540c); joins step-failed  (modulo sha512_Transform: BOUNDED, memcpy: MISMATCH)
-PROVED       sha512_Final                            186 bytes     3 paths   28530 ms  (modulo memzero: CT-VIOLATION, sha512_Transform: BOUNDED, memcpy: MISMATCH)
-PROVED       chacha_drbg_init                         96 bytes     1 paths    1591 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       chacha_drbg_generate                     52 bytes     3 paths     379 ms
-PROVED       chacha_drbg_reseed                      236 bytes     7 paths   29342 ms  (modulo memzero: CT-VIOLATION, sha256_Update: BOUNDED, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       chacha_drbg_update                      120 bytes     2 paths    2372 ms  (modulo memzero: CT-VIOLATION, ECRYPT_encrypt_bytes: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       consteq                                  60 bytes     7 paths    1241 ms  [constant time (every loop iteration, by induction)]
-PROVED       curve25519_copy                          42 bytes     1 paths    2084 ms
-PROVED       curve25519_add                           84 bytes     1 paths    3570 ms
-PROVED       curve25519_add_after_basic              170 bytes     1 paths    5293 ms
-PROVED       curve25519_add_reduce                     4 bytes     1 paths    8118 ms
-PROVED       curve25519_sub                          176 bytes     1 paths    6197 ms
-PROVED       curve25519_sub_after_basic              230 bytes     1 paths    6615 ms
-PROVED       curve25519_sub_reduce                     4 bytes     1 paths    9826 ms
-PROVED       curve25519_neg                          168 bytes     1 paths    4692 ms
-BOUNDED      curve25519_mul                         1140 bytes     0 paths   58878 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square                       722 bytes     0 paths   46143 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square_times                 740 bytes     0 paths   89781 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
-PROVED       curve25519_expand                       122 bytes     1 paths    2989 ms
-PROVED       curve25519_contract                     668 bytes     1 paths    9014 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       curve25519_swap_conditional             186 bytes     1 paths    7186 ms
-BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  314018 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair  (modulo memset: MISMATCH)
-BOUNDED      curve25519_recip                        180 bytes     0 paths  313173 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths  312871 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       reduce256_modm                          288 bytes     1 paths     423 ms
-BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  212240 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
-PROVED       expand256_modm                          484 bytes     2 paths    6514 ms  (modulo barrett_reduce256_modm: BOUNDED, memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       expand_raw256_modm                      184 bytes     1 paths     286 ms
-PROVED       is_reduced256_modm                       60 bytes     1 paths  154227 ms
-BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  300097 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths    1062 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths    1067 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_full_to_pniels                   64 bytes     1 paths    3439 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_double_p1p1                     184 bytes     1 paths    4576 ms  (modulo curve25519_square: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pnielsadd_p1p1                  288 bytes     1 paths    6756 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_double                           72 bytes     1 paths    1342 ms  (modulo memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pnielsadd                       332 bytes     1 paths    9376 ms  (modulo curve25519_mul: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pack                            144 bytes     1 paths    2188 ms  (modulo curve25519_mul: BOUNDED, curve25519_recip: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_unpack_negative_vartime         416 bytes     5 paths   26505 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_pow_two252m3: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_set_neutral                      18 bytes     1 paths      70 ms  (modulo memzero: CT-VIOLATION)
-BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  300918 ms  time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join
-UNSUPPORTED  ed25519_sign_open                       232 bytes     0 paths    2040 ms  memory at return: 4-byte value stored at (16*zext32((SP0 - 521)[31:4]) + 160): the address of a local object escapes
-PROVED       ed25519_cosi_combine_publickeys         200 bytes     9 paths   42685 ms  (modulo memcpy: MISMATCH, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ed25519_hram                            104 bytes     1 paths    4115 ms  (modulo sha512_Update: BOUNDED, memset: MISMATCH)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       U8TO32_LE                                 4 bytes     1 paths     114 ms
-PROVED       __aeabi_llsl                             12 bytes     3 paths     132 ms  (library: 64-bit shift left)
-MISMATCH     __aeabi_memclr                           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4                          12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memcpy                           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4                          12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x4, binary gives 0x42 for r0=0xffffffff r1=0x86181048 r2=0x1 mem[0x86181048]=0x04 mem[0xffffffff]=0x42  (library: memcpy (run-time ABI))
-MISMATCH     memcpy                                   12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x84, binary gives 0x40 for r0=0xffffffff r1=0x84481048 r2=0x1 mem[0x84481048]=0x84 mem[0xffffffff]=0x40  (library: memcpy)
-MISMATCH     memset                                   12 bytes     1 paths       1 ms  memory at return: 1-byte value stored at r0: source gives 0xa2, binary gives 0x8 for r0=0xffffffff r1=0xa2 r2=0x1 mem[0xffffffff]=0x08  (library: memset)
+PROVED       blake2s_Init                            148 bytes     3 paths     352 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s_Update                           12 bytes     9 paths    3810 ms  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
+PROVED       blake2s_Final                           192 bytes     5 paths    5429 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s                                 108 bytes     3 paths     643 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       memzero                                   4 bytes     1 paths      52 ms  [constant time]
+PROVED       blake2s_init_param                      168 bytes     1 paths    4661 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s_compress                       3776 bytes     1 paths    3801 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ECRYPT_keysetup                          72 bytes     2 paths    5591 ms  [constant time]
+PROVED       ECRYPT_ivsetup                           16 bytes     1 paths     974 ms
+PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths     485 ms
+BOUNDED      ECRYPT_encrypt_bytes                   1272 bytes     9 paths  155238 ms  work limit; 9 paths proved; induction budget: work limit (base case, cut at 0x8031b8c); joins no-cut-pair  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths    1190 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
+PROVED       sha256_Transform                        488 bytes     1 paths    2721 ms  (modulo memset: BOUNDED)  [constant time]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       sha256_Init                               8 bytes     2 paths     136 ms  (modulo memcpy: BOUNDED)
+BOUNDED      sha256_Update                           238 bytes    11 paths  141594 ms  work limit; 11 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0x8034cd8 0x8034cf8 0x8034d4c); joins no-cut-pair  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
+PROVED       sha256_Final                            160 bytes     3 paths    4600 ms  (modulo memcpy: BOUNDED)
+BOUNDED      sha512_Transform                       1244 bytes     0 paths  102813 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair  (modulo memset: BOUNDED)  [constant time on the explored paths only]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       sha512_Init                               8 bytes     2 paths     145 ms  (modulo memcpy: BOUNDED)
+BOUNDED      sha512_Update                           346 bytes     9 paths  139772 ms  work limit; 9 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x8035364 0x803538a 0x803540c); joins step-failed  (modulo sha512_Transform: BOUNDED, memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
+PROVED       sha512_Final                            186 bytes     3 paths   11330 ms  (modulo sha512_Transform: BOUNDED, memcpy: BOUNDED)
+PROVED       chacha_drbg_init                         96 bytes     1 paths     830 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_generate                     52 bytes     3 paths     318 ms
+PROVED       chacha_drbg_reseed                      236 bytes     7 paths    4968 ms  (modulo sha256_Update: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_update                      120 bytes     2 paths    1107 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       consteq                                  60 bytes     7 paths     885 ms  [constant time (every loop iteration, by induction)]
+PROVED       curve25519_copy                          42 bytes     1 paths    1495 ms
+PROVED       curve25519_add                           84 bytes     1 paths    2201 ms
+PROVED       curve25519_add_after_basic              170 bytes     1 paths    2894 ms
+PROVED       curve25519_add_reduce                     4 bytes     1 paths    4303 ms
+PROVED       curve25519_sub                          176 bytes     1 paths    3391 ms
+PROVED       curve25519_sub_after_basic              230 bytes     1 paths    3746 ms
+PROVED       curve25519_sub_reduce                     4 bytes     1 paths    5217 ms
+PROVED       curve25519_neg                          168 bytes     1 paths    2889 ms
+BOUNDED      curve25519_mul                         1140 bytes     0 paths   51763 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square                       722 bytes     0 paths   45249 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square_times                 740 bytes     0 paths   84765 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+PROVED       curve25519_expand                       122 bytes     1 paths    1657 ms
+PROVED       curve25519_contract                     668 bytes     1 paths    3895 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       curve25519_swap_conditional             186 bytes     1 paths    4075 ms
+BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  163738 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two5mtwo0_two250mtwo0.t0#1@1, binary passes (16*zext32((SP0 - 105)[31:4]) + 48) which is not a fixed  (modulo memset: BOUNDED)
+BOUNDED      curve25519_recip                        180 bytes     0 paths  179924 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_recip.a#2@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 96) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths  179815 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two252m3.c#3@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 48) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       reduce256_modm                          288 bytes     1 paths     130 ms
+BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  141913 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: memory at call #1 to reduce256_modm: 4-byte value stored at r0: prover gave up
+PROVED       expand256_modm                          484 bytes     2 paths    1994 ms  (modulo barrett_reduce256_modm: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       expand_raw256_modm                      184 bytes     1 paths     148 ms
+PROVED       is_reduced256_modm                       60 bytes     1 paths   48894 ms
+BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  236222 ms  work limit; 0 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at hv0.m3.32: source gives 0x3, binary gives 0x0 for r0=0x88bff40e r1=0xffffe8f8 r2=0x18 mem[0x80000000]=0x03 (step, cut at 0x8034996 0x8034996 0x80349b4 0x8034996 0x80349d4 0x8034a1c 0x8034a00 0x80349de 0x80349d4 0x8034a1c 0x8034a00 0x80349de 0x80349d4 0x8034a1c 0x8034a00 0x80349de 0x8034996 0x8034996 0x8034996); joins no-cut-pair
+PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths     312 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths     323 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_full_to_pniels                   64 bytes     1 paths    1532 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double_p1p1                     184 bytes     1 paths    1900 ms  (modulo curve25519_square: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd_p1p1                  288 bytes     1 paths    2354 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_double                           72 bytes     1 paths     238 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd                       332 bytes     1 paths    2881 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pack                            144 bytes     1 paths     680 ms  (modulo curve25519_mul: BOUNDED, curve25519_recip: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_unpack_negative_vartime         416 bytes     5 paths    4790 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_pow_two252m3: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_set_neutral                      18 bytes     1 paths      57 ms
+BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  541545 ms  work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: binary calls abs where the source is calling ge25519_pnielsadd_p1p1  (modulo curve25519_mul: BOUNDED, contract256_slidingwindow_modm: BOUNDED, memset: BOUNDED)
+PROVED       ed25519_sign_open                       232 bytes     5 paths    4941 ms  (modulo ge25519_double_scalarmult_vartime: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ed25519_cosi_combine_publickeys         200 bytes     9 paths    5397 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ed25519_hram                            104 bytes     1 paths     461 ms  (modulo sha512_Update: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       U8TO32_LE                                 4 bytes     1 paths     110 ms
+PROVED       __aeabi_llsl                             12 bytes     3 paths     246 ms  (library: 64-bit shift left)
+BOUNDED      __aeabi_memclr                           12 bytes    16 paths     323 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr4                          12 bytes    24 paths     311 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memcpy                           12 bytes    12 paths     282 ms  work limit; 12 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4                          12 bytes    16 paths     274 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      memcpy                                   12 bytes    12 paths     199 ms  work limit; 12 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy)
+BOUNDED      memset                                   12 bytes    16 paths     204 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memset)
 
-functions:       47 proved, 14 bounded, 6 mismatched, 0 inconclusive, 2 unsupported
-constant time:   3 proved, 1 bounded, 1 violations, 0 not established
-                 of the proved, 20 rest only on proved functions; 27 call a function that is not
+functions:       51 proved, 19 bounded, 0 mismatched, 0 inconclusive, 0 unsupported
+constant time:   4 proved, 1 bounded, 0 violations, 0 not established
+                 of the proved, 22 rest only on proved functions; 29 call a function that is not
                  1 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
-source coverage:  75.1%  (2073 of 2759 statements and branches proved)
-binary coverage:  14.4%  (14046 of 97394 code bytes proved)
+source coverage:  76.9%  (2123 of 2759 statements and branches proved)
+binary coverage:  15.1%  (14710 of 97392 code bytes proved)
   1060 of the proved bytes are constants among the code, equal to the source's
   libsys.a(vectortable.o)                                         0.9%  (4 of 432)
   bootloader-7965b95f13f2c1b3.bootloader.6d83235466576e18-cgu.0.rcgu.o    0.0%  (0 of 27916)
@@ -159,18 +159,18 @@ binary coverage:  14.4%  (14046 of 97394 code bytes proved)
   librtl.a(strutils.o)                                            0.0%  (0 of 246)
   librtl.a(tinflate.o)                                            0.0%  (0 of 1541)
   libcrypto.a(fault_handler.o)                                    0.0%  (0 of 12)
-  libcrypto.a(blake2s.o)                                         93.6%  (4236 of 4524)
+  libcrypto.a(blake2s.o)                                         99.6%  (4502 of 4522)
   libcrypto.a(chacha_merged.o)                                   99.6%  (1424 of 1430)
   libcrypto.a(chacha_drbg.o)                                     97.6%  (490 of 502)
   libcrypto.a(consteq.o)                                        100.0%  (58 of 58)
   libcrypto.a(curve25519-donna-32bit.o)                          41.5%  (1848 of 4454)
   libcrypto.a(curve25519-donna-helpers.o)                         0.0%  (0 of 576)
   libcrypto.a(ed25519-donna-impl-base.o)                         77.0%  (1604 of 2084)
-  libcrypto.a(ed25519.o)                                         55.1%  (294 of 534)
+  libcrypto.a(ed25519.o)                                         97.8%  (522 of 534)
   libcrypto.a(modm-donna-32bit.o)                                39.9%  (1052 of 2634)
   libcrypto.a(memzero.o)                                        100.0%  (4 of 4)
   libcrypto.a(sha2.o)                                            66.7%  (2498 of 3746)
-  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)   11.7%  (158 of 1352)
+  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)   24.3%  (328 of 1352)
   libc_nano.a(libc_a-abs.o)                                       0.0%  (0 of 8)
   libc_nano.a(libc_a-strncmp.o)                                   0.0%  (0 of 36)
   libc_nano.a(libc_a-strncpy.o)                                   0.0%  (0 of 38)
@@ -181,9 +181,9 @@ binary coverage:  14.4%  (14046 of 97394 code bytes proved)
   libsys.a(flash_layout.o)                                        0.0%  (0 of 34)
   libcrypto.a(ed25519-donna-32bit-tables.o)                     100.0%  (280 of 280)
 code by source directory:
-  (no source function)           0.7%  (538 of 76848 bytes, 93 object(s))
-  core/vendor/trezor-crypto/ed25519-donna  46.7%  (4798 of 10282 bytes, 5 object(s))
-  core/vendor/trezor-crypto  82.5%  (7286 of 8834 bytes, 5 object(s))
+  (no source function)           0.9%  (708 of 76848 bytes, 93 object(s))
+  core/vendor/trezor-crypto/ed25519-donna  48.9%  (5026 of 10282 bytes, 5 object(s))
+  core/vendor/trezor-crypto  85.5%  (7552 of 8832 bytes, 5 object(s))
   core/vendor/trezor-crypto/chacha20poly1305  99.6%  (1424 of 1430 bytes, 1 object(s))
 most unproved code, by object with source:
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(curve25519-donna-32bit.o)   2606 bytes unproved  (41.5% proved)
@@ -191,9 +191,9 @@ most unproved code, by object with source:
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(sha2.o)   1248 bytes unproved  (66.7% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(curve25519-donna-helpers.o)    576 bytes unproved  (0.0% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(ed25519-donna-impl-base.o)    480 bytes unproved  (77.0% proved)
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(blake2s.o)    288 bytes unproved  (93.6% proved)
-  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(ed25519.o)    240 bytes unproved  (55.1% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(blake2s.o)     20 bytes unproved  (99.6% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(chacha_drbg.o)     12 bytes unproved  (97.6% proved)
+  /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(ed25519.o)     12 bytes unproved  (97.8% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(chacha_merged.o)      6 bytes unproved  (99.6% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(consteq.o)      0 bytes unproved  (100.0% proved)
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-d41553a994e71bff/out/libcrypto.a(memzero.o)      0 bytes unproved  (100.0% proved)
@@ -211,6 +211,6 @@ likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -ffunction-se
 source read as:  GCC 13.3.1, v7E-M, optimising for size, __STDC_VERSION__ 201112, freestanding, hard float (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    23 (each proved to be a jump to its target; a call to one is a call to the target)
-score:           0.0 / 100
-verdict:         MISMATCH - the binary does not match the source
+score:           46.0 / 100
+verdict:         no difference found
 not in binary:   85 source functions (1323 statements and branches) have no code in this image: not verified, not counted (-v lists them)

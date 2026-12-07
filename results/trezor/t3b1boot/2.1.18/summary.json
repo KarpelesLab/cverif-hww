@@ -1,7 +1,7 @@
 {
  "target": "trezor/t3b1boot",
  "version": "2.1.18",
- "date": "2026-12-06",
+ "date": "2026-12-08",
  "published": {
   "url": "https://data.trezor.io/bootloader/t3b1/bootloader-t3b1-2.1.18.bin",
   "file": "bootloader-t3b1-2.1.18.bin",
@@ -108,85 +108,27 @@
   ]
  },
  "cverif": {
-  "version": "0.1.5",
+  "version": "0.1.8",
   "work_limit": "default",
   "timeout": "10800"
  },
  "verify": {
   "groups": 7,
   "function_counts": {
-   "proved": 536,
+   "proved": 553,
    "inconclusive": 7,
-   "bounded": 59,
-   "unsupported": 22,
-   "mismatch": 11,
-   "ct-violation": 1
+   "bounded": 62,
+   "unsupported": 18
   },
-  "functions": 636,
-  "binary_proved_bytes": 57454,
+  "functions": 640,
+  "binary_proved_bytes": 60250,
   "binary_counted_bytes": 106801,
-  "binary_coverage": 53.79537644778607,
-  "source_proved": 7720,
-  "source_total": 9950,
+  "binary_coverage": 56.413329463207276,
+  "source_proved": 7983,
+  "source_total": 9994,
   "data_compared": 36,
   "data_issues": 0,
-  "mismatches": [
-   {
-    "name": "main",
-    "address": "0xc0163c0",
-    "detail": "binary calls screen_boot_stage_1 where the source is calling erase_storage"
-   },
-   {
-    "name": "fw_on_headers",
-    "address": "0xc016860",
-    "detail": "binary calls secret_keys_present_any where the source is calling hash_processor_sha256_init"
-   },
-   {
-    "name": "bootargs_set",
-    "address": "0xc022314",
-    "detail": "memory at return: 4-byte value stored at 0x3002ff04: source gives 0x0, binary gives 0x80000006 for r1=0x80000006 mem[0x300325fc]=0x00"
-   },
-   {
-    "name": "bootargs_init",
-    "address": "0xc0223b0",
-    "detail": "memory at return: 4-byte value stored at 0x3003262c: source gives 0x7fffffff, binary gives 0x80000000 for mem[0x3002ff04]=0x00 mem[0x3002ff05]=0x00 mem[0x3002ff06]=0x00 mem[0x3002ff07]=0x80 mem[0x3003262c]=0xff mem[0x3003262d]=0xff mem[0x3003262e]=0xff mem[0x3003262f]=0x7f"
-   },
-   {
-    "name": "__assert_impl",
-    "address": "0xc023554",
-    "detail": "argument 1 of call #1 to strlen: source gives 0x40000, binary gives 0xc029d42 for r0=0x40000"
-   },
-   {
-    "name": "__aeabi_memclr",
-    "address": "0xc027b1e",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
-   },
-   {
-    "name": "__aeabi_memclr4",
-    "address": "0xc027b2a",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02"
-   },
-   {
-    "name": "__aeabi_memcpy",
-    "address": "0xc027b36",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4"
-   },
-   {
-    "name": "__aeabi_memcpy4",
-    "address": "0xc027b42",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0xe4 for r0=0xffffffff r1=0x82281008 r2=0x1 mem[0x82281008]=0x00 mem[0xffffffff]=0xe4"
-   },
-   {
-    "name": "memcpy",
-    "address": "0xc027b7a",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x46, binary gives 0x80 for r0=0xffffffff r1=0x86281008 r2=0x1 mem[0x86281008]=0x46 mem[0xffffffff]=0x80"
-   },
-   {
-    "name": "memset",
-    "address": "0xc027b86",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x50, binary gives 0x85 for r0=0xffffffff r1=0x50 r2=0x1 mem[0xffffffff]=0x85"
-   }
-  ],
+  "mismatches": [],
   "constant_time": {
    "specs": [
     "trezor-crypto",
@@ -289,9 +231,8 @@
    ],
    "dropped": [],
    "counts": {
-    "proved": 3,
-    "bounded": 1,
-    "violation": 1
+    "proved": 4,
+    "bounded": 1
    },
    "functions": [
     {
@@ -321,18 +262,10 @@
     {
      "name": "memzero",
      "address": "0xc026bae",
-     "claim": "violation",
-     "note": "not constant time",
+     "claim": "proved",
+     "note": "constant time",
      "checked_for": null,
-     "violation": {
-      "reason": "argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time",
-      "address": 201485230,
-      "witness": "any input",
-      "symbol": "memzero",
-      "symbol_offset": 0,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/memzero.c",
-      "line": 55
-     }
+     "violation": null
     },
     {
      "name": "consteq",
@@ -346,15 +279,11 @@
   }
  },
  "findings": {
-  "verdicts": {
-   "cverif-false-alarm": 11
-  },
-  "ct_verdicts": {
-   "cverif-false-alarm": 1
-  },
-  "findings": 8,
+  "verdicts": {},
+  "ct_verdicts": {},
+  "findings": 5,
   "by_severity": {
-   "info": 8
+   "info": 5
   }
  }
 }

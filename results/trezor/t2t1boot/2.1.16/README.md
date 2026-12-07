@@ -1,48 +1,22 @@
 # trezor/t2t1boot 2.1.16
 
-Verified on 2026-12-06 with cverif 0.1.5.
+Verified on 2026-12-08 with cverif 0.1.8.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 468 proved, 66 bounded, 18 mismatch, 4 inconclusive, 21 unsupported |
-| code bytes proved | 49875 of 123041 (40.5%) |
-| source statements and branches proved | 6679 of 9342 (71.5%) |
-| initialised data | 111 objects compared, 0 differ |
-
-### Mismatches
-
-Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
-
-Verdicts: 18 cverif-false-alarm.
-
-- `rdi_handler` at 0x802b0a4: binary returns without calling wait (**cverif-false-alarm**, atomics)
-- `bootargs_init` at 0x802bd74: memory at return: 4-byte value stored at 0x10004744: source gives 0x1, binary gives 0x0 for mem[0x1000400c]=0xff mem[0x1000400d]=0xff mem[0x1000400e]=0xff mem[0x1000400f]=0x7f mem[0x100046c4]=0xff mem[0x100046c5]=0xff mem[0x100046c6]=0xff mem[0x100046c7]=0x7f (**cverif-false-alarm**, boot-command-64bit)
-- `HAL_PCD_MspInit` at 0x802d9f4: binary reads 4 byte(s) of the peripheral register at 0x40023830 (instruction at 0x802da12) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_MspDeInit` at 0x802db08: binary reads 4 byte(s) of the peripheral register at 0x40023834 (instruction at 0x802db12) where the source makes no such access (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SetupStageCallback` at 0x802db40: binary calls USBD_LL_StallEP, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DataOutStageCallback` at 0x802db4c: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DataInStageCallback` at 0x802db5e: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SOFCallback` at 0x802db6e: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_ResetCallback` at 0x802db76: binary calls USBD_LL_OpenEP, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_SuspendCallback` at 0x802db96: memory at return: 1-byte value stored at (mem0.32[(r0 + 1004)] + 509): source gives 0x7f, binary gives 0x80 for r0=0x808080ab mem[0x1000400c]=0x80 mem[0x1000400d]=0x80 mem[0x1000400e]=0x80 mem[0x1000400f]=0x80 mem[0x100046c4]=0x80 mem[0x100046c5]=0x80 mem[0x100046c6]=0x80 mem[0x100046c7]=0x80 (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_ResumeCallback` at 0x802db9e: memory at return: 1-byte value stored at (mem0.32[(r0 + 1004)] + 508): source gives 0x7f, binary gives 0x80 for r0=0x808081a5 mem[0x1000400c]=0x80 mem[0x1000400d]=0x80 mem[0x1000400e]=0x80 mem[0x1000400f]=0x80 mem[0x100046c4]=0x80 mem[0x100046c5]=0x80 mem[0x100046c6]=0x80 mem[0x100046c7]=0x80 (**cverif-false-alarm**, weak-callbacks)
-- `HAL_PCD_DisconnectCallback` at 0x802dbbe: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, weak-callbacks)
-- `memcpy` at 0x8038de6: memory at return: 1-byte value stored at r0: source gives 0x12, binary gives 0x1 for r0=0xffffffff r1=0x822a1048 r2=0x1 mem[0x822a1048]=0x12 mem[0xffffffff]=0x01 (**cverif-false-alarm**, aeabi-mem)
-- `memset` at 0x80390de: memory at return: 1-byte value stored at r0: source gives 0x10, binary gives 0x0 for r0=0xffffffff r1=0x10 r2=0x1 mem[0xffffffff]=0x00 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memcpy` at 0x8039130: memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0x6281048 r2=0x1 mem[0x6281048]=0x20 mem[0xffffffff]=0x02 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memcpy4` at 0x8039154: memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0x6281048 r2=0x1 mem[0x6281048]=0x20 mem[0xffffffff]=0x02 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memclr` at 0x803919e: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x4 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x04 (**cverif-false-alarm**, aeabi-mem)
-- `__aeabi_memclr4` at 0x80391b8: memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x4 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x04 (**cverif-false-alarm**, aeabi-mem)
+| functions | 519 proved, 66 bounded, 5 inconclusive, 18 unsupported |
+| code bytes proved | 55503 of 123008 (45.1%) |
+| source statements and branches proved | 7472 of 9560 (78.2%) |
+| initialised data | 113 objects compared, 0 differ |
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 61 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 1 bounded, 2 proved, 1 violation.
+Claims: 1 bounded, 3 proved.
 
-- `memzero`: argument 1 of the call to explicit_bzero points to secret memory, and explicit_bzero is not known to be constant time (vendor/trezor-crypto/memzero.c:55) (**cverif-false-alarm**, ct-memzero)
 
 ## Chain of evidence
 

@@ -25,65 +25,15 @@
    "severity": "info",
    "confidence": "high",
    "title": "Read as secure code (-mcmse)",
-   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. `verify.py` passes `-D__ARM_FEATURE_CMSE=3`."
+   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. cverif 0.1.8 takes `-mcmse` itself (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`)."
   },
   {
-   "id": "boot-command-64bit",
-   "kind": "mismatch-triage",
+   "id": "coverage",
+   "kind": "coverage",
    "severity": "info",
-   "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` makes `boot_command_t` 64-bit: `g_boot_command` is 8 bytes, commands are passed and returned in `r0:r1`. cverif reads the type as 32-bit (KarpelesLab/cverif#19): the upper word of a stored command (2 for `POWER_OFF` in `reboot_to_off`, 0 otherwise) is missing in the source, and the binary's test of the returned upper word (`r1 != 0` after `bootargs_get_command` in `main`, `fw_on_headers`) is one the source lacks. `reboot_with_rsod`'s counterexample also puts `pminfo` (196 bytes at `0x2fffff44`) right below `g_boot_command`, overlapping nothing the source distinguishes but the upper word.",
-   "cverif_issue": 19,
-   "functions": [
-    "bootargs_init",
-    "bootargs_set",
-    "fw_on_headers",
-    "main"
-   ]
-  },
-  {
-   "id": "icf-fatal-error",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "__assert_impl calls system_exit_fatal: identical functions folded",
-   "summary": "`rtl/error_handling.c` defines `system_exit_fatal(message, file, line)` and `__fatal_error(msg, file, line)` with the same body; GCC's identical-code folding (`-fipa-icf`, on at `-Os`) made `__fatal_error` a call to `system_exit_fatal`, and `__assert_impl` calls `system_exit_fatal(\"Assert\", file, line)` directly: the same code with the source's arguments. cverif compares it as a different callee (KarpelesLab/cverif#24).",
-   "functions": [
-    "__assert_impl"
-   ],
-   "cverif_issue": 24
-  },
-  {
-   "id": "aeabi-mem",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's own frame",
-   "summary": "These are Rust `compiler_builtins` thunks with no C source, compared with cverif's library model. The counterexample puts the destination at 0xffffffff so that the thunk's `push {r7, lr}` writes the same byte: an object overlapping the callee's new stack frame, which no C caller can produce.",
-   "functions": [
-    "__aeabi_memclr",
-    "__aeabi_memclr4",
-    "__aeabi_memcpy",
-    "__aeabi_memcpy4",
-    "memcpy",
-    "memset"
-   ]
-  },
-  {
-   "id": "ct-memzero",
-   "kind": "ct-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "memzero calls explicit_bzero on secret memory",
-   "summary": "`memzero` is `explicit_bzero(pnt, len)`. newlib's `explicit_bzero` falls through into `bzero`, which tail-calls `memset` (the `compiler_builtins` one): its branches depend on the pointer's alignment and the length, never on the bytes it overwrites. cverif has no constant-time knowledge of the library function.",
-   "functions": [
-    "memzero"
-   ]
+   "title": "Verified with cverif 0.1.8; no mismatch left",
+   "summary": "cverif 0.1.8 (7 flag groups, core Cortex-M33): 553 functions proved (536 with 0.1.5), 79.9% of the C source's statements and branches (77.6%), 56.4% of the counted code bytes (53.8%), the rest being mostly Rust; 36 initialised-data objects compared, none differs. The assembly units (`header.S`, `vectortable.S`) are read now (with 0.1.5 the bundle's preprocessed copies kept `-g3` `#define` lines and cverif skipped them): `default_handler`, `ensure_thread_mode`, `BusFault_Handler` and the other handlers it aliases are proved; `reset_handler`, `UNSUPPORTED` with 0.1.5 on its `msr` instruction, is proved too. Every unit is read. Not verified: 18 functions `UNSUPPORTED` (22): naked functions and inline assembly (`clear_unused_stack`, `call_with_new_stack`, `jump_to_vectbl`, the fault handlers, `system_emergency_rescue`, `MRS control_ns` in `erase_areas` (`BOUNDED` with 0.1.5), `systask_exit_fault_ex`, `systask_exit_fault` and `nmi_handler`); five system-timer functions on a `volatile uint64_t` (KarpelesLab/cverif#73); `init_linker_sections` (`_data_section_start` not located); `run_image_upload`, the firmware-upload loop: GCC zero-fills its `upload_engine_t e = { ... }` with a call to `memset`, and next to the 128 KiB `memset` of `chunk_buffer` cverif rejects that call (\"the address of a local object escapes\", KarpelesLab/cverif#97; the same with 0.1.5). 7 `INCONCLUSIVE` (prover gave up; `decode_field`, specialised by GCC, differs on its own and not all its callers are proved; `USBD_StdDevReq` is an internal error, KarpelesLab/cverif#71), 62 `BOUNDED`. With 0.1.8 the mismatches go from 11 to 0; gone, each function now proved or bounded: the 64-bit `boot_command_t` (`bootargs_init`, `main`, `fw_on_headers`, `bootargs_set`; KarpelesLab/cverif#19), `__assert_impl` calling `system_exit_fatal` after identical-code folding (KarpelesLab/cverif#24), and the Rust `compiler_builtins` memory wrappers `memcpy`/`memset`/`__aeabi_mem*` (counterexamples wrapping round the address space)."
   },
   {
    "id": "constant-time",
@@ -91,7 +41,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. The one violation reported, `memzero` passing secret memory to `explicit_bzero`, is a library call whose timing depends on alignment and length only (above)."
+   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.8, `ECRYPT_keysetup` (key setup of the ChaCha-based random generator), `memzero` and `sha256_Transform` are proved constant time, and so is `consteq` (every loop iteration, by induction); `sha512_Transform` is constant time on every path explored before the time limit. With 0.1.5 the one violation reported was `memzero` passing secret memory to newlib's `explicit_bzero` (whose timing depends on alignment and length only), gone with 0.1.8."
   }
  ]
 }
