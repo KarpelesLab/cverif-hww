@@ -20,5 +20,5 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [trezor/t3b1boot](trezor/t3b1boot/2.1.18/) | 2.1.18 | yes | yes | 536 / 636 | 53.8% | 11 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |
 | [trezor/t3t1](trezor/t3t1/2.13.1/) | 2.13.1 | yes | yes | 2178 / 2676 | 65.6% | 8 | 0 | 0.1.8 | 2026-12-08 |
 | [trezor/t3t1boot](trezor/t3t1boot/2.1.16/) | 2.1.16 | yes | yes | 567 / 665 | 45.0% | 1 | 0 | 0.1.8 | 2026-12-08 |
-| [trezor/t3w1](trezor/t3w1/2.13.1/) | 2.13.1 | yes | yes | 2792 / 3517 | 25.8% | 67 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |
+| [trezor/t3w1](trezor/t3w1/2.13.1/) | 2.13.1 | yes | yes | 2932 / 3587 | 49.0% | 13 | 0 | 0.1.8 | 2026-12-08 |
 | [trezor/t3w1boot](trezor/t3w1boot/2.1.16/) | 2.1.16 | yes | n/a | 790 / 983 | 41.7% | 35 | 0 | **0.1.5** (pin 0.1.8: rerun) | 2026-12-06 |
