@@ -234,7 +234,11 @@ Constant time, 137 violations (16 with 0.1.5): the same `bn_cmov`/`bn_cnegate` a
 branch as in the bootloader (built without `NDEBUG`), now reported by cverif itself:
 **low-severity timing leak**, reached here with the ephemeral ECDH keys of the SE session and
 of the SCP11 channel to the Lite card (signing is done in the SE). `pmult[digit]` loads are
-in DTCM (info). The rest: key-validity checks, SE frame lengths and status words, the PIN's
+in DTCM (info). Not reported by cverif but found by inspection: Gladman AES's tables (20 KB)
+are in internal flash in the firmware (unlike the bootloader, where they are in DTCM), and
+the firmware enables the 16 KB D-cache (`trezorhal/flash.c:122`), so the SE channel's AES
+under the session key indexes cached flash with key and state bytes: **low-severity timing
+leak**, the class found in Trezor One, KeepKey and the Trezor Safe 5/7. The rest: key-validity checks, SE frame lengths and status words, the PIN's
 length (shown on screen anyway), the RNG's continuous test and libsecp256k1's public-key
 code (by design); the ChaCha20 counter and AES round count (spec too broad); `umull` on the
 Cortex-M7 (no published timing; taken as fixed-latency), the assembly field multiply, header

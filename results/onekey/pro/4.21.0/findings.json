@@ -481,6 +481,15 @@
    ]
   },
   {
+   "id": "ct-aes-flash-tables",
+   "kind": "security",
+   "severity": "low",
+   "confidence": "medium",
+   "title": "AES table lookups in flash behind the enabled D-cache (by inspection)",
+   "summary": "Gladman's table-based AES (`aescrypt.c`, `aeskey.c`) indexes its 4 KB tables (`t_fn`, `t_fl`, `t_in`, `t_il`, `t_im`: 20 KB at `0x0814a770`, in internal flash) with key and state bytes, and the firmware enables the Cortex-M7's 16 KB data cache (`SCB_EnableDCache`, `trezorhal/flash.c:122`), so a lookup's latency may depend on whether its line is cached. The SE channel (`se_thd89.c:144`, `:187`) encrypts with these lookups under the session key, and its payload carries the PIN and passphrase. cverif does not report it (`aes_encrypt` is flagged first for the round-count branch, `ct-aes-encrypt-length`; `aes_encrypt_key128` is `BOUNDED`): this is from the disassembly and the source. Same class as the Trezor One, KeepKey and Trezor Safe 5/7 AES findings. Low severity: a few cycles per lookup, local timing only; not measured. (The Pro bootloader's tables are in DTCM, which is not cached.)",
+   "functions": []
+  },
+  {
    "id": "ct-se-wire",
    "kind": "ct-triage",
    "severity": "info",
