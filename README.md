@@ -29,7 +29,7 @@ how it is done, and the [results](results/).
 | Vendor | Target | Firmware | Status |
 |---|---|---|---|
 | Trezor | `trezor/t1b1` Model One | legacy, C, Cortex-M3 | reproduces (1.14.3); cverif 0.1.5: 946 functions proved, 65.4% of code bytes; 16 mismatches, 14 cverif false alarms and 2 needing undefined behaviour; constant time: low-severity timing dependence of the Cortex-M3's variable-time multiplies (`umull`/`umlal`) on secret limbs in `bn_multiply`, curve25519 and libsecp256k1, and AES table lookups in flash behind the enabled ART data cache (low) |
-| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.5: 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation |
+| Trezor | `trezor/t3t1boot` Safe 5 bootloader | C + Rust UI | reproduces (2.1.16); cverif 0.1.8: 567 functions proved, 45.0% of code bytes (71.6% of source statements); 1 mismatch, needing undefined behaviour (18 cverif false alarms with 0.1.5 gone); no constant-time violation |
 | Trezor | `trezor/t3t1` Safe 5 | core: C + MicroPython + Rust (C verified) | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 2088 functions proved, 72.4% of source statements (31.4% of code bytes); 29 mismatches, 27 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low; reached by every NIST P-256 signature's nonce and key, fixed upstream after 2.13.1) and AES key-expansion S-box lookups (low); `init_linker_sections`' self-defeating canary (latent, low) |
 | Trezor | `trezor/t2t1` Model T | core: C + MicroPython + Rust (C verified), Cortex-M4 | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 1926 functions proved, 72.9% of source statements (39.0% of code bytes); 28 mismatches, 26 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch on NIST P-256 nonces and keys (low, fixed upstream after 2.13.1); the flash data cache is off, so AES table lookups are uniform; `init_linker_sections`' self-defeating canary (latent, low) |
 | Trezor | `trezor/t2b1` Safe 3 rev. A | core: C + MicroPython + Rust (C verified), Cortex-M4 | reproduces (2.13.1); cverif 0.1.5 (3 h per flag group): 1829 functions proved, 72.4% of source statements (41.7% of code bytes); 25 mismatches, 24 cverif false alarms and 1 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low; P-256 nonces and keys, kernel Optiga PIN stretching; fixed upstream after 2.13.1); flash data cache off, AES lookups uniform; `init_linker_sections`' self-defeating canary (latent, low) |
@@ -104,7 +104,7 @@ submodules, Nix).
 | `CVERIF` | a cverif binary to use instead of the pinned release | the pin |
 
 cverif is the slow part: about 100 s of CPU per function on average at the default work
-limit with cverif 0.1.3 (0.1.4 and 0.1.5 are faster: the T3T1 bootloader took 45 minutes at 64 jobs with 0.1.3, 18 with 0.1.4, 13 with 0.1.5), so a whole firmware is hours to days of CPU.
+limit with cverif 0.1.3 (0.1.4 and 0.1.5 are faster: the T3T1 bootloader took 45 minutes at 64 jobs with 0.1.3, 18 with 0.1.4, 13 with 0.1.5, 17 with 0.1.8, which tries more), so a whole firmware is hours to days of CPU.
 Use many cores, a cache, and a deadline that fits; the flag groups of a run go one after
 the other. To finish a run whose groups hit the deadline, run `verify report` again with
 the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
@@ -123,12 +123,14 @@ Every target above was verified with cverif 0.1.5 between 2026-12-06 05:29 and 2
 runs at a time, 64 jobs each, started only while the machine's load and free memory allowed;
 3 hours per flag group, `HWW_TIMEOUT=10800`: 0.1.5 shares the deadline so that every function
 is tried, the rest `BOUNDED`), and every mismatch and constant-time violation is triaged in the
-result's `findings.json`. To extend a result, run it again with the same `HWW_CACHE` and a
-longer `HWW_TIMEOUT`.
+result's `findings.json`. Since 2026-12-07 they are being re-run with cverif 0.1.8, which fixes
+nearly every cverif issue filed below; a row says which cverif its numbers are from. To extend
+a result, run it again with the same `HWW_CACHE` and a longer `HWW_TIMEOUT`.
 
 Known cverif problems that still cost coverage or give false alarms are filed as
-[cverif issues](https://github.com/KarpelesLab/cverif/issues) (#16 to #37, open in 0.1.5); a
-result's `findings.json` names the issue behind each false alarm (`cverif_issue`).
+[cverif issues](https://github.com/KarpelesLab/cverif/issues) (#16 on; #16 to #68 are fixed in
+0.1.8, #69 and #71 to #73 open); a result's `findings.json` names the issue behind each false
+alarm (`cverif_issue`).
 
 ## Layout
 

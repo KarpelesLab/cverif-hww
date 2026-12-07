@@ -188,9 +188,10 @@ in that image and prints the fingerprints.
   are compiled with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3. The STM32U5
   headers choose on it the secure peripheral aliases (`FLASH` is `0x50022000`, not
   `0x40022000`; `FLASH_BASE` is `0x0c000000`) and compile the secure-only code
-  (`HAL_FLASH_Unlock`'s `SECCR` unlock). cverif takes no `-m` options, so `verify.py` passes
-  `-D__ARM_FEATURE_CMSE=3` for units built with `-mcmse` (from 2026-12-05; before that, the
-  T3T1 bootloader had 47 false mismatches on peripheral accesses and secure flash addresses).
+  (`HAL_FLASH_Unlock`'s `SECCR` unlock). Since cverif 0.1.8 (`-mcmse` is passed through; cverif
+  predefines 1 on an ARMv8-M `--cpu`, 3 with `-mcmse`) this needs nothing of `verify.py`;
+  from 2026-12-05 to 0.1.8 it passed `-D__ARM_FEATURE_CMSE=3`/`=1` itself. Before that, the
+  T3T1 bootloader had 47 false mismatches on peripheral accesses and secure flash addresses.
 - **`boot_command_t` is 64-bit**: `BOOT_COMMAND_POWER_OFF = 0x24EEE8828`
   (`sys/startup/inc/sys/bootargs.h`, every core tree here) has nine hex digits, so GCC makes
   the enumeration 8 bytes. It looks like a typo; no effect found (same header everywhere, and
@@ -249,7 +250,7 @@ data where the source defines it. Out of scope:
 | target | what | status |
 |---|---|---|
 | `trezor/t1b1` | Model One firmware (legacy) | pipeline working, `results/trezor/t1b1/` |
-| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.5): reproduces; 517 functions proved, 41.7% of code bytes; 19 mismatches, 18 cverif false alarms and 1 needing undefined behaviour; no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
+| `trezor/t3t1boot` | Safe 5 bootloader 2.1.16 | end to end (cverif 0.1.8): reproduces; 567 functions proved, 45.0% of code bytes; 1 mismatch, needing undefined behaviour (with 0.1.5: 19, 18 of them cverif false alarms); no constant-time violation (`results/trezor/t3t1boot/2.1.16/`) |
 | `trezor/t3t1` | Safe 5 firmware 2.13.1 (kernel + coreapp) | end to end (cverif 0.1.5, 3 h per flag group): reproduces; 2088 functions proved (72.4% of the C source's statements, 31.4% of code bytes); 29 mismatches, 27 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch (low, NIST P-256 signing nonces and keys), AES key expansion's S-box lookups (low), the rest false alarms or public data (`results/trezor/t3t1/2.13.1/`) |
 | `trezor/t2t1` | Model T firmware 2.13.1 | end to end (cverif 0.1.5, 3 h per flag group): reproduces, fingerprint as published; 1926 functions proved, 39.0% of code bytes; 28 mismatches, 26 cverif false alarms and 2 needing undefined behaviour; constant time: the `bn_cmov`/`bn_cnegate` assert branch on NIST P-256 nonces and keys (low, found by disassembly; fixed upstream after 2.13.1); flash data cache off, so AES table lookups are uniform (`results/trezor/t2t1/2.13.1/`) |
 | `trezor/t2b1` | Safe 3 rev. A firmware 2.13.1 (kernel + coreapp, STM32F4) | end to end (cverif 0.1.5, 3 h per flag group): reproduces, fingerprint as in `releases.json`; embedded bootloader 2.1.18; 1829 functions proved, 72.4% of source statements; 25 mismatches, none a real difference (24 cverif false alarms, 1 needing undefined behaviour); constant time: the `bn_cmov`/`bn_cnegate` assert branch (low; P-256 nonces and keys, and in the kernel Optiga PIN stretching); flash data cache off, so AES lookups are uniform; `init_linker_sections`' self-defeating canary in the kernel (latent) |

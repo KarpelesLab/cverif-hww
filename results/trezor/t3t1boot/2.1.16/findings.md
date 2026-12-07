@@ -19,41 +19,35 @@
 
 ## Coverage
 
-41.7% of the code bytes are proved (517 functions, cverif 0.1.5; with 0.1.1 it was 9.3% and 114). The CMSIS units cverif used to
-reject (a cverif issue fixed in 0.1.2) are read now, and units are read as the secure code they are compiled as
-(`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure peripheral aliases, `FLASH_BASE`
-`0x0c000000`). The Rust UI (35% of the image) is out of scope.
+45.0% of the code bytes are proved (567 functions, cverif 0.1.8; 517 and 41.7% with 0.1.5,
+114 and 9.3% with 0.1.1), 71.6% of the C source's statements and branches. Units are read as
+the secure code they are compiled as (`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure
+peripheral aliases, `FLASH_BASE` `0x0c000000`). The Rust UI (35% of the image) is out of
+scope. The assembly sources (`vectortable.S`, `header.S`) are verified since 2026-12-08:
+before, the bundle's preprocessed copies kept GCC's `-g3` macro definitions and cverif
+skipped them; `reset_handler` and `default_handler` are now proved.
 
-## Mismatches (19): 18 cverif false alarms, 1 needing undefined behaviour
+## Mismatches (1): needing undefined behaviour
 
 | count | class | verdict | confidence |
 |---:|---|---|---|
-| 10 | `HAL_PCD_*` USB callbacks compared with the HAL's empty `__weak` definitions | false alarm, [cverif#18](https://github.com/KarpelesLab/cverif/issues/18) | high |
-| 6 | `memcpy`, `memset`, `__aeabi_memcpy{,4}`, `__aeabi_memclr{,4}`: memory at return differs at `0xffffffff` | false alarm (Rust code compared with cverif's library model) | medium-high |
-| 2 | `bootargs_init`, `bootargs_set`: the upper word of `g_boot_command` | false alarm, [cverif#19](https://github.com/KarpelesLab/cverif/issues/19) (a 64-bit enumeration) | high |
 | 1 | `fb_queue_take`: `rix == FRAME_BUFFER_COUNT` | unspecified behaviour | high |
 
-With cverif 0.1.4 there were 20 more, the canary-aliasing false alarm (a cverif issue fixed in 0.1.5), fixed in 0.1.5.
+With cverif 0.1.5 there were 18 more, all cverif false alarms, gone with 0.1.8: 10 `HAL_PCD_*`
+USB callbacks compared with the HAL's empty `__weak` definitions
+([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)); 6 `memcpy`/`memset`/`__aeabi_mem*`
+wrappers that tail-jump to Rust's `compiler_builtins`, with a destination overlapping the
+wrapper's own frame ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34); now
+`BOUNDED`); and `bootargs_init`/`bootargs_set`, the 64-bit `boot_command_t`
+([cverif#19](https://github.com/KarpelesLab/cverif/issues/19)). With 0.1.4 there were 20 more
+again (canary aliasing, fixed in 0.1.5).
 
-**Weak callbacks (10).** `stm32u5xx_hal_pcd.c` defines `HAL_PCD_SetupStageCallback` and nine
-others `__weak` and empty; `embed/io/usb/stm32/usbd_conf.c` defines them for real. The link
-map keeps `usbd_conf.o`'s and discards the HAL's (`.text.HAL_PCD_SetupStageCallback 0x0 0x2
-...hal_pcd.o`); cverif compares the binary with the weak definition.
-
-**Memory functions (6).** `memcpy`, `memset` and the `__aeabi_mem*` helpers are 12-byte weak
-C-ABI wrappers that tail-jump to Rust's `compiler_builtins`
-(`push {r7,lr}; mov r7,sp; pop {r7,lr}; b.w _ZN17compiler_builtins3mem6memset…`), with no C
-source. The counterexample puts the destination at `0xffffffff` with the stack pointer such
-that the wrapper's `push` writes the same byte: an object overlapping the callee's own new
-frame, which no C caller can produce.
-
-**`boot_command_t` (2).** `BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, so GCC
-makes the enumeration 64-bit: `g_boot_command` is 8 bytes, `bootargs_init` copies it with
-`ldrd`/`strd`, `bootargs_set` takes the command in `r0:r1`. cverif reads the type as 32-bit.
-The constant looks like a typo (every other command is 32-bit) and is in every Trezor core
-tree verified here. It has no effect found: every producer and consumer of the command is C
-built with the same header, and the linker scripts align `.boot_args` to 8 after
-`.boot_command`, so the RAM layout is the one a 32-bit enumeration gives.
+**`boot_command_t`.** `BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, so GCC
+makes the enumeration 64-bit: `g_boot_command` is 8 bytes. cverif reads it as GCC does since
+0.1.6, and both functions are proved. The constant looks like a typo (every other command is
+32-bit) and is in every Trezor core tree verified here. It has no effect found: every producer
+and consumer of the command is C built with the same header, and the linker scripts align
+`.boot_args` to 8 after `.boot_command`.
 
 **`fb_queue_take` (1).** The counterexample's queue has `rix == 2` with
 `FRAME_BUFFER_COUNT == 2`: `queue->entries[queue->rix]` is past the array and lands on `rix`
@@ -61,13 +55,15 @@ itself. `rix` is only set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.
 
 ## Other results
 
-- 24 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
-  handlers, `scheduler_pendsv`), `LDAEXB` and `MSR MSPLIM` not decoded (`drbg_random8`,
-  `rdi_handler`, `USBD_StdDevReq`, `reset_handler`; [cverif#20](https://github.com/KarpelesLab/cverif/issues/20)), `AND R0, R0, #~7`
-  (`ensure_thread_mode`; [cverif#21](https://github.com/KarpelesLab/cverif/issues/21)), statics it could not locate (`uwTick`, a `cache`).
-- 79 `BOUNDED`, 4 `INCONCLUSIVE`: limits, not differences.
+- 18 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
+  handlers, `scheduler_pendsv`, `MRS control_ns`), six system-timer functions with a
+  `volatile uint64_t` ([cverif#73](https://github.com/KarpelesLab/cverif/issues/73)), and
+  `init_linker_sections` (`_data_section_start` not located).
+- Two units skipped: `trustzone.c` and `i2c_bus.c`, whose initializers take `&FLASH->PRIVBB1R1`
+  and `&RCC->APB1RSTR1` ([cverif#72](https://github.com/KarpelesLab/cverif/issues/72)).
+- 74 `BOUNDED`, 5 `INCONCLUSIVE`: limits, not differences; `USBD_StdDevReq` is an internal
+  error of cverif 0.1.8 ([cverif#71](https://github.com/KarpelesLab/cverif/issues/71)).
 - Constant time (marks from `ct/`): the bootloader handles no long-term secret.
-  `ECRYPT_keysetup` is proved constant time; `sha256_Transform` and `sha512_Transform` are on
-  the paths explored. The one violation, `memzero` calling `explicit_bzero` on secret memory,
-  is a library call cverif has no constant-time knowledge of: newlib's `explicit_bzero` falls
-  into `bzero`, then `memset`, whose branches depend on alignment and length only.
+  `ECRYPT_keysetup`, `memzero` and `sha256_Transform` are proved constant time;
+  `sha512_Transform` on the paths explored. The 0.1.5 violation (`memzero` calling newlib's
+  `explicit_bzero`, [cverif#29](https://github.com/KarpelesLab/cverif/issues/29)) is gone.

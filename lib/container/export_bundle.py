@@ -492,9 +492,11 @@ def main():
             files.add(src)
             if src.endswith(".S"):
                 # cverif reads assembly as written: preprocess with the unit's own flags.
+                # -g0 last: with -g3 (Trezor, OneKey) GCC's -E output keeps every macro's
+                # #define, and cverif then skips the whole file.
                 pp = os.path.join(out, "root", src.lstrip("/") + ".pp.s")
                 os.makedirs(os.path.dirname(pp), exist_ok=True)
-                r = subprocess.run([inv["tool"]] + strip_output_opts(inv["args"]) + ["-E", "-P", "-o", pp],
+                r = subprocess.run([inv["tool"]] + strip_output_opts(inv["args"]) + ["-g0", "-E", "-P", "-o", pp],
                                    cwd=inv["directory"], stderr=subprocess.PIPE)
                 if r.returncode != 0:
                     raise SystemExit("preprocessing %s failed:\n%s" % (src, r.stderr.decode()))
