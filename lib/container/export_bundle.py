@@ -216,7 +216,21 @@ def deps_of(inv, scratch):
     if r.returncode != 0:
         raise SystemExit("dependency listing failed for %s:\n%s" % (compile_source(inv), r.stderr.decode()))
     with open(dep) as f:
-        return [absp(inv["directory"], d) for d in parse_depfile(f.read())]
+        deps = parse_depfile(f.read())
+    out = []
+    for d in deps:
+        lex = absp(inv["directory"], d)
+        real = os.path.realpath(os.path.join(inv["directory"], d))
+        if lex != real and not os.path.isfile(lex) and os.path.isfile(real):
+            # `dir/symlink/../x` (an include through a symlinked -I directory): the bundle has
+            # real directories, where a reader resolves `..` lexically; copy the file there.
+            LEXICAL_SOURCE[lex] = real
+        out.append(lex)
+    return out
+
+
+# Bundle path -> the file it is copied from, where the two differ (see deps_of).
+LEXICAL_SOURCE = {}
 
 
 def toolchain_info(tool, mflags):
@@ -519,12 +533,13 @@ def main():
 
     manifest = []
     for p in sorted(files):
-        if not os.path.isfile(p):
+        src = LEXICAL_SOURCE.get(p, p)
+        if not os.path.isfile(src):
             continue
         dst = os.path.join(out, "root", p.lstrip("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copyfile(p, dst)
-        with open(p, "rb") as f:
+        shutil.copyfile(src, dst)
+        with open(src, "rb") as f:
             manifest.append((hashlib.sha256(f.read()).hexdigest(), p))
     shutil.copyfile(elf, os.path.join(out, "firmware.elf"))
 

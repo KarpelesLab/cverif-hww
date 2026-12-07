@@ -6,9 +6,9 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 | | |
 |---|---|
-| functions | 877 proved, 113 bounded, 1 mismatch, 10 inconclusive, 23 unsupported |
-| code bytes proved | 93362 of 208601 (44.8%) |
-| source statements and branches proved | 12273 of 16628 (73.8%) |
+| functions | 876 proved, 114 bounded, 1 mismatch, 10 inconclusive, 23 unsupported |
+| code bytes proved | 92982 of 208603 (44.6%) |
+| source statements and branches proved | 12241 of 16628 (73.6%) |
 | initialised data | 178 objects compared, 1 differ |
 
 ### Mismatches
@@ -17,7 +17,7 @@ Each is triaged in [findings.json](findings.json): a real difference, a construc
 
 Verdicts: 1 unspecified-behaviour.
 
-- `fb_queue_take` at 0xc037220: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x168 mem[0x16c]=0x02 mem[0x16d]=0x7f mem[0x300c0028]=0xff mem[0x300c0029]=0x7f mem[0x300c002a]=0x34 mem[0x300c002b]=0x6d mem[0x300c0798]=0x00 mem[0x300c0799]=0x00 (**unspecified-behaviour**, fb-queue-index)
+- `fb_queue_take` at 0xc037220: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x1ec mem[0x1f0]=0x02 mem[0x1f1]=0x7f mem[0x300c0028]=0xff mem[0x300c0029]=0x7f mem[0x300c002a]=0x34 mem[0x300c002b]=0x6d mem[0x300c0798]=0x00 mem[0x300c0799]=0x00 (**unspecified-behaviour**, fb-queue-index)
 
 ## Constant time
 
