@@ -93,20 +93,6 @@
    "cverif_issue": 81
   },
   {
-   "id": "weak-hooks",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Hooks: the group with only the __weak default is the one kept",
-   "summary": "`lib/board` defines `keepkey_before_message_dispatch`, `keepkey_idle_clock_sample` (`messages.c:124`, `:130`) and `keepkey_user_activity` (`keepkey_button.c:41`) `__attribute__((weak))`, empty or trivial; `lib/firmware` defines them for real (`fsm.c:502`, `home_sm.c:90`, `:94`), and the link map keeps the firmware's (`.text.keepkey_user_activity 0x08063ac4 ... libkkfirmware.a(home_sm.c.obj)`). The group that verifies `lib/firmware` proves all three (`cverif/group3.txt`); the group that verifies `lib/board` has only the weak definitions, so cverif there compares them with the binary and reports a `MISMATCH` (`cverif/group1.txt`). cverif 0.1.8 handles a strong definition replacing a weak one when both units are given (KarpelesLab/cverif#18, fixed in 0.1.6); here the merge of the groups keeps the worse result because it does not recognise CMake's object names (`home_sm.c.obj` is not matched with `home_sm.c`), a limitation of this project's pipeline rather than of cverif.",
-   "functions": [
-    "keepkey_before_message_dispatch",
-    "keepkey_idle_clock_sample",
-    "keepkey_user_activity"
-   ]
-  },
-  {
    "id": "usb-buf-alias",
    "kind": "mismatch-triage",
    "severity": "info",

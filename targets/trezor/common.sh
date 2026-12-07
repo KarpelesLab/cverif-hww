@@ -306,7 +306,8 @@ trezor_core_extract() {
 }
 
 t_verify() {
-    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS"
+    # shellcheck disable=SC2086
+    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" ${HWW_VERIFY_ARGS:-}
 }
 
 t_report() {

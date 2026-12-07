@@ -233,12 +233,12 @@ or may not still reproduce; not tried.
 
 ### Verification
 
-`keepkey/keepkey 7.14.2` (cverif 0.1.8, 2026-12-08): 940 functions proved, 78.1% of the code
-bytes (70.6% of source statements and branches; with 0.1.5: 909, 74.4%, 60.8%). All the
-initialised data matches. 6 mismatches, none a difference between the published firmware and
+`keepkey/keepkey 7.14.2` (cverif 0.1.8, 2026-12-08): 946 functions proved, 78.5% of the code
+bytes (72.0% of source statements and branches; with 0.1.5: 909, 74.4%, 60.8%). All the
+initialised data matches. 7 mismatches, none a difference between the published firmware and
 its source (`results/keepkey/keepkey/7.14.2/findings.json`):
 
-- 4 cverif false alarms, each reproduced on a small example and filed. `memcmp_s`: `asc_fill`
+- 5 cverif false alarms, filed (the first four each reproduced on a small example). `memcmp_s`: `asc_fill`
   in `memcmp_cst.S` is a `.global` label without `.type`, so the call to it is followed
   inline ([cverif#75](https://github.com/KarpelesLab/cverif/issues/75)). `pin_request`: GCC
   makes `strlen(pin)` again at `decode_pin`'s loop head where cverif's source reuses it
@@ -246,7 +246,9 @@ its source (`results/keepkey/keepkey/7.14.2/findings.json`):
   `webusb_control_vendor_request`: the store to `url->bLength` before `memcpy(&url->URL, ...)`
   is lost on the source side ([cverif#77](https://github.com/KarpelesLab/cverif/issues/77)).
   `cosmos_validate_unsigned_decimal`: `!value` is dropped because every caller passes
-  `&msg->member` ([cverif#79](https://github.com/KarpelesLab/cverif/issues/79)).
+  `&msg->member` ([cverif#79](https://github.com/KarpelesLab/cverif/issues/79)). `dsConfirm`:
+  the static `dschainId` is tested twice around `strncpy`/`strncat` into locals; cverif's
+  source re-reads it as changed by them ([cverif#84](https://github.com/KarpelesLab/cverif/issues/84)).
 - 2 the source leaves open: `memcheck` compares the address of a local, which the compiler
   places; `usb_standard_get_descriptor`'s counterexample needs a store that strict aliasing
   forbids.
@@ -285,9 +287,9 @@ or `bn_cnegate`, unlike the Trezor core builds).
   [cverif#29](https://github.com/KarpelesLab/cverif/issues/29) and
   [cverif#28](https://github.com/KarpelesLab/cverif/issues/28), both fixed in 0.1.8.
 
-`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.8, 2026-12-08): 724 functions proved, 72.8% of
+`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.8, 2026-12-08): 727 functions proved, 72.8% of
 the code bytes (67.8% of source statements and branches; with 0.1.5: 713, 69.9%, 60.9%). All
-660 initialised-data objects match. 9 mismatches, none a difference between the published
+660 initialised-data objects match. 6 mismatches, none a difference between the published
 firmware and its source (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
 
 - `memcmp_s`, `pin_request` and `webusb_control_vendor_request`: the cverif false alarms of
@@ -301,13 +303,10 @@ firmware and its source (`results/keepkey/keepkey-btconly/7.14.3/findings.json`)
   104, so `memcpy(script_pubkey + 3, addr_raw + 104, 20)` reads past the 65-byte `addr_raw`,
   undefined behaviour cverif does not exclude
   ([cverif#81](https://github.com/KarpelesLab/cverif/issues/81)).
-- three board hooks defined `__weak` in `lib/board` and for real in `lib/firmware`: the
-  `lib/firmware` group proves them, the `lib/board` group (weak definitions only) reports a
-  mismatch, and the merge of the groups keeps that one because it does not match CMake's
-  `home_sm.c.obj` with `home_sm.c` (this project's pipeline; cverif's own handling of `__weak`,
-  [cverif#18](https://github.com/KarpelesLab/cverif/issues/18), is fixed).
 - `usb_standard_get_descriptor`: the libopencm3 strict-aliasing case of 7.14.2.
 
+Three `__weak` board hooks, proved in the `lib/firmware` group, were mismatches until the
+group merge matched CMake's object names (`home_sm.c.obj`) with their sources (2026-12-08).
 The 0.1.5 run had 22 mismatches; the string built-ins, `base32_8to5`'s callers and the
 over-aligned ed25519/curve25519 locals are gone. Its trezor-crypto is newer (`cdc05beb`; 7.14.2:
 `03d8a55a`): `point_multiply` and `ecdsa_get_public_key33`/`65` check the scalar's range first.

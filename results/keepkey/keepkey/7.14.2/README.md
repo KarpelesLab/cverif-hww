@@ -6,19 +6,20 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 | | |
 |---|---|
-| functions | 940 proved, 151 bounded, 6 mismatch, 8 inconclusive, 7 unsupported |
-| code bytes proved | 448455 of 574437 (78.1%) |
-| source statements and branches proved | 16670 of 23625 (70.6%) |
+| functions | 946 proved, 142 bounded, 7 mismatch, 9 inconclusive, 8 unsupported |
+| code bytes proved | 450969 of 574437 (78.5%) |
+| source statements and branches proved | 17010 of 23625 (72.0%) |
 | initialised data | 660 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 4 cverif-false-alarm, 2 unspecified-behaviour.
+Verdicts: 5 cverif-false-alarm, 2 unspecified-behaviour.
 
 - `cosmos_validate_unsigned_decimal` at 0x80613cc: return value: source gives 0x0, binary gives 0x1 for r0=0x0 mem[0x0]=0x39 mem[0x1]=0x00 mem[0x20009d60]=0x00 mem[0x2000edfc]=0x00 (**cverif-false-alarm**, static-specialised)
 - `pin_request` at 0x806b3e0: argument 1 of call #20 to strlen: source gives 0x20005ff9, binary gives 0x1fe for r0=0x5020f626 r1=0x1fc ret13:msg_write=0x0 ret16:check_for_tiny_msg=0x13 ret18:strlen=0x1 ret19:strlen=0x9 ret20:strlen=0x1 mem[0x1fc]=0x01 mem[0x1fd]=0x01 mem[0x1fe]=0x31 mem[0x20005ff9]=0x01 mem[0x20009d60]=0x00 mem[0x2000edfc]=0x00 (**cverif-false-alarm**, pure-call-again)
+- `dsConfirm` at 0x80816ec: binary calls confirm_with_icon where the source is calling snprintf (**cverif-false-alarm**, strncpy-global-reread)
 - `memcheck` at 0x8084b90: return value: source gives 0xd, binary gives 0x1 for r0=0xc3f7af3f (**unspecified-behaviour**, memcheck-local-address)
 - `memcmp_s` at 0x8084e74: binary calls random_permute_char where the source is calling asc_fill (**cverif-false-alarm**, untyped-asm-symbol)
 - `webusb_control_vendor_request` at 0x8086bc0: memory at return: 2-byte value stored at r3: source gives 0x44, binary gives 0x0 for r0=0xd1e9eb78 r1=0x40037149 r2=0x4 r3=0x60000006 ret0:strlen=0x700041fd ret1:memcpy=0x80000000 stk0=0x77f2d48f mem[0x0]=0x01 mem[0x4]=0xfd mem[0x5]=0xff mem[0x6]=0xff mem[0x7]=0x7f mem[0x20019eb0]=0x00 mem[0x20019eb1]=0x00 mem[0x20019eb2]=0x00 (**cverif-false-alarm**, store-before-copy)

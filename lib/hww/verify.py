@@ -210,12 +210,17 @@ def text_definers(bundle):
 
 
 def unit_key(path):
-    """The last directory and the stem of a source or object path (`lib.a(x.o)` -> x)."""
+    """The last directory and the stem of a source or object path (`lib.a(x.o)` -> x).
+    CMake names objects after the whole source name (`x.c.obj`, `x.S.o`): that is x too."""
+    def stem(b):
+        b = os.path.splitext(b)[0]
+        r, e = os.path.splitext(b)
+        return r if e in (".c", ".S", ".s", ".cc", ".cpp", ".cxx") else b
     m = re.search(r"\(([^()]+)\)$", path)
     if m:
-        return (None, os.path.splitext(os.path.basename(m.group(1)))[0])
+        return (None, stem(os.path.basename(m.group(1))))
     d, b = os.path.split(os.path.normpath(path))
-    return (os.path.basename(d), os.path.splitext(b)[0])
+    return (os.path.basename(d), stem(b))
 
 
 def defines(group, obj):

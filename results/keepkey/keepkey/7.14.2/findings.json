@@ -59,6 +59,19 @@
    "cverif_issue": 77
   },
   {
+   "id": "strncpy-global-reread",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "dsConfirm: a global re-read as changed after strncpy/strncat into locals",
+   "summary": "`dsConfirm` (`lib/firmware/eip712.c:394`) tests the file-scope `dschainId` at line 434 and again at line 457, with only `strncpy`/`strncat`/`strlen` on the local `title` and `version` in between. GCC loads it once; cverif's source reads it again and lets the library calls change it, so its counterexample has it NULL at the first test and not at the second (snprintf called in the source, not in the binary). A library string copy into a local writes nothing else. It was `BOUNDED` in the first 0.1.8 run and became `MISMATCH` when group 0 ran again (2026-12-08).",
+   "cverif_issue": 84,
+   "functions": [
+    "dsConfirm"
+   ]
+  },
+  {
    "id": "static-specialised",
    "kind": "mismatch-triage",
    "severity": "info",

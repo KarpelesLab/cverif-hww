@@ -6,7 +6,7 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 | | |
 |---|---|
-| functions | 724 proved, 111 bounded, 9 mismatch, 7 inconclusive, 9 unsupported |
+| functions | 727 proved, 111 bounded, 6 mismatch, 7 inconclusive, 9 unsupported |
 | code bytes proved | 260683 of 358096 (72.8%) |
 | source statements and branches proved | 10810 of 15953 (67.8%) |
 | initialised data | 660 objects compared, 0 differ |
@@ -15,11 +15,8 @@ Verified on 2026-12-08 with cverif 0.1.8.
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 8 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 5 cverif-false-alarm, 1 unspecified-behaviour.
 
-- `keepkey_before_message_dispatch` at 0x8063274: binary calls auto_lock_if_due, which the source does not call at this point (**cverif-false-alarm**, weak-hooks)
-- `keepkey_idle_clock_sample` at 0x8063968: binary calls home_clock_ms, which the source does not call at this point (**cverif-false-alarm**, weak-hooks)
-- `keepkey_user_activity` at 0x8063ac4: binary calls reset_idle_time, which the source does not call at this point (**cverif-false-alarm**, weak-hooks)
 - `pin_request` at 0x8063cb8: argument 1 of call #21 to strlen: source gives 0x20005a34, binary gives 0x79 for r0=0x8167400e r1=0x77 ret13:msg_write=0x0 ret16:check_for_tiny_msg=0x13 ret19:strlen=0x1 ret20:strlen=0x9 ret21:strlen=0x1 mem[0x77]=0x01 mem[0x78]=0x01 mem[0x79]=0x31 mem[0x20005a34]=0x01 mem[0x20009714]=0x00 (**cverif-false-alarm**, pure-call-again)
 - `address_to_script_pubkey` at 0x806b74c: memory at return: 4-byte value stored at (r2 + 3): source gives 0x0, binary gives 0xa7bfa812 for r0=0x42ffffd8 r1=0x8e80844 r2=0x42fffffb r3=0x99cf7f94 ret0:get_curve_by_name=0x4 ret1:base58_decode_check=0x800002 ret1:segwit_addr_decode=0x0 ret2:address_prefix_bytes_len=0x7fffee ret2:base58_decode_check=0x90000000 ret2:memcpy=0x42fffffd ret3:address_check_prefix=0x1 ret3:address_prefix_bytes_len=0xfffffec ret4:address_check_prefix=0x0 ret4:address_prefix_bytes_len=0x68 stk0=0xa7bfa812 mem[0x20009714]=0x00 mem[0x42fffff4]=0x00 mem[0x42fffff4]=0x01 mem[0x43000008]=0x00 mem[0x43000008]=0x01 mem[0x43000008]=0x01 mem[0x43000008]=0x01 mem[0x43000093]=0x00 (**cverif-false-alarm**, oob-callee-result)
 - `bip32_node_to_string` at 0x806f484: binary calls strcmp where the source calls strncmp, with a bound that may stop the comparison (**cverif-false-alarm**, literal-strcmp-folded)
