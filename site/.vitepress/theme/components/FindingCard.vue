@@ -21,7 +21,7 @@ function ref(repoDir: string | undefined, r: string) {
       <span :title="kinds?.[f.kind]">{{ f.kind }}</span>
       <span v-if="f.confidence"> · confidence {{ f.confidence }}</span>
       <span v-if="count != null"> · covers {{ count }} mismatch{{ count === 1 ? '' : 'es' }}</span>
-      <span v-if="f.cverif_issue"> · <a :href="withBase('/docs/cverif-issues/')">cverif issue {{ f.cverif_issue }}</a></span>
+      <span v-if="f.cverif_issue"> · <a :href="'https://github.com/KarpelesLab/cverif/issues/' + f.cverif_issue" rel="noopener">cverif#{{ f.cverif_issue }}</a></span>
       <span v-for="r in f.references || []" :key="r"> · <a :href="ref(repoDir, r)" rel="noopener">{{ r.replace(/^https?:\/\//, '').slice(0, 60) }}</a></span>
       <span> · <code>{{ f.id }}</code></span>
     </div>

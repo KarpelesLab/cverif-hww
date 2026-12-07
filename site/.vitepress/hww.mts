@@ -67,7 +67,6 @@ export function vendorFindings(vendor: string): any[] {
 export const DOC_ROUTES: Record<string, string> = {
   'docs/methodology.md': '/docs/methodology/',
   'docs/findings.md': '/docs/findings-format/',
-  'docs/cverif-issues.md': '/docs/cverif-issues/',
   'docs/adding-a-target.md': '/docs/adding-a-target/',
   'docs/constant-time.md': '/docs/constant-time/',
   'README.md': '/docs/about/',

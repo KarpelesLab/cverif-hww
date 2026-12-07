@@ -63,7 +63,7 @@ export default defineConfig({
             { text: 'Methodology', link: '/docs/methodology/' },
             { text: 'Constant time', link: '/docs/constant-time/' },
             { text: 'Findings format', link: '/docs/findings-format/' },
-            { text: 'cverif issues', link: '/docs/cverif-issues/' },
+            { text: 'cverif issues', link: 'https://github.com/KarpelesLab/cverif/issues' },
             { text: 'Adding a target', link: '/docs/adding-a-target/' },
           ],
         },
