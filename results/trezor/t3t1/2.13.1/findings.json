@@ -36,7 +36,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "Kernel and application verified; 3 h per flag group",
-   "summary": "cverif 0.1.5 verified both parts (kernel: 5 flag groups; application: 9), each group with a 3-hour deadline: 2088 functions proved, 72.4% of the C source's statements and branches; 31.4% of the counted code bytes, the rest being mostly Rust, frozen MicroPython bytecode and the embedded bootloader. Not read by cverif: `frozen_mpy.c`, `optiga.c` and `optiga_metadata.c` (compound literals at file scope), `rsod.c` and `modtrezorutils.c` (a variable array bound in a cast, `rtl/scm_revision.h:25`), `i2c_bus.c`, `trustzone.c` and `monero/base58.c` (initializers GCC folds as constants, KarpelesLab/cverif#27), and libsecp256k1's ARM field assembly `field_10x26_arm.s` (KarpelesLab/cverif#21). An earlier run read the application's flash as writable (its ELF flags it `WAX`); the harness now clears the flag (cverif-hww f063fde)."
+   "summary": "cverif 0.1.8 verified both parts (kernel: 5 flag groups; application: 9), each group with a 3-hour deadline: 2178 functions proved (2088 with 0.1.5), 77.8% of the C source's statements and branches (72.4%); 65.6% of the counted code bytes (31.4%): 0.1.8 also proves the constants placed among the code equal to the source's, the rest being mostly Rust, frozen MicroPython bytecode and the embedded bootloader. 7806 initialised-data objects compared, none differs (0.1.5: 711, and `entry_table`, the bytecode interpreter's table of `&&label` addresses, reported; 0.1.8 checks such words only to lie in `mp_execute_bytecode`'s code). Units not read: only `i2c_bus.c` and `trustzone.c` (`&PERIPH->REG` in a static initializer, KarpelesLab/cverif#72); `frozen_mpy.c`, `optiga.c`, `optiga_metadata.c`, `rsod.c`, `modtrezorutils.c`, `monero/base58.c` and libsecp256k1's `field_10x26_arm.s`, skipped with 0.1.5, are read now (the kernel's Optiga driver is new in the constant-time results). Not verified: 28 functions `UNSUPPORTED` (naked functions and inline assembly: the fault handlers, `PendSV_Handler`, `nlr_push`/`nlr_jump`, `mpu_set_active_applet`'s `vmov.f32`; six system-timer functions on a `volatile uint64_t`, KarpelesLab/cverif#73; the computed gotos of `mp_execute_bytecode`; floating-point built-ins in `mp_format_float`, `float_unary_op`, `mp_obj_float_binary_op`, `mp_parse_num_float`, KarpelesLab/cverif#86; `time_gmtime1970`, whose array is used in its own initializer, KarpelesLab/cverif#89; `init_linker_sections`, `firmware_get_vendor`, `gfx_color16_gradient_a4`), 16 `INCONCLUSIVE` (prover gave up; `USBD_StdDevReq` is an internal error, KarpelesLab/cverif#71), 207 `BOUNDED`. An earlier run read the application's flash as writable (its ELF flags it `WAX`); the harness now clears the flag (cverif-hww f063fde)."
   },
   {
    "id": "fb-queue-index",
@@ -45,103 +45,10 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "fb_queue_take: counterexample has rix == FRAME_BUFFER_COUNT",
-   "summary": "As in the Safe 5 bootloader (`results/trezor/t3t1boot/2.1.16`): the counterexample's queue index `rix` is past `entries[FRAME_BUFFER_COUNT]` (2 entries), so `queue->entries[queue->rix]` lands on `rix` itself, undefined behaviour; `rix` is only ever stored as `(rix + 1) % FRAME_BUFFER_COUNT` or 0.",
+   "summary": "As in the Safe 5 bootloader (`results/trezor/t3t1boot/2.1.16`): the counterexample's queue index `rix` is past `entries[FRAME_BUFFER_COUNT]` (2 entries), so `queue->entries[queue->rix]` lands on `rix` itself, undefined behaviour; `rix` is only ever stored as `(rix + 1) % FRAME_BUFFER_COUNT` or 0. The same with 0.1.5.",
    "functions": [
     "fb_queue_take"
    ]
-  },
-  {
-   "id": "boot-command-64bit",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "boot_command_t is a 64-bit enumeration",
-   "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` (`sys/startup/inc/sys/bootargs.h`) makes `boot_command_t` 64-bit (`g_boot_command` is 8 bytes, commands pass in `r0:r1`); cverif reads it as 32-bit (KarpelesLab/cverif#19). `bootargs_set`: the stored upper word; `reboot_and_upgrade`, `reboot_and_wipe`: the counterexample also puts the argument (`hash` at `0x3002fee8`, `info` at `0x3002fe48`) just below `g_boot_command` (`0x3002ff00`), overlapping it, and the copied bytes then include the upper word the source doesn't write.",
-   "functions": [
-    "bootargs_set",
-    "reboot_and_upgrade",
-    "reboot_and_wipe"
-   ],
-   "cverif_issue": 19
-  },
-  {
-   "id": "tailcall-escaped-local",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "parse_boardloader_capabilities: frame freed before a tail call",
-   "summary": "The compound literal `(const uint8_t[])CAPABILITIES_HEADER` (`board_capabilities.c:44`) is passed to `memcmp`, so its address escapes. At the end the binary frees the frame (`add sp, #12; ldmia sp!, {..., lr}`) and tail-calls `mpu_restore` (`b.w` at `0xc058ad0`); cverif reports `local ... lies below the stack pointer` at that call. The literal is dead by then and `mpu_restore` takes only the MPU mode; GCC may end the frame before a tail call (KarpelesLab/cverif#48).",
-   "functions": [
-    "parse_boardloader_capabilities"
-   ],
-   "cverif_issue": 48
-  },
-  {
-   "id": "memory-builtin-calls",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "Zero-initialised locals cleared by memset calls cverif doesn't expect",
-   "summary": "GCC clears `= {0}` locals, and (with `-ftrivial-auto-var-init=zero`) VLAs, with calls to `memset`, so cverif's numbering of the calls is off and it compares different calls' arguments (KarpelesLab/cverif#23). `boot_image_replace`: three `memset` calls for `decomp`, `decomp_window` (32 KB) and `decomp_out`, then `uzlib_prepare`'s three `memzero`, as in the source (0xc0590a4-0xc0590e6). `mnemonic_to_seed`: `salt[] = {0}` by `memset`, then `memcpy(salt, \"mnemonic\", 8)`. `shamir_interpolate`: `memset(x)`, then for each VLA `xs[share_count][8]` and `ys[share_count][8]` the fill `memset` and the source's explicit `memset` (0xc0c8e50-0xc0c8e8a).",
-   "functions": [
-    "boot_image_replace",
-    "mnemonic_to_seed",
-    "shamir_interpolate"
-   ],
-   "cverif_issue": 23
-  },
-  {
-   "id": "icf-fatal-error",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "__assert_impl calls system_exit_fatal: identical functions folded",
-   "summary": "`rtl/error_handling.c` defines `__fatal_error` and `system_exit_fatal` with the same body; GCC's identical-code folding made `__assert_impl` call `system_exit_fatal(\"Assert\", file, line)` directly (kernel `0xc06baa2`, application likewise), the same code with the source's arguments (KarpelesLab/cverif#24).",
-   "functions": [
-    "__assert_impl"
-   ],
-   "cverif_issue": 24
-  },
-  {
-   "id": "rust-mem-thunks",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "memcpy/memset/__aeabi_mem*: counterexample overlaps the callee's frame",
-   "summary": "These are weak C-ABI wrappers that tail-jump to Rust's `compiler_builtins`, with no C source; the counterexample puts the destination at `0xffffffff`, where the wrapper's own `push {r7, lr}` writes: an object overlapping the callee's new frame and wrapping round the address space, which no C caller can pass (KarpelesLab/cverif#34).",
-   "functions": [
-    "memcpy",
-    "memset",
-    "memmove",
-    "__aeabi_memcpy",
-    "__aeabi_memcpy4",
-    "__aeabi_memclr",
-    "__aeabi_memclr4",
-    "__aeabi_memclr8",
-    "__aeabi_memset"
-   ],
-   "cverif_issue": 34
-  },
-  {
-   "id": "realigned-locals",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "high",
-   "title": "ALIGN(16) locals placed by realigning the stack",
-   "summary": "The ed25519-donna locals declared `ALIGN(16)` are placed by realigning the stack at run time (`add rN, sp, #15; bic rN, rN, #15`) and zero-filled by `memset` (`-ftrivial-auto-var-init=zero`); cverif compares their bytes with unconstrained source values (KarpelesLab/cverif#33).",
-   "functions": [
-    "ed25519_sign_ext",
-    "ed25519_sign_ext_keccak",
-    "curve25519_scalarmult_basepoint",
-    "ed25519_cosi_commit"
-   ],
-   "cverif_issue": 33
   },
   {
    "id": "emergency-exception-wrap",
@@ -149,13 +56,28 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Exception object placed in an emergency buffer that wraps round",
-   "summary": "Both paths raise a MicroPython exception (`objexcept.c:253`, `nlr_jump`); the counterexample sets the emergency exception buffer pointer (`mp_state_ctx + 68`) to `0xffffffdc`, so the object built there wraps round the end of the address space, as on OneKey Pro (`wrapping-objects`; KarpelesLab/cverif#34).",
+   "title": "Emergency exception buffer pointer plus an offset wrapping round to NULL",
+   "summary": "`mp_obj_new_exception_msg` (`objexcept.c:406-415`), when the heap is exhausted, places the string object in the emergency exception buffer: `o_str = (mp_obj_str_t *)((uint8_t *)MP_STATE_VM(mp_emergency_exception_buf) + EMG_BUF_STR_OFFSET)` (offset 36), then tests `o_str == NULL`. The counterexample sets the buffer pointer (`mp_state_ctx + 68`) to `0xffffffdc`, so cverif's source wraps round to `NULL` and creates the exception without argument, while GCC, for which pointer arithmetic cannot leave the object, dropped the test and calls `strlen` (`0xc0e9d14`). The three `mod_trezorcrypto_*` functions raise through `mp_raise_msg`, which inlines the same path: `memory at call #1 to nlr_jump ... at 0x3001db28` (the pending exception), with `mem[0x3001db2c] = dc ff ff ff`. No object wraps round the address space; reproduced in nine lines, KarpelesLab/cverif#85. With 0.1.5 the same buffer pointer gave the mismatches of `mod_trezorcrypto_Sha3_512_update` and `mod_trezorcrypto_monero_bignum256modm_make_new` (KarpelesLab/cverif#34, fixed for objects that wrap round; the latter is proved now).",
    "functions": [
+    "mp_obj_new_exception_msg",
     "mod_trezorcrypto_Sha3_512_update",
-    "mod_trezorcrypto_monero_bignum256modm_make_new"
+    "mod_trezorcrypto_Sha3_512_make_new",
+    "mod_trezorcrypto_bech32_decode"
    ],
-   "cverif_issue": 34
+   "cverif_issue": 85
+  },
+  {
+   "id": "memory-builtin-calls",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "shamir_interpolate: memset calls paired wrong next to VLAs",
+   "summary": "`shamir_interpolate` (`shamir.c:268-276`) declares `uint32_t x[8] = {0}`, then the VLAs `xs[share_count][8]` and `ys[share_count][8]`, each cleared by an explicit `memset`, then more `= {0}` arrays. GCC clears `x` with a call to `memset` (`0xc0c8e50`, `r7 + 28`, in the frame), then each VLA twice (the `-ftrivial-auto-var-init=zero` fill and the source's `memset`). cverif pairs the binary's call #1 with the source's `memset(xs, ...)` and reports `binary passes a stack address outside its frame`. Reproduced in ten lines (`x = {0}` and one VLA with its `memset`; without either, proved), KarpelesLab/cverif#87. With 0.1.5 this and `boot_image_replace`, `mnemonic_to_seed` were the call numbering of KarpelesLab/cverif#23 (fixed); those two are proved now.",
+   "functions": [
+    "shamir_interpolate"
+   ],
+   "cverif_issue": 87
   },
   {
    "id": "stack-depth-check",
@@ -164,7 +86,7 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "mp_cstack_check: stack depth measured from a local's address",
-   "summary": "`mp_stack_usage` returns `stack_top - (char *)&stack_dummy`, the distance to a local, which depends on the frame layout (the binary's `sp0 + 16` against the source's `&stack_dummy`); at the limit the two raise the overflow error at slightly different depths. Subtracting pointers to different objects is undefined; MicroPython relies on it on purpose (as on OneKey Pro).",
+   "summary": "`mp_stack_usage` returns `stack_top - (char *)&stack_dummy`, the distance to a local, which depends on the frame layout (the binary's `sp0 + 16` against the source's `&stack_dummy`); at the limit the two raise the overflow error at slightly different depths. Subtracting pointers to different objects is undefined; MicroPython relies on it on purpose (as on OneKey Pro). The same with 0.1.5.",
    "functions": [
     "mp_cstack_check"
    ]
@@ -176,11 +98,11 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "copysignf expanded inline",
-   "summary": "`mp_obj_float_divmod` (`objfloat.c:210`, `:221`) calls `copysignf`; GCC expands the built-in to a bit operation (no call in the binary: its only calls are `fmodf` and the canary's), while cverif expects the call (KarpelesLab/cverif#17).",
+   "summary": "`mp_obj_float_divmod` (`objfloat.c:210`, `:221`) calls `copysignf(0, y)`; MicroPython is built with GCC's built-ins (no `-ffreestanding`), and GCC expands it to a sign test and `vselge.f32` (`0xc0ea21e`, `0xc0ea23e`; the function's only calls are `fmodf` and the canary's), while cverif 0.1.8 still expects the call. Reproduced in one line; the same report lists `__builtin_signbitf`, `__builtin_isinf_sign` and `__builtin_inff`, which newlib's `<math.h>` uses and cverif rejects (four functions `UNSUPPORTED`), KarpelesLab/cverif#86. With 0.1.5 this was put down to KarpelesLab/cverif#17 (fixed for the string built-ins).",
    "functions": [
     "mp_obj_float_divmod"
    ],
-   "cverif_issue": 17
+   "cverif_issue": 86
   },
   {
    "id": "ct-assert-branch",
@@ -189,12 +111,11 @@
    "verdict": "timing-leak",
    "confidence": "high",
    "title": "bn_cmov/bn_cnegate: the assert is a branch on the secret condition",
-   "summary": "trezor-crypto's `bn_cmov` and `bn_cnegate` start with `assert((int)(cond == 1) | (int)(cond == 0))`; core compiles asserts into production (`rtl/inc/assert.h` without `NDEBUG`), and GCC makes it `cmp rN, #1; beq; cbz` before `bl __assert_impl` (application: `bn_cmov` 0xc0b9f34, `bn_cnegate` 0xc0ba6c4; kernel: `bn_cmov` 0xc06d25c), about a cycle's difference between `cond == 1` and `cond == 0`. Application: every ECDSA signature on a curve other than secp256k1 goes `ecdsa_sign_digest` → `tc_ecdsa_sign_digest` → `scalar_multiply(nonce)` → `point_multiply`, which calls `bn_cnegate((sign ^ nsign) & 1, ...)` once per window with signs from the nonce's digits (`ecdsa.c:521`, `:527`), and `bn_mod`/`jacobian_to_curve` call `bn_cmov`; the same holds for public-key derivation (`tc_ecdsa_get_public_key33/65`) and ECDH (`tc_ecdh_multiply`) with the private key. The NIST P-256 users are WebAuthn/FIDO2 (`apps/webauthn/credential.py`, `fido2.py`), SignIdentity, GetECDHSessionKey and Evolu; secp256k1 signing and ECDH go through libsecp256k1-zkp (`zkp_ecdsa_sign_digest`, `zkp_ecdh_multiply`) and are not affected. Kernel: `bn_cmov` is reached from `hash_to_curve_optiga` (`simple_swu`, `hash_to_curve.c:144-216`, four calls) in the Optiga PIN stretching (`optiga_pin_stretch_common`, from `derive_kek_unlock`); the conditions depend on a value that also depends on the Optiga's secret CMAC key, so an observer can't test PIN guesses against it offline. Severity low: one or two cycles per call, the total over a scalar multiplication depends on the count of sign changes in the nonce's recoding, not on individual bits; local timing only. Trezor changed the assert upstream to `assert(cond <= 1)` in 7829d7c7 (2026-11-16, after `core/v2.13.1`), whose message says that core's asserts are compiled into production firmware.",
+   "summary": "trezor-crypto's `bn_cmov` and `bn_cnegate` start with `assert((int)(cond == 1) | (int)(cond == 0))`; core compiles asserts into production (`rtl/inc/assert.h` without `NDEBUG`), and GCC makes it `cmp rN, #1; beq; cbz` before `bl __assert_impl` (application: `bn_cmov` 0xc0b9f34, branch at `bignum.c:308`; `bn_cnegate` 0xc0ba6c4, `bignum.c:328`; kernel: `bn_cmov` 0xc06d25c), about a cycle's difference between `cond == 1` and `cond == 0`. Application: every ECDSA signature on a curve other than secp256k1 goes `ecdsa_sign_digest` → `tc_ecdsa_sign_digest` → `scalar_multiply(nonce)` → `point_multiply`, which calls `bn_cnegate((sign ^ nsign) & 1, ...)` once per window with signs from the nonce's digits (`ecdsa.c:521`, `:527`), and `bn_mod`/`jacobian_to_curve` call `bn_cmov`; the same holds for public-key derivation (`tc_ecdsa_get_public_key33/65`) and ECDH (`tc_ecdh_multiply`) with the private key. The NIST P-256 users are WebAuthn/FIDO2 (`apps/webauthn/credential.py`, `fido2.py`), SignIdentity, GetECDHSessionKey and Evolu; secp256k1 signing and ECDH go through libsecp256k1-zkp (`zkp_ecdsa_sign_digest`, `zkp_ecdh_multiply`) and are not affected. Kernel: `bn_cmov` is reached from `hash_to_curve_optiga` (`simple_swu`, `hash_to_curve.c:144-216`, four calls) in the Optiga PIN stretching (`optiga_pin_stretch_common`, from `derive_kek_unlock`); the conditions depend on a value that also depends on the Optiga's secret CMAC key, so an observer can't test PIN guesses against it offline. With 0.1.8 cverif reports the kernel's `bn_cmov` no longer: `hash_to_curve.c` is in another flag group than the storage, so it isn't checked for `derive_kek_unlock`'s PIN (`ct-cross-group`); the code is the same. Severity low: one or two cycles per call, the total over a scalar multiplication depends on the count of sign changes in the nonce's recoding, not on individual bits; local timing only. Trezor changed the assert upstream to `assert(cond <= 1)` in 7829d7c7 (2026-11-16, after `core/v2.13.1`), whose message says that core's asserts are compiled into production firmware.",
    "functions": [
     "bn_cmov",
     "bn_cnegate",
-    "bn_mod",
-    "derive_kek_unlock"
+    "bn_mod"
    ]
   },
   {
@@ -203,17 +124,19 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "memzero → explicit_bzero (and libsecp256k1's memzero_explicit) not known as constant time",
-   "summary": "`memzero` is newlib's `explicit_bzero` → `bzero` → `memset`, whose timing depends on alignment and length only; libsecp256k1's `secp256k1_memzero_explicit` is `memset` through a volatile function pointer. cverif has no constant-time knowledge of either (KarpelesLab/cverif#29); the reports are inherited by every caller that wipes a secret.",
+   "title": "A pointer into memory that holds secrets taken as a secret value",
+   "summary": "With cverif 0.1.8, a callee checked \"for the secrets its callers give it\" receives a pointer into memory that holds secrets as a secret value (KarpelesLab/cverif#74, effect 1). `memzero(pnt, len)` is `explicit_bzero(pnt, len)` (`memzero.c:55`); cverif reports \"argument 1 (a pointer) of the call to explicit_bzero depends on secrets ... secret pnt\", the address of a context or a local, which depends on no key. Every caller of `memzero` inherits it: the hash and HMAC inits and finals, HMAC-DRBG, RFC 6979, `ge25519_set_neutral`, the Ed25519/X25519 entry points, the `zkp_*` wrappers. The same in `sha3_process_block` (\"the address of a 4-byte load depends on secrets ... secret block\", the message buffer's address), `mcu_pin_stretch` (`pbkdf2_hmac_sha256_Init(&ctx, pin, ...)`, `storage.c:648`: the PIN's address), and the libsecp256k1 functions given `ctx`, whose address cverif takes as secret: `secp256k1_ecmult_gen`, `secp256k1_context_randomize`, `secp256k1_ecdsa_sign_recoverable` (loads at `ctx + k`), and the `ARG_CHECK`s that pass `&ctx->illegal_callback` to `secp256k1_callback_call` (`secp256k1_ec_pubkey_serialize`, `_xonly_pubkey_serialize`, `_xonly_pubkey_from_pubkey`, `_keypair_sec`, `_keypair_xonly_pub`, `_keypair_xonly_tweak_add`, `_ecdsa_recoverable_signature_serialize_compact`). With 0.1.5 the `memzero` reports were newlib's `explicit_bzero` not known as constant time (KarpelesLab/cverif#29, fixed in 0.1.8).",
    "functions": [
     "memzero",
     "sha256_Init",
     "sha256_Init_ex",
     "sha512_Init",
+    "sha3_512_Init",
     "hmac_sha256_Init",
     "hmac_sha256_Final",
     "hmac_sha512_Init",
     "hmac_sha512_Final",
+    "ge25519_set_neutral",
     "ed25519_publickey",
     "ed25519_publickey_keccak",
     "ed25519_sign",
@@ -226,16 +149,26 @@
     "init_rfc6979",
     "generate_rfc6979",
     "generate_k_rfc6979",
+    "zkp_ecdsa_get_public_key33",
+    "zkp_ecdsa_get_public_key65",
     "zkp_ecdh_multiply",
-    "secp256k1_hmac_sha256_finalize",
-    "secp256k1_scalar_clear",
-    "ecdh_hash_function_sha256",
-    "nonce_function_bip340",
-    "secp256k1_ec_pubkey_create_helper",
-    "secp256k1_ecdh",
-    "secp256k1_ec_seckey_tweak_add_helper"
+    "zkp_bip340_get_public_key",
+    "zkp_bip340_sign_digest",
+    "zkp_bip340_tweak_private_key",
+    "sha3_process_block",
+    "mcu_pin_stretch",
+    "secp256k1_ecmult_gen",
+    "secp256k1_context_randomize",
+    "secp256k1_ecdsa_sign_recoverable",
+    "secp256k1_ec_pubkey_serialize",
+    "secp256k1_xonly_pubkey_serialize",
+    "secp256k1_xonly_pubkey_from_pubkey",
+    "secp256k1_keypair_sec",
+    "secp256k1_keypair_xonly_pub",
+    "secp256k1_keypair_xonly_tweak_add",
+    "secp256k1_ecdsa_recoverable_signature_serialize_compact"
    ],
-   "cverif_issue": 29
+   "cverif_issue": 74
   },
   {
    "id": "ct-coarse-memory",
@@ -243,8 +176,8 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Public data taken as secret once secrets are in memory",
-   "summary": "Checked \"for the secrets its callers give it\", a function's memory is all taken as secret, so branches and calls on public data are reported (KarpelesLab/cverif#28, #40): the SHA-2/SHA-3/Keccak byte counts and buffer fill (`sha2.c:860`, `:916`), the storage layout (`norcow_ptr` on the sector number, `find_start_offset`/`find_item`/`read_item` on offsets and item keys, return codes of `norcow_set_ex`/`pin_get_fails`), status flags (`secure_aes_unpriv` initialised, `zkp_context` lock, libsecp256k1's context flags), the UI progress and `systick_ms`, the TrustZone configuration and `__fatal_error` paths, `time_estimate_*`'s division by `SystemCoreClock`, the asserts on public constants (`bn_mult_k`'s `k <= 8`, `bn_subi`'s `y`, the curve's `a` in `point_jacobian_add`/`_double`), libsecp256k1's illegal-argument callback (`secp256k1_callback_call(&ctx->illegal_callback, ...)`), and the affine point helpers, which `point_multiply` applies to the public input point when building its table. Each sampled report checked in the source line cverif names.",
+   "title": "The whole object a pointer designates taken as secret",
+   "summary": "With cverif 0.1.8, a callee checked \"for the secrets its callers give it\" treats all memory behind a pointer, and the values loaded from it, as secret (KarpelesLab/cverif#74, effect 2). The values these branch on, divide or index with are public. Application: (1) SHA-2's bit count, the length hashed (`sha256_Update`'s branch at `sha2.c:860`, `sha512_Update`'s at `:1174`, the stores to `buffer[usedspace]` in `sha256_Final`/`sha512_Final`, `:916`, `:1228`; `hmac_sha256`/`hmac_sha512` inherit them); (2) Keccak's position in the block (`sha3_Update`, `sha3.c:306`; `keccak_Final`, `:380`); (3) libsecp256k1's SHA-256 buffer fill (`secp256k1_sha256_write`, `hash_impl.h:130`; `secp256k1_rfc6979_hmac_sha256_initialize`'s `memcpy` to `buf + bufsize`, `:133`) and the context's \"built\" flag (`secp256k1_schnorrsig_sign_internal`, `schnorrsig/main_impl.h:148`, `ARG_CHECK(secp256k1_ecmult_gen_context_is_built(...))`); (4) `secp256k1_ecmult_const` on whether the ECDH peer's public point is infinity (`ecmult_const_impl.h:200`); (5) `point_jacobian_add` on the curve constant `a` (`ecdsa.c:269`) and the affine helpers (`point_is_infinity`, `point_double`, `point_is_equal`, `point_is_negative_of`), which `point_multiply` applies only to the public input point when building its table. Kernel: checked for the PIN of `derive_kek_unlock`, `is_not_wipe_code` and `mcu_pin_stretch`, the whole storage and Optiga stack is: norcow's sector number, offsets, item keys and lengths (`norcow_ptr`, `find_start_offset`, `find_item`, `read_item`, `norcow_set_ex`, `norcow_wipe`; the `IT`-conditional `ldr` of `find_item`'s `if (key == k)`, `norcow.c:175`), the PIN-failure counter, shown to the user (`pin_get_fails`, `pin_logs_init`), status flags (`initialized`, `ui_callback`, `secure_aes_unpriv_applet`, `sec_chan_established`), `optiga_read_sec`'s return; the Optiga driver's frame lengths and write pointer (`write_uint16`, `write_prefixed_data`, `process_output`, `optiga_set_data_object`'s `data_size + 8 > sizeof(tx_buffer)`, the `ptr` stores of the command builders), the CRC's loop over the frame length (`calc_crc`, `optiga_transport.c:189`; `calc_crc_byte` is shifts and XORs), the secure channel's sequence counter (`increment_seq`), the I2C bus handle, the metadata descriptors (`optiga_serialize_metadata`/`optiga_compare_metadata` on `item->ptr == NULL`), the count of auto states; and the `udiv`s of `time_estimate_clock_cycles_ms` (`cycles / (SystemCoreClock / 1000)`) and `operation_add_time` (elapsed time / `OPTIGA_T_MAX_MS`), on clocks and time counters. Each report checked at the source line cverif names. With 0.1.5 these were KarpelesLab/cverif#28 (fixed in 0.1.8; the Optiga driver wasn't read).",
    "functions": [
     "sha256_Update",
     "sha256_Final",
@@ -254,7 +187,6 @@
     "sha512_Raw",
     "hmac_sha256",
     "hmac_sha512",
-    "sha3_process_block",
     "sha3_Update",
     "keccak_Final",
     "keccak_512",
@@ -262,80 +194,139 @@
     "secp256k1_sha256_finalize",
     "secp256k1_sha256_initialize_tagged",
     "secp256k1_rfc6979_hmac_sha256_initialize",
+    "secp256k1_schnorrsig_sign_internal",
+    "secp256k1_schnorrsig_sign32",
+    "secp256k1_ecmult_const",
+    "point_jacobian_add",
+    "point_is_infinity",
+    "point_double",
+    "point_is_equal",
+    "point_is_negative_of",
     "norcow_ptr",
     "find_start_offset",
     "find_free_offset",
+    "find_item",
+    "norcow_get",
     "read_item",
     "norcow_update_bytes",
+    "norcow_delete",
     "norcow_set_ex",
     "norcow_set",
-    "norcow_delete",
-    "norcow_delete_item",
     "norcow_wipe",
     "storage_set_encrypted",
+    "pin_get_fails",
     "pin_fails_increase",
+    "pin_logs_init",
     "storage_pin_fails_increase",
-    "storage_wipe",
-    "auth_update",
-    "is_not_wipe_code",
-    "set_pin",
-    "set_pin_time",
-    "ui_progress",
     "ui_progress_init",
     "ui_progress_finish",
-    "show_pin_too_many_screen",
     "secure_aes_unpriv_encrypt",
-    "tz_set_saes_unpriv",
-    "tz_set_tamper_unpriv",
-    "tzsc_ensure_unlocked",
+    "write_uint16",
+    "write_prefixed_data",
+    "process_output_varlen",
+    "process_output_fixedlen",
+    "optiga_set_data_object",
+    "optiga_reset_counter",
+    "optiga_encrypt_sym",
+    "optiga_set_auto_state",
+    "optiga_clear_auto_state",
+    "optiga_gen_key_pair",
+    "optiga_gen_sym_key",
+    "optiga_calc_ssec",
+    "optiga_clear_all_auto_states",
+    "optiga_execute_command",
+    "optiga_get_error_code",
+    "optiga_get_data_object",
+    "optiga_get_random",
+    "optiga_read_sec",
+    "calc_crc",
+    "optiga_send_ack",
+    "increment_seq",
+    "optiga_i2c_write",
+    "optiga_serialize_metadata",
+    "write_metadata",
+    "optiga_compare_metadata",
+    "optiga_set_metadata",
+    "optiga_pin_init_time",
+    "operation_add_time",
+    "optiga_encrypt_sym_time",
+    "optiga_set_auto_state_time",
+    "optiga_calc_ssec_time",
+    "optiga_pin_set_time",
     "time_estimate_clock_cycles_ms",
     "time_estimate_pbkdf2_ms",
-    "rng_fill_buffer_strong",
-    "rng_fill_buffer_strong_time",
-    "zkp_context_get_read_only",
-    "zkp_context_release_writable",
-    "secp256k1_context_randomize",
-    "secp256k1_ecdsa_sign_recoverable",
-    "secp256k1_ec_pubkey_serialize",
-    "secp256k1_ecdsa_recoverable_signature_serialize_compact",
-    "secp256k1_xonly_pubkey_from_pubkey",
-    "secp256k1_keypair_sec",
-    "secp256k1_keypair_xonly_pub",
-    "secp256k1_ecmult_const",
-    "bn_mult_k",
-    "bn_subi",
-    "point_jacobian_add",
-    "point_jacobian_double",
-    "point_is_infinity",
-    "point_is_equal",
-    "point_is_negative_of",
-    "point_double",
-    "point_add",
-    "secp256k1_xonly_pubkey_serialize"
+    "optiga_pin_stretch_cmac_ecdh_time",
+    "set_pin_time"
    ],
-   "cverif_issue": 28
+   "cverif_issue": 74
+  },
+  {
+   "id": "ct-cross-group",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "Calls to functions of another flag group, not checked for the caller's secrets",
+   "summary": "The firmware is verified in flag groups (one cverif run per set of compiler flags), and a callee in another group isn't checked for the secrets the caller has put in memory: cverif reports \"the call to F may read secrets from memory ... F is not checked as constant time for that\". Kernel (storage and Optiga, group 2): `memzero` and `hmac_sha256` (trezor-crypto, group 3; see `ct-explicit-bzero`, `ct-coarse-memory`), `systick_ms`, `rng_use_flag_set`/`rng_use_flags_clear`, `HAL_CRYP_Init` (writes the key to the SAES key registers), `mpu_reconfig`, `flash_unlock_write`, `HAL_GTZC_TZSC_ConfigPeriphAttributes` (group 0), each proved equivalent to its source and none branching on the data it is given or that memory holds. `derive_kek_unlock` reaches the `bn_cmov` assert of `ct-assert-branch` through `hash_to_curve_optiga` this way, not reported. Confidence medium: the callees are read, not checked by cverif for these secrets.",
+   "functions": [
+    "optiga_read",
+    "optiga_transceive",
+    "ui_progress",
+    "optiga_parse_metadata",
+    "read_metadata",
+    "optiga_pin_stretch_common",
+    "optiga_pin_init",
+    "optiga_pin_verify",
+    "optiga_pin_set",
+    "optiga_pin_stretch_cmac_ecdh",
+    "set_pin",
+    "derive_kek_unlock",
+    "auth_update",
+    "is_not_wipe_code",
+    "optiga_random_buffer",
+    "rng_fill_buffer_strong",
+    "secure_aes_ecb_encrypt_hw",
+    "norcow_delete_item",
+    "storage_wipe",
+    "tz_set_saes_unpriv",
+    "tz_set_tamper_unpriv"
+   ]
   },
   {
    "id": "ct-umull-m33",
    "kind": "ct-triage",
    "severity": "info",
    "verdict": "cverif-false-alarm",
-   "confidence": "low",
-   "title": "32×32→64 multiplies on the Cortex-M33: timing not documented",
-   "summary": "cverif reports `umull` on secret operands because Arm documents no fixed timing for the Cortex-M33's long multiplies (\"a number of cycles that nothing documents as fixed\"). Unlike the Cortex-M3, whose manual documents early termination on small operands (Trezor One, KeepKey: `ct-umull`), nothing documented for the M33 says the latency depends on the operands; no leak is shown either way. The functions are trezor-crypto's bignum and curve25519/ed25519 arithmetic and libsecp256k1's scalar multiply.",
+   "confidence": "medium",
+   "title": "32×32→64 multiplies of secret limbs on the Cortex-M33",
+   "summary": "cverif reports `umull`/`smull` on secret operands (\"on the Cortex-M33 it takes a number of cycles that nothing documents as fixed\"). The Cortex-M33's multiplier executes the 32×32→64 multiplies in a single cycle, with no early termination on small operands as on the Cortex-M3 (Trezor One, KeepKey: `ct-umull`), so their timing does not depend on the data. The functions are trezor-crypto's bignum (`bn_fast_mod`, `bignum.c:787`, behind `bn_mult_k`, `bn_addmod`, `point_add`, `point_jacobian_double`; `bn_multiply_reduce_step`, `:650`, behind `bn_reduce`), curve25519/ed25519-donna (`curve25519_mul`, `_square`, `_scalar_product`, `_recip` and the `ge25519_*` point operations, `curve25519_scalarmult_donna`, `curve25519_scalarmult_basepoint`; `mul256_modm`, `barrett_reduce256_modm`), libsecp256k1's scalar multiply (`secp256k1_scalar_mul_512`, `secp256k1_scalar_mul`, `secp256k1_scalar_split_lambda`) and its constant-time modular inverse (`secp256k1_modinv32`, `secp256k1_modinv32_update_de_30`; the last three reported for the first time with 0.1.8, which follows the secrets further).",
    "functions": [
+    "bn_fast_mod",
+    "bn_mult_k",
+    "bn_addmod",
+    "point_add",
+    "point_jacobian_double",
     "bn_multiply_reduce_step",
     "bn_reduce",
-    "bn_fast_mod",
-    "bn_addmod",
-    "curve25519_scalar_product",
     "curve25519_mul",
     "curve25519_square",
+    "curve25519_scalar_product",
+    "curve25519_recip",
     "curve25519_scalarmult_donna",
+    "curve25519_scalarmult_basepoint",
+    "ge25519_p1p1_to_full",
+    "ge25519_full_to_pniels",
+    "ge25519_pnielsadd",
+    "ge25519_pack",
+    "ge25519_double_p1p1",
+    "ge25519_double",
     "barrett_reduce256_modm",
     "mul256_modm",
     "secp256k1_scalar_mul_512",
-    "secp256k1_scalar_mul"
+    "secp256k1_scalar_mul",
+    "secp256k1_scalar_split_lambda",
+    "secp256k1_modinv32",
+    "secp256k1_modinv32_update_de_30"
    ]
   },
   {
@@ -345,13 +336,12 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "libsecp256k1's assembly field multiply isn't verified",
-   "summary": "The application builds libsecp256k1 with `USE_EXTERNAL_ASM`: `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` are `src/asm/field_10x26_arm.s`, which cverif rejects (`ldr r7, [r1, #0*4]`, KarpelesLab/cverif#21), so the callers' calls with secret field elements are \"not checked\". The file is straight-line code (no conditional branch, loads at fixed offsets, 199 `umull`/`umlal`): its timing can depend on the data only through the multiplier (see `ct-umull-m33`).",
+   "summary": "The application builds libsecp256k1 with `USE_EXTERNAL_ASM`: `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` are `src/asm/field_10x26_arm.s`. With 0.1.8 cverif reads the file (KarpelesLab/cverif#21, fixed) and proves both routines equivalent to it (flag group 6), but its constant-time check covers C functions only, and group 7 (`secp256k1.c`) reports the calls as not checked (`secp256k1_gej_rescale`, `field_10x26_impl.h:1011`; `secp256k1_gej_add_ge`, `secp256k1_ge_set_gej`, `secp256k1_gej_double`). The file is straight-line code (no conditional branch, loads at fixed offsets, 199 `umull`/`umlal`), single-cycle on the Cortex-M33 (`ct-umull-m33`): no data-dependent timing.",
    "functions": [
     "secp256k1_gej_rescale",
     "secp256k1_gej_add_ge",
     "secp256k1_ge_set_gej",
-    "secp256k1_gej_double",
-    "secp256k1_ecmult_gen"
+    "secp256k1_gej_double"
    ],
    "cverif_issue": 21
   },
@@ -362,7 +352,7 @@
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "point_multiply's table indexed by the scalar's digits",
-   "summary": "`point_multiply` passes `&pmult[bits >> 1]`, an entry of a table of multiples chosen by the secret scalar's digit (`ecdsa.c:491`, `:524`; `curve_point pmult[8]` is a local, `:428`), and `bn_multiply` loads through it (`bignum.c:570`); `curve_to_jacobian`/`jacobian_to_curve` inherit the report. It is in SRAM, which the STM32U5 doesn't cache (its DCACHE serves external memories), so no timing difference is expected (info).",
+   "summary": "`point_multiply` passes `&pmult[bits >> 1]`, an entry of a table of multiples chosen by the secret scalar's digit (`ecdsa.c:491`, `:524`; `curve_point pmult[8]` is a local, `:428`), and `bn_multiply_long` loads through it (`bignum.c:570`, \"secret k\"); `curve_to_jacobian`/`jacobian_to_curve` inherit the report. It is in SRAM, which the STM32U5 doesn't cache (its DCACHE serves external memories), so no timing difference is expected (info). The same with 0.1.5.",
    "functions": [
     "bn_multiply",
     "curve_to_jacobian",
@@ -376,25 +366,19 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "Private-key, scalar and result validity checks",
-   "summary": "Branches on whether a key or scalar is in range or zero, or whether the derived point or signature is valid (`point_multiply`'s `bn_is_less(k, order)`, `ecdsa.c:416`; `tc_ecdsa_get_public_key33/65`, `tc_ecdh_multiply`: `bn_is_zero`; `ed25519_cosi_sign`: `is_reduced256_modm`; the `zkp_*` wrappers on the return of `secp256k1_ec_pubkey_create`/`keypair_create`/`ecdsa_sign_recoverable`; `secp256k1_ecmult`'s zero scalar): the outcome is public (an error is returned), and an invalid key is rejected whichever way.",
+   "summary": "Branches on whether a key or scalar is in range or zero, or whether the derived point or signature is valid (`point_multiply`'s `bn_is_less(k, order)`, `ecdsa.c:416`; `tc_ecdsa_get_public_key33/65` (`:796`, `:822`) and `tc_ecdh_multiply` (`:647`): `bn_is_zero(&k) || !bn_is_less(&k, order)`; `ed25519_cosi_sign`: `is_reduced256_modm`, `ed25519.c:81`): the outcome is public (an error is returned), and an invalid key is rejected whichever way. `tc_ecdsa_sign_digest` (`ecdsa.c:712`): RFC 6979 rejects a candidate nonce outside [1, n-1] and draws the next, which is independent of it (probability about 2^-128 for secp256k1, 2^-32 for P-256). With 0.1.5 the `zkp_*` wrappers were here too; they now report `memzero` first (`ct-explicit-bzero`).",
    "functions": [
     "point_multiply",
     "scalar_multiply",
     "tc_ecdsa_get_public_key33",
     "tc_ecdsa_get_public_key65",
-    "tc_ecdh_multiply",
     "ecdsa_get_public_key33",
     "ecdsa_get_public_key65",
+    "tc_ecdh_multiply",
     "ecdh_multiply",
+    "tc_ecdsa_sign_digest",
     "ecdsa_sign_digest",
-    "ed25519_cosi_sign",
-    "zkp_ecdsa_get_public_key33",
-    "zkp_ecdsa_get_public_key65",
-    "zkp_ecdsa_sign_digest",
-    "zkp_bip340_sign_digest",
-    "zkp_bip340_tweak_private_key",
-    "zkp_bip340_get_public_key",
-    "secp256k1_ecmult"
+    "ed25519_cosi_sign"
    ]
   },
   {
@@ -403,19 +387,43 @@
    "severity": "info",
    "verdict": "cverif-false-alarm",
    "confidence": "high",
-   "title": "Unmarked byte-order and masking helpers",
-   "summary": "`U8TO32_LE`/`U32TO8_LE` (ed25519-donna's modm), `secp256k1_read_be32`/`write_be32` and `secp256k1_memczero` are branch-free byte packing or masking; cverif reports calls to them with secret data because they carry no constant-time mark.",
+   "title": "Header static helpers not checked for their callers' secrets",
+   "summary": "`U8TO32_LE`/`U32TO8_LE` (`ed25519-donna-portable.h`) and libsecp256k1's `util.h` statics `secp256k1_read_be32`/`write_be32`, `secp256k1_memczero` and `secp256k1_memzero_explicit` (`memset` through a volatile function pointer) are `static` functions in headers several units include; each is proved as a function (branch-free byte packing, masking or a wipe) but, as a callee, isn't checked for the caller's secrets, and the call is reported (KarpelesLab/cverif#78, fixed upstream after 0.1.8). Reached from Ed25519 (`contract256_modm` behind `ed25519_sign_ext*`), the scalar conversions, and every libsecp256k1 function that wipes a secret (`secp256k1_scalar_clear`, the HMAC finalize, the ECDH hash, the BIP-340 nonce, pubkey/keypair creation).",
    "functions": [
+    "contract256_modm",
     "expand256_modm",
     "expand_raw256_modm",
-    "contract256_modm",
+    "ed25519_sign_ext",
+    "ed25519_sign_ext_keccak",
     "secp256k1_scalar_set_b32",
-    "secp256k1_scalar_get_b32",
     "secp256k1_scalar_set_b32_seckey",
+    "secp256k1_scalar_get_b32",
     "secp256k1_schnorrsig_challenge",
+    "secp256k1_hmac_sha256_finalize",
+    "secp256k1_scalar_clear",
+    "ecdh_hash_function_sha256",
+    "secp256k1_ec_seckey_tweak_add_helper",
+    "nonce_function_bip340",
+    "secp256k1_ec_pubkey_create_helper",
+    "secp256k1_ecdh",
     "secp256k1_ec_pubkey_create",
     "secp256k1_keypair_create"
-   ]
+   ],
+   "cverif_issue": 78
+  },
+  {
+   "id": "ct-abs-call",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "ge25519_scalarmult calls newlib's abs",
+   "summary": "trezor-crypto is built with `-ffreestanding`, so `int k = abs(slide1[i]);` (`ed25519-donna-impl-base.c:485`) is a call to newlib's `abs` (`0xc0f7536`: `cmp r0, #0; it lt; neglt r0, r0; bx lr`), constant time: a skipped data-processing instruction in an IT block takes its cycle all the same. cverif expects `abs` inline and has no constant-time knowledge of it; without the marks it reports `binary calls abs where the source is calling ge25519_double_partial` (`BOUNDED`). Reproduced in two lines, KarpelesLab/cverif#88.",
+   "functions": [
+    "ge25519_scalarmult",
+    "ge25519_scalarmult_base_wrapper"
+   ],
+   "cverif_issue": 88
   },
   {
    "id": "ct-indirect-callback",
@@ -424,9 +432,10 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "libsecp256k1 hands the secret to a caller-supplied callback",
-   "summary": "`secp256k1_ecdsa_sign_inner` calls the nonce function through a pointer (`noncefp`), here `nonce_function_rfc6979` (checked on its own); cverif can't follow an indirect call.",
+   "summary": "`secp256k1_ecdsa_sign_inner` calls the nonce function through a pointer (`noncefp`, `secp256k1.c:540`), here `nonce_function_rfc6979` (checked on its own); `zkp_ecdsa_sign_digest` calls `is_canonical(recid, signature)` (`zkp_ecdsa.c:255`) on the finished signature and its recovery id, which are public. cverif can't follow an indirect call.",
    "functions": [
-    "secp256k1_ecdsa_sign_inner"
+    "secp256k1_ecdsa_sign_inner",
+    "zkp_ecdsa_sign_digest"
    ]
   },
   {
@@ -436,17 +445,15 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "libsecp256k1's explicit declassifications",
-   "summary": "As on Trezor One: `secp256k1_fe_impl_normalize_var` is only reached with the Schnorr nonce point R after `schnorrsig_sign_internal` declassifies it (`schnorrsig/main_impl.h:175-178`); `nonce_function_rfc6979` branches on the draw count, declassified at `secp256k1.c:546`; BIP-340 branches on the parity of the public key's Y (`secp256k1_extrakeys_ge_even_y`, `schnorrsig_sign_internal`, `schnorrsig_sign32`, `keypair_xonly_tweak_add`); `secp256k1_pubkey_load`/`keypair_load` and `ec_pubkey_tweak_add_helper` check the public half and the overflow of a public tweak.",
+   "summary": "As on Trezor One: `secp256k1_fe_impl_normalize_var` is only reached with the Schnorr nonce point R after `schnorrsig_sign_internal` declassifies it (`schnorrsig/main_impl.h:175-178`); `nonce_function_rfc6979` branches on the draw count, declassified at `secp256k1.c:546`; BIP-340 branches on the parity of the public key's Y (`secp256k1_extrakeys_ge_even_y`, `extrakeys/main_impl.h:92`); `secp256k1_pubkey_load` checks the public half (`secp256k1.c:242`), `secp256k1_keypair_load` the declassified validity of the secret half (`extrakeys/main_impl.h:169`), `ec_pubkey_tweak_add_helper` the overflow of a public tweak (`secp256k1.c:692`), and `secp256k1_ecmult` (`ecmult_impl.h:270`) whether that tweak is zero.",
    "functions": [
     "secp256k1_fe_impl_normalize_var",
     "nonce_function_rfc6979",
     "secp256k1_extrakeys_ge_even_y",
-    "secp256k1_schnorrsig_sign_internal",
-    "secp256k1_schnorrsig_sign32",
-    "secp256k1_keypair_xonly_tweak_add",
     "secp256k1_pubkey_load",
     "secp256k1_keypair_load",
-    "secp256k1_ec_pubkey_tweak_add_helper"
+    "secp256k1_ec_pubkey_tweak_add_helper",
+    "secp256k1_ecmult"
    ]
   },
   {
@@ -456,9 +463,11 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "Random values, not secrets",
-   "summary": "`wait_random` branches on `drbg_random8()`: the random delay is meant to vary; `generate_k_random` and `secp256k1_context_writable_randomize` call `random_buffer`, which loops over a public length and reads the RNG.",
+   "summary": "`drbg_random8` branches on `buffer_index` (`random_delays.c:90`), the position in its buffer of random bytes, refilled when it wraps; `wait_random` and `unlock_time` inherit it, and the random delay is meant to vary. `generate_k_random` and `secp256k1_context_writable_randomize` call `random_buffer` (another flag group), which loops over a public length and reads the RNG.",
    "functions": [
+    "drbg_random8",
     "wait_random",
+    "unlock_time",
     "generate_k_random",
     "secp256k1_context_writable_randomize"
    ]
@@ -470,23 +479,10 @@
    "verdict": "spec-too-broad",
    "confidence": "high",
    "title": "ChaCha20's block-counter carry",
-   "summary": "As on Trezor One: the `IT`-conditional `ldr` in `ECRYPT_encrypt_bytes` is `if (!j12) j13++` (`chacha_merged.c:163`), the carry of the public block counter, which `rfc7539_init` sets to 0.",
+   "summary": "As on Trezor One: the `IT`-conditional `ldr` in `ECRYPT_encrypt_bytes` (kernel and application) is `if (!j12) j13++` (`chacha_merged.c:163-164`), the carry of the public block counter, which `rfc7539_init` sets to 0.",
    "functions": [
     "ECRYPT_encrypt_bytes",
     "rfc7539_init"
-   ]
-  },
-  {
-   "id": "ct-unmarked-callees",
-   "kind": "ct-triage",
-   "severity": "info",
-   "verdict": "cverif-false-alarm",
-   "confidence": "medium",
-   "title": "Secret data handed to unmarked callees",
-   "summary": "`mcu_pin_stretch` passes the PIN to `pbkdf2_hmac_sha256_Init` as the HMAC key (`storage.c:648`), which hashes it with SHA-256 (no branch on its bytes; the length is public); `secure_aes_ecb_encrypt_hw` gives the key to `HAL_CRYP_Init`, which writes it to the SAES peripheral's key registers. Neither callee carries a constant-time mark in the specs, so cverif reports the call.",
-   "functions": [
-    "mcu_pin_stretch",
-    "secure_aes_ecb_encrypt_hw"
    ]
   },
   {
@@ -496,7 +492,7 @@
    "verdict": "spec-too-broad",
    "confidence": "high",
    "title": "AES branches on the key schedule's round count",
-   "summary": "`aes_encrypt`/`aes_decrypt` test `cx->inf.b[0]` (the number of rounds × 16, `aescrypt.c:104`, `:239`), which is public; `aes_cbc_*` branch on `aes_encrypt`'s status, which fails only on an invalid round count. The spec marks the whole context secret.",
+   "summary": "`aes_encrypt`/`aes_decrypt` test `cx->inf.b[0]` (the number of rounds × 16, `aescrypt.c:104`, `:239`), which is public; `aes_cbc_*` branch on `aes_encrypt`'s status, which fails only on an invalid round count. The spec marks the whole context secret (kernel and application).",
    "functions": [
     "aes_encrypt",
     "aes_decrypt",
@@ -511,9 +507,11 @@
    "verdict": "timing-leak",
    "confidence": "medium",
    "title": "AES key expansion indexes the S-box with key bytes",
-   "summary": "`aes_encrypt_key128` (Gladman's table-based AES, `aeskey.c:99`) loads an S-box entry at an address computed from a key byte, in the kernel and in the application; the tables are in flash, read through the STM32U5's ICACHE, so a lookup's latency may depend on whether its line is cached. Low severity: a few cycles, local timing only; not measured.",
+   "summary": "Gladman's table-based AES key expansion loads an S-box entry at an address computed from a key byte: `aes_encrypt_key128` (`aeskey.c:99`, kernel and application) and, reported with 0.1.8, `aes_encrypt_key256` (`:200`) and `aes_decrypt_key256` (`:510`) in the application. The tables are in flash, read through the STM32U5's ICACHE, so a lookup's latency may depend on whether its line is cached. Low severity: a few cycles, local timing only; not measured.",
    "functions": [
-    "aes_encrypt_key128"
+    "aes_encrypt_key128",
+    "aes_encrypt_key256",
+    "aes_decrypt_key256"
    ]
   },
   {
