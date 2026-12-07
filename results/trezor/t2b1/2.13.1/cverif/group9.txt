@@ -1,21 +1,21 @@
-PROVED       init_linker_sections     96 bytes     1 paths      47 ms
+PROVED       init_linker_sections     96 bytes     1 paths      51 ms
 PROVED       random_buffer             4 bytes     1 paths       1 ms
 UNSUPPORTED  clear_unused_stack       16 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
-PROVED       systick_delay_ms         52 bytes     1 paths       1 ms
-PROVED       systick_delay_us        120 bytes     7 paths    1353 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       system_fault_message    160 bytes     8 paths      17 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       __aeabi_llsl             12 bytes     3 paths     154 ms  (library: 64-bit shift left)
-PROVED       __aeabi_llsr             12 bytes     3 paths     141 ms  (library: 64-bit logical shift right)
-MISMATCH     __aeabi_memclr           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4          12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr8          12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memcpy           12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0xc2681048 r2=0x1 mem[0xc2681048]=0x20 mem[0xffffffff]=0x02  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4          12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0xc2681048 r2=0x1 mem[0xc2681048]=0x20 mem[0xffffffff]=0x02  (library: memcpy (run-time ABI))
+PROVED       systick_delay_ms         52 bytes     1 paths       2 ms
+PROVED       systick_delay_us        120 bytes     7 paths    1183 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       system_fault_message    160 bytes     8 paths      12 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       __aeabi_llsl             12 bytes     3 paths     128 ms  (library: 64-bit shift left)
+PROVED       __aeabi_llsr             12 bytes     3 paths     117 ms  (library: 64-bit logical shift right)
+BOUNDED      __aeabi_memclr           12 bytes    16 paths     163 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr4          12 bytes    24 paths     169 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr8          12 bytes    24 paths     168 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memcpy           12 bytes    16 paths     144 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4          12 bytes    16 paths     165 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
 
-functions:       7 proved, 0 bounded, 5 mismatched, 0 inconclusive, 1 unsupported
+functions:       7 proved, 5 bounded, 0 mismatched, 0 inconclusive, 1 unsupported
                  of the proved, 7 rest only on proved functions; 0 call a function that is not
 source coverage:  96.8%  (30 of 31 statements and branches proved)
-binary coverage:   0.1%  (813 of 612155 code bytes proved)
+binary coverage:   0.2%  (997 of 612155 code bytes proved)
   30 of the proved bytes are constants among the code, equal to the source's
   libfirmware.a(kernel.o)                                         0.0%  (30 of 124513)
   libfirmware.a(coreapp_header.o)                                 0.0%  (0 of 10)
@@ -174,7 +174,7 @@ binary coverage:   0.1%  (813 of 612155 code bytes proved)
   libupymod.a(pyexec.o)                                           0.0%  (0 of 308)
   libupymod.a(stdout_helpers.o)                                   0.0%  (0 of 116)
   libupymod.a(gchelper_thumb2.o)                                  0.0%  (0 of 44)
-  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)    6.8%  (340 of 4998)
+  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)   10.5%  (524 of 4998)
   libm.a(libm_a-sf_nearbyint.o)                                 100.0%  (4 of 4)
   libc_nano.a(libc_a-strchr.o)                                    0.0%  (0 of 26)
   libc_nano.a(libc_a-strcmp.o)                                    0.0%  (0 of 20)
@@ -187,7 +187,7 @@ binary coverage:   0.1%  (813 of 612155 code bytes proved)
   libc_nano.a(libc_a-bzero.o)                                     0.0%  (0 of 8)
   libfirmware.a(bootloader_T2B1.o)                                0.0%  (0 of 71966)
 code by source directory:
-  (no source function)           0.1%  (402 of 611707 bytes, 164 object(s))
+  (no source function)           0.1%  (586 of 611707 bytes, 164 object(s))
   core/embed/sys/time/stm32  95.3%  (162 of 170 bytes, 1 object(s))
   core/embed/sys/task/stm32  96.8%  (153 of 158 bytes, 1 object(s))
   core/embed/sys/linker  95.8%  (92 of 96 bytes, 1 object(s))
@@ -213,6 +213,6 @@ likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -ffunction-se
 source read as:  GCC 13.3.1, v7E-M, optimising, __STDC_VERSION__ 201112, hosted (library functions keep their standard contracts), hard float (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    25 (each proved to be a jump to its target; a call to one is a call to the target)
-score:           0.0 / 100
-verdict:         MISMATCH - the binary does not match the source
-not in binary:   102 source functions (261 statements and branches) have no code in this image: not verified, not counted (-v lists them)
+score:           48.5 / 100
+verdict:         no difference found
+not in binary:   102 source functions (263 statements and branches) have no code in this image: not verified, not counted (-v lists them)

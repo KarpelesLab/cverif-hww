@@ -1,17 +1,17 @@
 PROVED       tc_fault_handler                          28 bytes     1 paths       1 ms
 PROVED       secp256k1_default_illegal_callback_fn     28 bytes     1 paths       1 ms
 PROVED       secp256k1_default_error_callback_fn       20 bytes     1 paths       2 ms
-PROVED       __aeabi_llsl                              12 bytes     3 paths     153 ms  (library: 64-bit shift left)
-PROVED       __aeabi_llsr                              12 bytes     3 paths     140 ms  (library: 64-bit logical shift right)
-MISMATCH     __aeabi_memclr                            12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr4                           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memclr8                           12 bytes     1 paths       2 ms  memory at return: 1-byte value stored at r0: source gives 0x0, binary gives 0x2 for r0=0xffffffff r1=0x1 mem[0xffffffff]=0x02  (library: clearing memory)
-MISMATCH     __aeabi_memcpy                            12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0xc2681048 r2=0x1 mem[0xc2681048]=0x20 mem[0xffffffff]=0x02  (library: memcpy (run-time ABI))
-MISMATCH     __aeabi_memcpy4                           12 bytes     1 paths       3 ms  memory at return: 1-byte value stored at r0: source gives 0x20, binary gives 0x2 for r0=0xffffffff r1=0xc2681048 r2=0x1 mem[0xc2681048]=0x20 mem[0xffffffff]=0x02  (library: memcpy (run-time ABI))
+PROVED       __aeabi_llsl                              12 bytes     3 paths     127 ms  (library: 64-bit shift left)
+PROVED       __aeabi_llsr                              12 bytes     3 paths     116 ms  (library: 64-bit logical shift right)
+BOUNDED      __aeabi_memclr                            12 bytes    16 paths     157 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr4                           12 bytes    24 paths     158 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memclr8                           12 bytes    24 paths     158 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+BOUNDED      __aeabi_memcpy                            12 bytes    16 paths     133 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4                           12 bytes    16 paths     151 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
 
-functions:       5 proved, 0 bounded, 5 mismatched, 0 inconclusive, 0 unsupported
+functions:       5 proved, 5 bounded, 0 mismatched, 0 inconclusive, 0 unsupported
 source coverage: 100.0%  (5 of 5 statements and branches proved)
-binary coverage:   0.1%  (448 of 612156 code bytes proved)
+binary coverage:   0.1%  (632 of 612156 code bytes proved)
   libfirmware.a(kernel.o)                                         0.0%  (0 of 124514)
   libfirmware.a(coreapp_header.o)                                 0.0%  (0 of 10)
   firmware-8a7f1a0f9545af36.firmware.f65e38e90ed184cd-cgu.0.rcgu.o    0.0%  (24 of 164338)
@@ -169,7 +169,7 @@ binary coverage:   0.1%  (448 of 612156 code bytes proved)
   libupymod.a(pyexec.o)                                           0.0%  (0 of 308)
   libupymod.a(stdout_helpers.o)                                   0.0%  (0 of 116)
   libupymod.a(gchelper_thumb2.o)                                  0.0%  (0 of 44)
-  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)    6.8%  (340 of 4998)
+  libcompiler_builtins-ccbcc94b7888a3f9.rlib(compiler_builtins-ccbcc94b7888a3f9.compiler_builtins.8836993189f6d04e-cgu.0.rcgu.o)   10.5%  (524 of 4998)
   libm.a(libm_a-sf_nearbyint.o)                                 100.0%  (4 of 4)
   libc_nano.a(libc_a-strchr.o)                                    0.0%  (0 of 26)
   libc_nano.a(libc_a-strcmp.o)                                    0.0%  (0 of 20)
@@ -182,7 +182,7 @@ binary coverage:   0.1%  (448 of 612156 code bytes proved)
   libc_nano.a(libc_a-bzero.o)                                     0.0%  (0 of 8)
   libfirmware.a(bootloader_T2B1.o)                                0.0%  (0 of 71966)
 code by source directory:
-  (no source function)           0.1%  (376 of 612084 bytes, 168 object(s))
+  (no source function)           0.1%  (560 of 612084 bytes, 168 object(s))
   core/embed/crypto/src 100.0%  (72 of 72 bytes, 1 object(s))
 most unproved code, by object with source:
   /reproducible-build/trezor-firmware/core/embed/../build/thumbv7em-none-eabihf/release/build/crypto-f8b5c7e700898f93/out/libcrypto.a(fault_handler.o)      0 bytes unproved  (100.0% proved)
@@ -200,6 +200,6 @@ likely built as: arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os|-Oz -ffunction-se
 source read as:  GCC 13.3.1, v7E-M, optimising, __STDC_VERSION__ 201112, hosted (library functions keep their standard contracts), hard float (taken from the image's records; -D and -U override)
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    26 (each proved to be a jump to its target; a call to one is a call to the target)
-score:           0.0 / 100
-verdict:         MISMATCH - the binary does not match the source
+score:           50.1 / 100
+verdict:         no difference found
 not in binary:   8 source functions (20 statements and branches) have no code in this image: not verified, not counted (-v lists them)
