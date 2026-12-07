@@ -36,6 +36,15 @@
    "summary": "The `.flash2` segment (0xd1c00000, 0x242000 bytes: MicroPython's frozen modules with `mp_frozen_mpy_names`/`mp_frozen_mpy_content`, the bytecode, qstrs and constants) is stored at 0x90000000 (QSPI flash; `_codelen` counts it, so it is in the reproduced image) and copied to SDRAM at boot by `copyflash2sdram` (`embed/firmware/main.c:82`). cverif 0.1.8 reports `mp_frozen_mpy_content: object at 0xd1c00000 is outside the image` (this run's one data issue) and doesn't compare the segment's objects. It does so only when `main.c` is among the sources: with `frozen_mpy.c` and `frozenmod.c` alone, 36539 objects compare equal, the table included. A twenty-line imitation (a `const` table in a section loaded at another address, the same copy loop and linker symbols) is compared and proved, so this was not reduced further and no cverif issue is filed. With 0.1.5 not reported (`mp_find_frozen_module` was proved)."
   },
   {
+   "id": "skipped-bom",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "lv_label.c is not verified: UTF-8 byte-order mark",
+   "summary": "cverif 0.1.8 skips LVGL's `lv_label.c` (the label widget, used by every screen) and `lv_fs_win32.c` (empty for this target): both start with a UTF-8 byte-order mark, which GCC ignores and cverif reads as a stray character (reproduced in one line; KarpelesLab/cverif#103). `stm32h7xx_ll_fmc.c` is skipped too, for an `#if` inside a macro's arguments (KarpelesLab/cverif#100).",
+   "cverif_issue": 103
+  },
+  {
    "id": "naked-canary",
    "kind": "mismatch-triage",
    "severity": "low",

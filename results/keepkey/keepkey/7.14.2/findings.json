@@ -20,6 +20,15 @@
    "summary": "The `KPKY` header carries key indices 1, 2, 3; all three signatures verify against the keys in the tag's `pubkeys.h`. The one initialised-data object reported as differing is `__stack_chk_guard` (`0x2001f7f8`, a linker-script address outside the image)."
   },
   {
+   "id": "skipped-coins",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "coins.c is not verified: parenthesised string initializers",
+   "summary": "cverif 0.1.8 skips `lib/firmware/coins.c` (`tokens.def:1: expression expected, found '}'`): KeepKey's X-macro writes the coin table's strings as `(#NAME)`, `(#SYMBOL)` and `{(CONTRACT_ADDRESS)}`, a string literal in parentheses initialising a `char` array, which GCC accepts and cverif does not take as the array's initializer (reproduced; KarpelesLab/cverif#102). The coin table `coins[]` and `coinByName`, `coinBySlip44`, `coin_path_check` and the other functions of the unit are not verified.",
+   "cverif_issue": 102
+  },
+  {
    "id": "untyped-asm-symbol",
    "kind": "mismatch-triage",
    "severity": "info",
