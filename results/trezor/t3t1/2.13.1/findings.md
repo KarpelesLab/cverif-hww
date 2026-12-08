@@ -20,97 +20,87 @@
 
 ## Coverage
 
-cverif 0.1.8, 14 flag groups (kernel 5, coreapp 9), 3 hours each: 2178 functions proved
-(2088 with 0.1.5), 77.8% of the C source's statements and branches (72.4%), 65.6% of the
-counted code bytes (31.4%; 0.1.8 also proves the constants placed among the code). 7806
-initialised-data objects compared, none differs (with 0.1.5, 711 and one report: `entry_table`,
-the interpreter's `&&label` table, which 0.1.8 checks only to point into `mp_execute_bytecode`).
+cverif 0.1.10, one run per part (kernel, application) over all its units with
+`--compile-commands` (0.1.8 ran 14 flag groups), 3 hours each: 2140 functions proved (2178 with
+0.1.8, 2088 with 0.1.5), 76.8% of the C source's statements and branches (77.8%), 65.9% of the
+counted code bytes (65.6%). 7930 initialised-data objects compared (7806), none differs.
+Fewer functions are proved mostly because callees in other units are now checked for their
+callers' secrets: 72 functions proved with 0.1.8 are constant-time violations now.
 
-Only two units are not read: `i2c_bus.c` and `trustzone.c` (`&PERIPH->REG` in a static
-initializer, [cverif#72](https://github.com/KarpelesLab/cverif/issues/72)). The units skipped
-with 0.1.5 are read now, among them the kernel's Optiga driver (`optiga.c`,
-`optiga_metadata.c`) and libsecp256k1's assembly field multiply (`field_10x26_arm.s`, proved
-equivalent to the file).
+No unit is skipped: `i2c_bus.c` and `trustzone.c` are read now
+([cverif#72](https://github.com/KarpelesLab/cverif/issues/72), fixed).
 
-Not verified: 28 `UNSUPPORTED` (naked functions and inline assembly; six system-timer
-functions on a `volatile uint64_t`, [cverif#73](https://github.com/KarpelesLab/cverif/issues/73);
-`mp_execute_bytecode`'s computed gotos; four MicroPython float functions using GCC's
-floating-point built-ins, [cverif#86](https://github.com/KarpelesLab/cverif/issues/86);
-`time_gmtime1970`, whose array is used in its own initializer,
-[cverif#89](https://github.com/KarpelesLab/cverif/issues/89); `init_linker_sections`, see
-below), 16 `INCONCLUSIVE` (`USBD_StdDevReq`: internal error,
-[cverif#71](https://github.com/KarpelesLab/cverif/issues/71)), 207 `BOUNDED`.
+Not verified: 18 `UNSUPPORTED` (28 with 0.1.8): naked functions and inline assembly,
+`mp_execute_bytecode`'s computed gotos, `init_linker_sections` (see below),
+`gfx_color16_gradient_a4`, and two new ones, `mod_trezorcrypto_ed25519_cosi_combine_publickeys`
+(its VLA allocation "may write an unaligned value to the stack pointer") and
+`mod_trezorcrypto_bech32_decode` (a return through a stack word cverif lets hold
+`&mp_type_tuple`). The system-timer functions on a `volatile uint64_t`
+([cverif#73](https://github.com/KarpelesLab/cverif/issues/73)), the MicroPython float functions
+([#86](https://github.com/KarpelesLab/cverif/issues/86)) and `time_gmtime1970`
+([#89](https://github.com/KarpelesLab/cverif/issues/89)) are verified. 14 `INCONCLUSIVE` (16),
+212 `BOUNDED` (207).
 
-## Mismatches (8): none a real difference
+## Mismatches (7): none a real difference
 
 | count | functions | verdict | confidence |
 |---:|---|---|---|
-| 4 | `mp_obj_new_exception_msg`, `mod_trezorcrypto_Sha3_512_update`, `_Sha3_512_make_new`, `_bech32_decode` | cverif false alarm: emergency buffer pointer + 36 wrapping round to `NULL` ([cverif#85](https://github.com/KarpelesLab/cverif/issues/85)) | high |
-| 1 | `shamir_interpolate` | cverif false alarm: `memset` calls paired wrong next to VLAs ([cverif#87](https://github.com/KarpelesLab/cverif/issues/87)) | high |
-| 1 | `mp_obj_float_divmod` | cverif false alarm: `copysignf` expanded inline ([cverif#86](https://github.com/KarpelesLab/cverif/issues/86)) | high |
-| 1 | `fb_queue_take` | unspecified behaviour: `rix == FRAME_BUFFER_COUNT` | high |
+| 5 | `gc_init`, `timeq_make_new`, `mp_obj_list_append`, `list_subscr`, `secp256k1_memzero_explicit` | cverif false alarm: a `memset` through a pointer taken to overwrite `__stack_chk_guard` ([cverif#110](https://github.com/KarpelesLab/cverif/issues/110)) | high |
+| 1 | `mod_trezorcrypto_ed25519_cosi_combine_signatures` | cverif false alarm: the `"Assert"` literal located at the kernel's copy, inside the kernel image the application embeds ([cverif#116](https://github.com/KarpelesLab/cverif/issues/116), filed) | medium |
 | 1 | `mp_cstack_check` | unspecified behaviour: stack depth from a local's address | high |
 
-**Emergency exception buffer (4).** Out of heap, `mp_obj_new_exception_msg`
-(`py/objexcept.c:406-415`) puts the string object at
-`MP_STATE_VM(mp_emergency_exception_buf) + 36` and then tests it against `NULL`. The
-counterexample sets the buffer pointer to `0xffffffdc`, so cverif's source wraps round to
-`NULL` and creates the exception without argument; GCC, for which pointer arithmetic stays in
-its object, dropped the test and calls `strlen`. The three `mod_trezorcrypto_*` functions
-raise through `mp_raise_msg`, which inlines that path (the pending exception at `0x3001db28`
-differs). Reproduced in nine lines.
+**`__stack_chk_guard` (5).** Each function fills memory through a pointer (the GC's allocation
+table, a new object's items, `mp_seq_clear` of a list's spare items, libsecp256k1's wipe); the
+counterexample places the target just below the guard (0x30000200), so the fill reaches it and
+the binary's canary check calls `__stack_chk_fail`. Such a fill overruns its object; 0.1.8's
+stack-protector assumption excluded it, 0.1.9 no longer applies it to library fills. As on
+Trezor One and KeepKey.
 
-**`shamir_interpolate` (1).** `uint32_t x[8] = {0}`, then the VLAs `xs`/`ys`, each cleared by
-an explicit `memset`. GCC clears `x` with a `memset` call (`r7 + 28`, in the frame), then each
-VLA twice (`-ftrivial-auto-var-init=zero` and the source's `memset`); cverif pairs the
-binary's first call with the source's `memset(xs, ...)`. Reproduced in ten lines.
+**`mod_trezorcrypto_ed25519_cosi_combine_signatures` (1).** The path reaches a failed MicroPython
+`assert` (`qstr.c:194-198`), `__assert_impl`'s `__fatal_error("Assert", ...)` and the `svc` of
+`system_exit_fatal_ex`. The binary passes its own `"Assert"` (`0xc0f7bf2`); cverif's source side
+took `0xc075ee1`, the same bytes in the kernel image the application links as a blob
+(`libfirmware.a(kernel.o)`). Reproduced on the firmware, not reduced to a small example.
 
-**`mp_obj_float_divmod` (1).** MicroPython is built with GCC's built-ins; `copysignf(0, y)`
-(`objfloat.c:210`, `:221`) is a sign test and `vselge.f32`, with no call.
+**`mp_cstack_check` (1)**: `mp_stack_usage` subtracts a local's address from the stack top, which
+depends on the frame layout; MicroPython relies on it on purpose.
 
-**`fb_queue_take` (1)** as in the bootloader: `queue->entries[queue->rix]` with `rix == 2`, past
-the 2-entry array. **`mp_cstack_check` (1)**: `mp_stack_usage` subtracts a local's address
-from the stack top, which depends on the frame layout; MicroPython relies on it on purpose.
-
-With cverif 0.1.5 there were 29; 24 of them, all cverif false alarms, are gone with 0.1.8: the 64-bit
-`boot_command_t` (`bootargs_set`, `reboot_and_upgrade`, `reboot_and_wipe`,
-[cverif#19](https://github.com/KarpelesLab/cverif/issues/19)); `parse_boardloader_capabilities`'
-tail call after freeing the frame ([#48](https://github.com/KarpelesLab/cverif/issues/48));
-`boot_image_replace` and `mnemonic_to_seed`'s `= {0}` `memset`s
-([#23](https://github.com/KarpelesLab/cverif/issues/23)); `__assert_impl` calling the folded
-`system_exit_fatal` (kernel and application, [#24](https://github.com/KarpelesLab/cverif/issues/24)); the 11 Rust
-`memcpy`/`memset`/`memmove`/`__aeabi_mem*` wrappers ([#34](https://github.com/KarpelesLab/cverif/issues/34);
-now `BOUNDED`); four ed25519-donna functions with `ALIGN(16)` locals
-([#33](https://github.com/KarpelesLab/cverif/issues/33)); and
-`mod_trezorcrypto_monero_bignum256modm_make_new`, a wrapping emergency buffer
-([#34](https://github.com/KarpelesLab/cverif/issues/34)). Three of the eight were `BOUNDED`
-with 0.1.5: `mp_obj_new_exception_msg`, `mod_trezorcrypto_Sha3_512_make_new`,
-`mod_trezorcrypto_bech32_decode`.
+0.1.8's other mismatches are gone: the emergency exception buffer wrapping round to `NULL`
+(`mp_obj_new_exception_msg`, `mod_trezorcrypto_Sha3_512_update`/`_make_new`, #85), the `memset`
+pairing next to VLAs (`shamir_interpolate`, #87) and `copysignf` (`mp_obj_float_divmod`, #86)
+are fixed in cverif; `fb_queue_take` is no longer reported; `mod_trezorcrypto_bech32_decode` is
+`UNSUPPORTED`. With 0.1.5 there were 29.
 
 ## Constant time (marks from `ct/`)
 
-239 violations (176 with 0.1.5), 84 functions proved constant time.
+314 violations (239 with 0.1.8, 176 with 0.1.5), 138 functions proved constant time (84). With
+one run per part, a callee in another unit is checked for its caller's secrets (0.1.8's
+`ct-cross-group` is gone), and every violation of a function is listed (a long function's list
+may still be cut short, [cverif#111](https://github.com/KarpelesLab/cverif/issues/111)).
 
 | verdict | what | severity |
 |---|---|---|
-| **timing leak** | `bn_cmov`/`bn_cnegate`: the production `assert` is a branch on the secret condition; NIST P-256 nonces and keys (application), the Optiga PIN stretching (kernel, found by disassembly: `hash_to_curve.c` is in another flag group). Fixed upstream after 2.13.1 (`7829d7c7`) | low |
-| **timing leak** | AES key expansion (`aes_encrypt_key128`, and now `aes_encrypt_key256`, `aes_decrypt_key256`): S-box loads indexed by key bytes, tables in flash behind the ICACHE | low |
+| **timing leak** | `bn_cmov`/`bn_cnegate`: the production `assert` is a branch on the secret condition; NIST P-256 nonces and keys (application) and, **now reported by cverif in the kernel**, the Optiga PIN stretching's hash to curve. Fixed upstream after 2.13.1 (`7829d7c7`) | low |
+| **timing leak** | kernel hash to curve: `bn_legendre` returns early when `gx1` is a square, skipping a `bn_is_zero` call: the same bit as the assert, with a larger difference; on a value that depends on the SAES hardware key and the Optiga. Unchanged upstream | low |
+| **timing leak** | AES key expansion (`aes_encrypt_key128`, `aes_encrypt_key256`, `aes_decrypt_key256`): S-box loads indexed by key bytes, tables in flash behind the ICACHE | low |
 | timing leak (none expected) | `point_multiply`'s table of multiples indexed by the scalar's digit, in uncached SRAM | info |
-| cverif false alarm | a pointer into secret memory taken as secret: `memzero` and its callers, libsecp256k1's `ctx` ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), effect 1) | info |
-| cverif false alarm | all memory behind a pointer taken as secret: SHA-2/Keccak lengths, and in the kernel the storage and Optiga stack checked for the PIN (offsets, keys, frame lengths, sequence numbers, metadata, time counters) (#74, effect 2) | info |
-| cverif false alarm | callees in another flag group not checked for the caller's secrets (`systick_ms`, `memzero`, `hmac_sha256`, HAL calls) | info |
+| cverif false alarm | a pointer into secret memory taken as secret: `memzero` and its callers, the PIN's address, libsecp256k1's `&ctx->illegal_callback` ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), effect 1) | info |
+| cverif false alarm | all memory behind a pointer taken as secret: SHA-2/Keccak lengths, libsecp256k1's context flags; in the kernel the storage, flash, Optiga (frames, AES-CCM channel), SAES HAL, ChaCha20-Poly1305 and DRBG code checked for the PIN (#74, effect 2) | info |
+| cverif false alarm | a secret stored into one global makes every global secret: the kernel's MPU, system tick, timer, flash HAL, I2C, task and storage UI state ([cverif#114](https://github.com/KarpelesLab/cverif/issues/114)) | info |
 | cverif false alarm | `umull`/`smull` on the Cortex-M33, single-cycle; the assembly field multiply, straight-line | info |
-| cverif false alarm | header statics (`U8TO32_LE`, libsecp256k1's `util.h`, [cverif#78](https://github.com/KarpelesLab/cverif/issues/78)); newlib's `abs` in `ge25519_scalarmult` ([cverif#88](https://github.com/KarpelesLab/cverif/issues/88)); indirect calls | info |
-| declassified by design / spec too broad | key and nonce validity, libsecp256k1's declassified values, random delays, the ChaCha20 counter, AES's round count | info |
+| cverif false alarm | a `NULL` GCC passes in a register the key check left at 0 (`secp256k1_xonly_pubkey_from_pubkey`, `secp256k1_keypair_xonly_pub`, [cverif#112](https://github.com/KarpelesLab/cverif/issues/112)); indirect calls | info |
+| declassified by design / spec too broad | key and nonce validity, the Optiga's PIN verdict and the wipe-code comparison, libsecp256k1's declassified values, random delays and the RNG's repeated-output test, the ChaCha20 counter, AES's round count | info |
 
-Each class and its functions: [findings.json](findings.json). With 0.1.5 the `memzero` reports
-were newlib's `explicit_bzero` ([cverif#29](https://github.com/KarpelesLab/cverif/issues/29),
-fixed) and the public-data reports [cverif#28](https://github.com/KarpelesLab/cverif/issues/28)
-(fixed; #74 is its remainder).
+Gone with 0.1.10: `ct-cross-group` (one run per part), `ct-byte-helpers` (header statics are
+checked for their callers' secrets, [cverif#78](https://github.com/KarpelesLab/cverif/issues/78),
+fixed) and `ct-abs-call` (newlib's `abs` in `ge25519_scalarmult`,
+[#88](https://github.com/KarpelesLab/cverif/issues/88), fixed). Each class and its functions:
+[findings.json](findings.json).
 
 ## `init_linker_sections`
 
-Not verified by cverif (`_data_section_start` not located); from the disassembly: built with
-`-fstack-protector-all`, the kernel's `init_linker_sections` saves `__stack_chk_guard` (in
-`.bss`), clears `.bss`, then compares its saved copy with the now-zero guard. The kernel boots
-only because the guard is 0 at entry; latent (`init-linker-canary`, low).
+Not verified by cverif (`_data_section_start` not located, 0.1.10 included); from the
+disassembly: built with `-fstack-protector-all`, the kernel's `init_linker_sections` saves
+`__stack_chk_guard` (in `.bss`), clears `.bss`, then compares its saved copy with the now-zero
+guard. The kernel boots only because the guard is 0 at entry; latent (`init-linker-canary`,
+low).
