@@ -93,7 +93,9 @@ def summarise(a, root):
     return {
         "target": a.target,
         "version": a.version,
-        "date": datetime.date.today().isoformat(),
+        # the day the verification ran (a report made again later keeps it)
+        "date": (datetime.date.fromtimestamp(os.path.getmtime(os.path.join(run, "verify", "merged.json")))
+                 if os.path.exists(os.path.join(run, "verify", "merged.json")) else datetime.date.today()).isoformat(),
         "published": pub,
         "source": src,
         "image": {k: img.get(k) for k in ("format", "version", "header_addr", "code_addr", "code_len",

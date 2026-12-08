@@ -1,6 +1,6 @@
 # keepkey/keepkey-btconly 7.14.3
 
-Verified on 2026-12-09 with cverif 0.1.10.
+Verified on 2026-12-08 with cverif 0.1.10.
 
 ## Result
 
