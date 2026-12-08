@@ -110,41 +110,45 @@ after linking): the transplant reports those 192 bytes as differing, as expected
 Per release in [results/onekey/classic1s/](../../results/onekey/classic1s/); vendor-wide
 findings in [results/onekey/findings.json](../../results/onekey/findings.json).
 
-3.21.0 (cverif 0.1.8, 3-hour deadline per flag group; first verified with 0.1.5): fetched,
-tag checked, **build reproduces**, header hashes check, transplant covers every published
-byte. 270 translation units linked, 5 flag groups; the parse limits that skipped 37 files
-with 0.1.1 are gone (`fsm.c`, `config.c`, `se_chip.c`, `signing.c`, `ethereum.c` are
-verified). 1963 functions proved (1814 with 0.1.5), 84.8% of the code bytes (81.4%), 60.5%
-of the source statements and branches (51.9%).
+3.21.0 (cverif 0.1.10, one run for all units with each unit's own flags; before: 0.1.8 with 5
+flag groups, first verified with 0.1.5): fetched, tag checked, **build reproduces**, header
+hashes check, transplant covers every published byte. 270 translation units linked; one,
+**`config.c`, is skipped by cverif 0.1.9/0.1.10** (`aligned(1)` on a typedef, used only in
+`offsetof`: [cverif#113](https://github.com/KarpelesLab/cverif/issues/113)), so its 70 functions,
+proved with 0.1.8, are not verified this time. 1870 functions proved (1963 with 0.1.8, 1814
+with 0.1.5), 85.8% of the code bytes (84.8%), 62.1% of the source statements and branches
+(60.5%).
 
-- **5 mismatches (39 with 0.1.5), none a real difference**: 4 cverif false alarms and one
-  needing undefined behaviour (`bitstring_write_bit` writing `data[128]`). The false alarms:
-  `secp256k1_ec_pubkey_parse`, an error callback resolved to a function of another type that
-  writes into a tail-merged string literal ([cverif#83](https://github.com/KarpelesLab/cverif/issues/83), as in Trezor One);
-  `webusb_control_vendor_request`, a store before a `memcpy` lost ([cverif#77](https://github.com/KarpelesLab/cverif/issues/77));
-  and two counterexamples overlapping objects no caller can ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34)).
-  `hard_fault_handler_impl`/`mem_manage_handler_impl` (proved against `fault_entry.c` in
-  group 0) were reported from the weak definitions of `setup.c` in group 2 until our merge
-  matched the link map's directory-less `fault_entry.o` with its source (2026-12-08). 33 of
-  the 38 false alarms of 0.1.5 (`= {0}` locals cleared by `memset`, C library calls,
-  same-name statics, over-aligned locals, ...) are gone.
-- **Initialised data**: all 1751 objects match (0.1.5 misread an initialiser over a struct
+- **1 mismatch (5 with 0.1.8, 39 with 0.1.5), not a real difference**: `babylon_derive_context_hash`,
+  a counterexample overlapping objects no caller can ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34)).
+  0.1.8's other four are gone: `webusb_control_vendor_request` (a store before a `memcpy`,
+  [cverif#77](https://github.com/KarpelesLab/cverif/issues/77)) and `bitstring_write_bit` are proved,
+  `secp256k1_ec_pubkey_parse` ([cverif#83](https://github.com/KarpelesLab/cverif/issues/83)) is bounded,
+  `secp256k1_gej_double_var` is inconclusive (not reported from its callers).
+  `hard_fault_handler_impl`/`mem_manage_handler_impl` were reported from the weak definitions
+  of `setup.c` until our merge matched the link map's directory-less `fault_entry.o` with its
+  source (2026-12-08); with one run that question no longer arises.
+- **Initialised data**: all 1956 objects match (0.1.5 misread an initialiser over a struct
   with an anonymous union in 11 `*_set_menu_items` tables, and reported `__stack_chk_guard`).
-- **Constant time (95 violations, 98 with 0.1.5)**: no timing leak established. cverif is now
-  told the core (`--cpu cortex-m4`), so the Cortex-M4's single-cycle `UMULL`/`UMLAL` are no
-  longer reported; libsecp256k1's field assembly, which cverif doesn't check for constant
-  time, is such multiplies only. The secure-element channel's MAC comparison
-  `thd89_v2_constant_time_equal` is constant time (branch-free loop; the report is its
-  `right == NULL` test); the other channel reports are frame lengths, status words and the
-  established flag that cross the I2C bus anyway, or the PIN length the protocol sends. Most
-  of the rest are cverif false alarms: pointers into secret memory taken as secret values and
-  whole objects taken as secret ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74)), header helpers not checked ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78)), calls into
-  libsecp256k1 in another flag group. Secret-indexed loads remain (`pmult[digit]` in
-  `point_multiply`, in SRAM: no cache, fixed timing; Gladman AES's key schedule on the
-  channel's MAC key, tables in flash): the GD32F4xx flash controller has no cache to enable
-  (only a wait-state setting), but whether flash reads beyond its zero-wait area have
-  address-dependent latency is not established here (info). `bn_cmov`/`bn_cnegate` have no
-  assert branch (`NDEBUG` is defined).
+- **Constant time (108 violations; 95 with 0.1.8, 98 with 0.1.5)**: no timing leak established.
+  Every violation of a claim is now listed and libsecp256k1, the RNG and the SE driver are
+  checked with their callers, so more functions are reported, each triaged. cverif is told
+  the core (`--cpu cortex-m4`), so the Cortex-M4's single-cycle `UMULL`/`UMLAL` are not
+  reported; libsecp256k1's field assembly, which cverif doesn't check for constant time, is
+  such multiplies only. The secure-element channel's MAC comparison
+  `thd89_v2_constant_time_equal` is constant time (branch-free loop; the reports are its
+  pointer argument); the other channel reports are frame lengths, status words, padding
+  and the established flag that cross the I2C bus anyway, or the PIN length the protocol
+  sends; the RNG's repeated-output test and rejection sampling act on fresh randomness only.
+  Most of the rest are cverif false alarms: pointers into secret memory taken as secret
+  values and whole objects taken as secret ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), fixed after 0.1.10), and
+  a secret stored into one global making every global secret, so the UI-language lookup
+  `gettextX` is reported ([cverif#114](https://github.com/KarpelesLab/cverif/issues/114), filed).
+  Secret-indexed loads remain (`pmult[digit]` in `point_multiply`, in SRAM: no cache, fixed
+  timing; Gladman AES's key schedules on the channel's MAC and encryption keys, tables in
+  flash): the GD32F4xx flash controller has no cache to enable (only a wait-state setting),
+  but whether flash reads beyond its zero-wait area have address-dependent latency is not
+  established here (info). `bn_cmov`/`bn_cnegate` have no assert branch (`NDEBUG` is defined).
 
 ## OneKey Classic and Mini (repository OneKeyHQ/firmware)
 
