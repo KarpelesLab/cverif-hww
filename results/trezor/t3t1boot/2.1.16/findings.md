@@ -19,51 +19,36 @@
 
 ## Coverage
 
-45.0% of the code bytes are proved (567 functions, cverif 0.1.8; 517 and 41.7% with 0.1.5,
-114 and 9.3% with 0.1.1), 71.6% of the C source's statements and branches. Units are read as
-the secure code they are compiled as (`-mcmse`, so `__ARM_FEATURE_CMSE` is 3: the secure
-peripheral aliases, `FLASH_BASE` `0x0c000000`). The Rust UI (35% of the image) is out of
-scope. The assembly sources (`vectortable.S`, `header.S`) are verified since 2026-12-08:
-before, the bundle's preprocessed copies kept GCC's `-g3` macro definitions and cverif
-skipped them; `reset_handler` and `default_handler` are now proved.
+50.2% of the code bytes are proved (606 functions, cverif 0.1.10; 567 and 45.0% with 0.1.8,
+517 and 41.7% with 0.1.5, 114 and 9.3% with 0.1.1), 78.4% of the C source's statements and
+branches. Since 0.1.10 all 166 units are verified in one cverif run, each with its own command
+line (`--compile-commands`), and no unit is skipped (`trustzone.c` and `i2c_bus.c` are read since
+0.1.9's fix of `&PERIPH->REG` initializers, [cverif#72](https://github.com/KarpelesLab/cverif/issues/72);
+the system-timer functions on a `volatile uint64_t`, [cverif#73](https://github.com/KarpelesLab/cverif/issues/73),
+are proved). Units are read as the secure code they are compiled as (`-mcmse`, so
+`__ARM_FEATURE_CMSE` is 3). The Rust UI (35% of the image) is out of scope. The assembly sources
+(`vectortable.S`, `header.S`) are verified since 2026-12-08.
 
-## Mismatches (1): needing undefined behaviour
+## Mismatches: none
 
-| count | class | verdict | confidence |
-|---:|---|---|---|
-| 1 | `fb_queue_take`: `rix == FRAME_BUFFER_COUNT` | unspecified behaviour | high |
-
-With cverif 0.1.5 there were 18 more, all cverif false alarms, gone with 0.1.8: 10 `HAL_PCD_*`
-USB callbacks compared with the HAL's empty `__weak` definitions
-([cverif#18](https://github.com/KarpelesLab/cverif/issues/18)); 6 `memcpy`/`memset`/`__aeabi_mem*`
-wrappers that tail-jump to Rust's `compiler_builtins`, with a destination overlapping the
-wrapper's own frame ([cverif#34](https://github.com/KarpelesLab/cverif/issues/34); now
-`BOUNDED`); and `bootargs_init`/`bootargs_set`, the 64-bit `boot_command_t`
-([cverif#19](https://github.com/KarpelesLab/cverif/issues/19)). With 0.1.4 there were 20 more
-again (canary aliasing, fixed in 0.1.5).
+None with cverif 0.1.10. `fb_queue_take`, the one left with 0.1.8 (a counterexample with
+`rix == FRAME_BUFFER_COUNT`, reading past `entries[]`, which C leaves undefined), is proved.
+With 0.1.5 there were 19 (18 cverif false alarms: the HAL's `__weak` USB callbacks, the Rust
+memory wrappers, the 64-bit `boot_command_t`), with 0.1.4 20 more.
 
 **`boot_command_t`.** `BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, so GCC
 makes the enumeration 64-bit: `g_boot_command` is 8 bytes. cverif reads it as GCC does since
-0.1.6, and both functions are proved. The constant looks like a typo (every other command is
-32-bit) and is in every Trezor core tree verified here. It has no effect found: every producer
-and consumer of the command is C built with the same header, and the linker scripts align
-`.boot_args` to 8 after `.boot_command`.
-
-**`fb_queue_take` (1).** The counterexample's queue has `rix == 2` with
-`FRAME_BUFFER_COUNT == 2`: `queue->entries[queue->rix]` is past the array and lands on `rix`
-itself. `rix` is only set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.
+0.1.6. The constant looks like a typo (every other command is 32-bit) and is in every Trezor
+core tree verified here; no effect found (every producer and consumer is C built with the same
+header, and the linker scripts align `.boot_args` to 8 after `.boot_command`).
 
 ## Other results
 
-- 18 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
-  handlers, `scheduler_pendsv`, `MRS control_ns`), six system-timer functions with a
-  `volatile uint64_t` ([cverif#73](https://github.com/KarpelesLab/cverif/issues/73)), and
-  `init_linker_sections` (`_data_section_start` not located).
-- Two units skipped: `trustzone.c` and `i2c_bus.c`, whose initializers take `&FLASH->PRIVBB1R1`
-  and `&RCC->APB1RSTR1` ([cverif#72](https://github.com/KarpelesLab/cverif/issues/72)).
-- 74 `BOUNDED`, 5 `INCONCLUSIVE`: limits, not differences; `USBD_StdDevReq` is an internal
-  error of cverif 0.1.8 ([cverif#71](https://github.com/KarpelesLab/cverif/issues/71)).
-- Constant time (marks from `ct/`): the bootloader handles no long-term secret.
-  `ECRYPT_keysetup`, `memzero` and `sha256_Transform` are proved constant time;
-  `sha512_Transform` on the paths explored. The 0.1.5 violation (`memzero` calling newlib's
-  `explicit_bzero`, [cverif#29](https://github.com/KarpelesLab/cverif/issues/29)) is gone.
+- 12 `UNSUPPORTED`: naked functions and inline assembly (`call_with_new_stack`, the fault
+  handlers, `scheduler_pendsv`'s `MSR control`, `systask_exit_fault`'s `MRS control_ns`),
+  `init_linker_sections` (`_data_section_start` not located), `gfx_color16_gradient_a4`
+  (its static `cache` not located).
+- 65 `BOUNDED`, 6 `INCONCLUSIVE`: limits, not differences.
+- Constant time (marks from `ct/`): no violation. The bootloader handles no long-term secret.
+  `ECRYPT_keysetup` and `sha256_Transform` are proved constant time; `sha512_Transform` is
+  inconclusive; `memzero` rests on newlib's `explicit_bzero` (no source).

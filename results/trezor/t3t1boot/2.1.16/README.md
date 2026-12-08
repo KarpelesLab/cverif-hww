@@ -1,29 +1,23 @@
 # trezor/t3t1boot 2.1.16
 
-Verified on 2026-12-08 with cverif 0.1.8.
+Verified on 2026-12-08 with cverif 0.1.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 567 proved, 74 bounded, 1 mismatch, 5 inconclusive, 18 unsupported |
-| code bytes proved | 56283 of 124962 (45.0%) |
-| source statements and branches proved | 7237 of 10111 (71.6%) |
-| initialised data | 126 objects compared, 0 differ |
+| functions | 606 proved, 65 bounded, 6 inconclusive, 12 unsupported |
+| code bytes proved | 62720 of 124958 (50.2%) |
+| source statements and branches proved | 8259 of 10538 (78.4%) |
+| initialised data | 128 objects compared, 0 differ |
 
-### Mismatches
-
-Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm. Analysis: [findings.md](findings.md).
-
-Verdicts: 1 unspecified-behaviour.
-
-- `fb_queue_take` at 0xc020d70: memory at `msr primask` (event #3): 2-byte value stored at (r0 + 2*zext32(mem2.8[(r0 + 4)])): source gives 0xff00, binary gives 0xff01 for r0=0x1fe mem[0x202]=0x02 mem[0x203]=0x7f mem[0x30030028]=0xff mem[0x30030029]=0x7f mem[0x3003002a]=0x34 mem[0x3003002b]=0x6d mem[0x30030740]=0x00 mem[0x30030741]=0x00 (**unspecified-behaviour**, fb-queue-index)
+See [findings.md](findings.md).
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 61 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 1 bounded, 3 proved.
+Claims: 6 bounded, 2 inconclusive, 2 proved.
 
 
 ## Chain of evidence

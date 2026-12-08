@@ -36,7 +36,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "Read as secure code (-mcmse)",
-   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases (`FLASH` at `0x50022000`) and the secure-only code on it. cverif 0.1.8 takes `-mcmse` itself (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`); before that, 47 functions showed false mismatches on peripheral accesses."
+   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases (`FLASH` at `0x50022000`) and the secure-only code on it. cverif takes `-mcmse` itself (0.1.8 on; from 0.1.10 each unit's own command line through `--compile-commands`) (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`); before that, 47 functions showed false mismatches on peripheral accesses."
   },
   {
    "id": "boot-command-enum-width",
@@ -47,24 +47,12 @@
    "summary": "`BOOT_COMMAND_POWER_OFF = 0x24EEE8828` has nine hex digits, while every other command is a 32-bit constant; it looks like a typo, and it is in every Trezor core tree here (bootloaders 2.1.16 and 2.1.18, firmware 2.13.1). All producers and consumers of the command are C compiled with the same header, and the linker scripts align `.boot_args` to 8 after `.boot_command`, so the RAM layout is the same as with a 32-bit enumeration; code built with a 32-bit `boot_command_t` would leave the upper word unwritten, and a command compared as 64-bit would then not match. No effect was found in the code verified here."
   },
   {
-   "id": "fb-queue-index",
-   "kind": "mismatch-triage",
-   "severity": "info",
-   "verdict": "unspecified-behaviour",
-   "confidence": "high",
-   "title": "fb_queue_take: counterexample has rix == FRAME_BUFFER_COUNT",
-   "summary": "The counterexample's queue has `rix == 2` with `FRAME_BUFFER_COUNT == 2`, so `queue->entries[queue->rix]` is past the array and lands on `rix` itself (`r0 + 4`): undefined behaviour. `rix` is only ever set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.",
-   "functions": [
-    "fb_queue_take"
-   ]
-  },
-  {
    "id": "constant-time",
    "kind": "coverage",
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. `ECRYPT_keysetup` (key setup of the ChaCha-based random generator), `memzero` and `sha256_Transform` are proved constant time; `sha512_Transform` is constant time on every path explored before the time limit."
+   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.10, all units in one run, the claims follow the secrets into every unit: `ECRYPT_keysetup` (key setup of the ChaCha-based random generator) and `sha256_Transform` are proved constant time; `sha512_Transform` is inconclusive (prover gave up), `memzero` rests on newlib's `explicit_bzero`, whose code has no source here, and the Rust `compiler_builtins` memory wrappers are bounded. No violation."
   }
  ]
 }
