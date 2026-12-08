@@ -363,6 +363,12 @@ def main():
             groups.append(g)
     outdir = os.path.join(a.run, "verify")
     os.makedirs(outdir, exist_ok=True)
+    # Files of groups an earlier run had and this one hasn't (the units were grouped otherwise):
+    # the report would take their warnings and results for this run's.
+    for n in os.listdir(outdir):
+        m = re.match(r"group(\d+)\.", n)
+        if m and int(m.group(1)) >= len(groups):
+            os.remove(os.path.join(outdir, n))
     with open(os.path.join(outdir, "groups.json"), "w") as f:
         json.dump([{k: v for k, v in g.items() if k != "entries"} for g in groups], f, indent=1)
     print("verify: %d translation units in %d flag groups"

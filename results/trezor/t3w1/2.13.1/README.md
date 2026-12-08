@@ -10,12 +10,6 @@ Verified on 2026-12-09 with cverif 0.1.10.
 | code bytes proved | 1213765 of 2444652 (49.6%) |
 | source statements and branches proved | 44316 of 57161 (77.5%) |
 | initialised data | 8270 objects compared, 0 differ |
-| source files cverif could not read | 2 (their functions are not verified; listed below) |
-
-### Source files not read
-
-- `/reproducible-build/trezor-firmware/core/embed/sys/i2c_bus/stm32u5/i2c_bus.c`: /reproducible-build/trezor-firmware/core/embed/sys/i2c_bus/stm32u5/i2c_bus.c:84: initializer element is not a compile-time constant
-- `/reproducible-build/trezor-firmware/core/embed/sys/trustzone/stm32u5/trustzone.c`: /reproducible-build/trezor-firmware/core/embed/sys/trustzone/stm32u5/trustzone.c:204: initializer element is not a compile-time constant
 
 ### Mismatches
 
