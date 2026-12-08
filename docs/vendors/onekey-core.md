@@ -227,41 +227,58 @@ The other violations:
 [findings](../../results/onekey/pro/4.21.0/findings.json)): reproduces (the published image
 with signature, sigmask, code hashes, `hash_block` and `hdrlen` zeroed is byte-identical to
 the build, sha256 `29b83635...`); the app's channel serves it with the THD89 SE firmware
-appended. With cverif 0.1.8 (one flag group of 529 units, 3-hour deadline): 4549 functions
-proved, 71.6% of code bytes (61.1% of source statements and branches); 40305 initialised
-objects compared, one reported: MicroPython's frozen-module table, in the segment copied
-from QSPI flash to SDRAM at boot, which cverif takes as outside the image (a cverif limit, not
-a difference; the computed-goto table is checked only to point into `mp_execute_bytecode`).
-With 0.1.5: 4187 functions, 66.4% of code bytes, 67 mismatches.
+appended. With cverif 0.1.10 (one run over the 529 units, each with its own flags, 3-hour
+deadline): 4684 functions proved, 73.2% of code bytes (63.5% of source statements and
+branches); 40321 initialised objects compared, one reported: MicroPython's frozen-module
+table, in the segment copied from QSPI flash to SDRAM at boot, which cverif takes as outside
+the image (a cverif limit, not a difference; the computed-goto table is checked only to point
+into `mp_execute_bytecode`). With 0.1.8: 4549 functions, 71.6% of code bytes, 25 mismatches;
+with 0.1.5: 4187 functions, 66.4%, 67 mismatches. No unit is skipped (0.1.8 skipped
+`lv_label.c`, which starts with a UTF-8 byte-order mark, and `stm32h7xx_ll_fmc.c`).
+`se04_get_version` is not verified: its block-scope static shares its name with those of
+seven functions the link discards
+([cverif#122](https://github.com/KarpelesLab/cverif/issues/122)).
 
-25 mismatches: 10 cverif false alarms (`isnan` and `abs` expected inline, `memset` calls
-paired wrong next to VLAs, a static function not fitted to its callers' constant argument,
-`&p->member` wrapping round to `NULL`, an argument placed over another object, the literal
-pool after an assembly handler's last `bl`, the frozen-module table in SDRAM read as unknown),
-13 needing inputs that are undefined behaviour (a buffer pointer set past `mp_buffer_info_t`,
-an output area overlapping the object it is computed from, 128 gradient stops in a 2-element
-array, stack-depth arithmetic), and **2 real differences, low severity**: `SVC_Handler` and `PendSV_Handler` are
+18 mismatches: 14 cverif false alarms (12 in the LVGL bindings, where a `memcpy` call after
+the buffer callback is left unmatched, a regression since cverif 0.1.9,
+[cverif#123](https://github.com/KarpelesLab/cverif/issues/123); an argument placed over
+another object; the frozen-module table in SDRAM read as unknown), 2 needing inputs that are
+undefined behaviour (an output area overlapping the object it is computed from, stack-depth
+arithmetic), and **2 real
+differences, low severity**: `SVC_Handler` and `PendSV_Handler` are
 `naked` (assembly only), yet with `-fstack-protector-all` GCC emits a canary store,
 `str r3, [sp, #4]`, before their first instruction. With no frame, `[sp, #4]` is the
 exception frame's stacked R1: the handler overwrites the interrupted code's R1 with
 `__stack_chk_guard` (and `SVC_SET_PRIORITY` reads its priority from it). Neither runs in
 4.21.0 in production: the firmware runs privileged, so no `svc` is executed, and PendSV is
-pended only by the USB VCP's Ctrl-C hook, a debug-only interface.
+pended only by the USB VCP's Ctrl-C hook, a debug-only interface. The handlers are unchanged
+on the default branch (checked 2026-12-09). The 0.1.8 false alarms (`isnan` and `abs`
+expected inline, `memset` calls paired wrong next to VLAs, a static function not fitted to
+its callers' constant argument, `&p->member` wrapping round to `NULL`, the literal pool after
+an assembly handler's last `bl`) are gone.
 
-Constant time, 137 violations (16 with 0.1.5): the same `bn_cmov`/`bn_cnegate` assert
-branch as in the bootloader (built without `NDEBUG`), now reported by cverif itself:
+Constant time, 142 violations (137 with 0.1.8, 16 with 0.1.5; with 0.1.10 every violation of
+a function is listed and callees are checked for the secrets their callers give them): the
+same `bn_cmov`/`bn_cnegate` assert branch as in the bootloader (built without `NDEBUG`):
 **low-severity timing leak**, reached here with the ephemeral ECDH keys of the SE session and
 of the SCP11 channel to the Lite card (signing is done in the SE). `pmult[digit]` loads are
-in DTCM (info). Not reported by cverif but found by inspection: Gladman AES's tables (20 KB)
-are in internal flash in the firmware (unlike the bootloader, where they are in DTCM), and
-the firmware enables the 16 KB D-cache (`trezorhal/flash.c:122`), so the SE channel's AES
-under the session key indexes cached flash with key and state bytes: **low-severity timing
-leak**, the class found in Trezor One, KeepKey and the Trezor Safe 5/7. The rest: key-validity checks, SE frame lengths and status words, the PIN's
-length (shown on screen anyway), the RNG's continuous test and libsecp256k1's public-key
-code (by design); the ChaCha20 counter and AES round count (spec too broad); `umull` on the
-Cortex-M7 (no published timing; taken as fixed-latency), the assembly field multiply, header
-byte helpers, and memory cverif takes as secret in callees, including the whole display path
-of the wipe-code screen reached from `se_verifyPin_ex` (cverif false alarms).
+in DTCM (info). Not reported by cverif but found by inspection (0.1.10 still lists only the
+round-count branch of the long AES functions): Gladman AES's tables (20 KB) are in internal
+flash in the firmware (unlike the bootloader, where they are in DTCM), and the firmware
+enables the 16 KB D-cache (`trezorhal/flash.c:122`), so the SE channel's AES under the session
+key indexes cached flash with key and state bytes: **low-severity timing leak**, the class
+found in Trezor One, KeepKey and the Trezor Safe 5/7. The rest: key-validity checks, SE frame
+lengths, status words and padding, the PIN's length (shown on screen anyway), the SE's MAC
+check with `memcmp` (a wrong MAC halts the device and the session key is fresh per boot), the
+RNG's continuous test and rejection sampling, and libsecp256k1's public-key code (by design);
+the AES round count (spec too broad); `umull` on the Cortex-M7 (no published timing; taken as
+fixed-latency), the assembly field multiply, and public data cverif takes as secret in
+callees (pointers and whole pointees,
+[cverif#74](https://github.com/KarpelesLab/cverif/issues/74); every global once a secret is
+stored into one, `SystemCoreClock` in the SE driver's delay,
+[cverif#114](https://github.com/KarpelesLab/cverif/issues/114); a `NULL` passed in a register,
+[cverif#112](https://github.com/KarpelesLab/cverif/issues/112)), including the whole display
+path of the wipe-code screen reached from `se_verifyPin_ex` (cverif false alarms).
 
 ## 7. Open questions
 
