@@ -183,27 +183,28 @@ and constant-time violation is in each result's `findings.json`; vendor-wide fin
 **Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/),
 [findings](../../results/onekey/pro-bootloader/2.8.4/findings.json)): reproduces (fields of
 the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from 0x3f8 to
-0x400). With cverif 0.1.8: 851 functions proved, 75.7% of code bytes (69.9% of source
-statements and branches); 724 initialised objects compared, none differs. With 0.1.5: 714
-functions, 70.3% of code bytes, 29 mismatches, all cverif false alarms, and 9 of 135 units
-skipped. Now 1 unit is skipped: the HAL's `stm32h7xx_ll_fmc.c`, which has an `#if` inside a
-macro's arguments ([cverif#100](https://github.com/KarpelesLab/cverif/issues/100)). The HAL
-`__weak` callbacks are now compared with the bootloader's own definitions and proved. The
-assembly (`startup.s`, `util.s`, `vectortable.s`) is proved instruction for instruction;
-`header.S` is data only.
+0x400). With cverif 0.1.10 (one run over the 135 units, each with its own flags): 888
+functions proved, 77.9% of code bytes (72.9% of source statements and branches); 748
+initialised objects compared, none differs. With 0.1.8: 851 functions, 75.7% of code bytes,
+3 mismatches; with 0.1.5: 714 functions, 70.3%, 29 mismatches, all cverif false alarms, and
+9 of 135 units skipped. No unit is skipped now (0.1.8 skipped the HAL's `stm32h7xx_ll_fmc.c`,
+with an `#if` inside a macro's arguments). The assembly (`startup.s`, `util.s`,
+`vectortable.s`) is proved instruction for instruction; `header.S` is data only. Only
+`process_msg_EmmcDirList` is `UNSUPPORTED` (a VLA bound in a cast; 28 functions with 0.1.8).
+`mini_vsnprintf`, whose nested functions GCC keeps out of line, is a false mismatch when
+verified alone ([cverif#125](https://github.com/KarpelesLab/cverif/issues/125)) and
+`BOUNDED` in the full run.
 
-3 mismatches, none a difference between the binary and the source:
-- 2 cverif false alarms:
-  - `interpolate_color`: a static function GCC compiled for its callers' range 0 to 15.
-  - `check_file_contents`: `strncpy`'s destination index is read before the call in its
-    other argument, an order C leaves open
-    ([cverif#98](https://github.com/KarpelesLab/cverif/issues/98)).
-- 1 source bug where C leaves the value open: `flash_write_words` checks an uninitialised
-  buffer against flash before it copies the data into it. The check is meaningless, but
-  writes to erased flash always pass it, and a bad write still fails its read-back
-  comparison. No security effect.
+1 mismatch, not a difference between the binary and the source: a source bug where C leaves
+the value open. `flash_write_words` checks an uninitialised buffer against flash before it
+copies the data into it. The check is meaningless, but writes to erased flash always pass
+it, and a bad write still fails its read-back comparison. No security effect; unchanged on
+OneKey's default branch. 0.1.8's two cverif false alarms (`interpolate_color`, a static
+function GCC compiled for its callers' range; `check_file_contents`, an argument evaluation
+order C leaves open) are gone.
 
-Constant time, 45 violations: one small **timing leak**: trezor-crypto's `bn_cmov` and
+Constant time, 45 violations (with 0.1.10 every violation of a function is listed): one small
+**timing leak**: trezor-crypto's `bn_cmov` and
 `bn_cnegate` open with `assert((int)(cond == 1) | (int)(cond == 0))`, meant to be
 branch-free; the bootloader is built without `NDEBUG` and GCC compiles it into two branches
 on the secret `cond`, which `point_multiply` passes from the scalar's digits once per window.
@@ -216,12 +217,15 @@ call. Trezor fixed the assert upstream (`assert(cond <= 1)`, trezor-firmware `78
 not cached on the Cortex-M7, so they should not show in timing (info).
 
 The other violations:
-- by design: rejection sampling, key-range checks, branches on SE frame lengths and
-  transfer status (visible on the bus);
+- by design: rejection sampling, key-range checks, branches on SE frame lengths, padding and
+  transfer status (visible on the bus), and the SE's MAC check with `memcmp` (a wrong MAC
+  halts the device and the session key is fresh per session);
 - spec too broad: the AES round count;
-- cverif false alarms: `umull` on the Cortex-M7, and public data cverif takes as secret in
-  callees (the SE's public key, curve constants, the I2C handle's state, `SystemCoreClock`;
-  [cverif#74](https://github.com/KarpelesLab/cverif/issues/74)).
+- cverif false alarms: `umull`/`umlal` on the Cortex-M7, and public data cverif takes as
+  secret in callees (the SE's public key, curve constants, the I2C handle and its registers,
+  [cverif#74](https://github.com/KarpelesLab/cverif/issues/74); every global once a secret
+  is stored into one, `SystemCoreClock` in the SE driver's delay,
+  [cverif#114](https://github.com/KarpelesLab/cverif/issues/114)).
 
 **Firmware 4.21.0** ([results](../../results/onekey/pro/4.21.0/),
 [findings](../../results/onekey/pro/4.21.0/findings.json)): reproduces (the published image

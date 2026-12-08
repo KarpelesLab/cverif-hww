@@ -1,31 +1,29 @@
 # onekey/pro-bootloader 2.8.4
 
-Verified on 2026-12-08 with cverif 0.1.8.
+Verified on 2026-12-09 with cverif 0.1.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 851 proved, 121 bounded, 3 mismatch, 6 inconclusive, 28 unsupported |
-| code bytes proved | 190891 of 252267 (75.7%) |
-| source statements and branches proved | 13795 of 19727 (69.9%) |
-| initialised data | 724 objects compared, 0 differ |
+| functions | 888 proved, 119 bounded, 1 mismatch, 5 inconclusive, 1 unsupported |
+| code bytes proved | 196579 of 252228 (77.9%) |
+| source statements and branches proved | 14556 of 19958 (72.9%) |
+| initialised data | 748 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 2 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 1 unspecified-behaviour.
 
-- `interpolate_color` at 0x8029728: return value: source gives 0x786a, binary gives 0xf7b for mem[0x20000028]=0x33 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, interpolate-color)
 - `flash_write_words` at 0x803b538: binary reads 4 byte(s) of the peripheral register at 0x52002110 (instruction at 0x803298e) where the source makes no such access (**unspecified-behaviour**, flash-word-uninit)
-- `check_file_contents` at 0x8045680: argument 1 of call #7 to strncpy: source gives 0x2000c0c4, binary gives 0x2000c110 for r1=0x7fc00000 r2=0x400000 ret0:memcmp=0x0 ret1:load_vendor_header=0xaaaaaaaa ret2:load_image_header=0xaaaaaaaa ret3:check_image_contents_ADV=0xaaaaaaaa ret4:load_vendor_header=0x0 mem[0x20000028]=0x40 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00 (**cverif-false-alarm**, arg-eval-order)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/onekey-core.ct` (18 marks placed; 41 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 2 bounded, 2 inconclusive, 21 proved, 1 unsupported, 45 violation.
+Claims: 3 bounded, 4 inconclusive, 23 proved, 45 violation.
 
 - `random32`: not constant time (**declassified-by-design**, ct-rejection-sampling)
 - `rng_read`: the condition of the branch `beq 0x803c66a` depends on secrets (embed/trezorhal/rng.c:41) (**declassified-by-design**, ct-rejection-sampling)
@@ -65,7 +63,7 @@ Claims: 2 bounded, 2 inconclusive, 21 proved, 1 unsupported, 45 violation.
 - `aes_ecb_decrypt`: the condition of the branch `beq 0x802686c` depends on secrets (vendor/trezor-crypto/aes/aes_modes.c:203) (**declassified-by-design**, ct-se-wire)
 - `aes_cbc_encrypt`: not constant time (**spec-too-broad**, ct-aes-key-length)
 - `aes_cbc_decrypt`: the condition of the branch `beq 0x8026a08` depends on secrets (vendor/trezor-crypto/aes/aes_modes.c:363) (**declassified-by-design**, ct-se-wire)
-- `dwt_delay_ms`: `udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (embed/trezorhal/systick.c:117) (**cverif-false-alarm**, ct-coarse-memory)
+- `dwt_delay_ms`: `udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (embed/trezorhal/systick.c:117) (**cverif-false-alarm**, ct-global-store)
 - `thd89_transmit_ex`: the condition of the branch `bne 0x8043280` depends on secrets (embed/trezorhal/thd89.c:572) (**declassified-by-design**, ct-se-wire)
 - `se_random_encrypted_ex`: the condition of the branch `bne 0x8043a06` depends on secrets (embed/trezorhal/se_thd89.c:324) (**declassified-by-design**, ct-se-wire)
 - `i2c_master_send`: the condition of the branch `beq 0x8042f9c` depends on secrets (embed/trezorhal/thd89.c:290) (**cverif-false-alarm**, ct-coarse-memory)

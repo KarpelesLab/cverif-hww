@@ -1,7 +1,7 @@
 {
  "target": "onekey/pro-bootloader",
  "version": "2.8.4",
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "published": {
   "url": "https://github.com/OneKeyHQ/firmware-pro/releases/download/bootloader-v2.8.4/pro.bootloader.2.8.4-Stable-0420-3542e8c.signed.bin",
   "file": "pro.bootloader.2.8.4-Stable-0420-3542e8c.signed.bin",
@@ -128,7 +128,7 @@
   ]
  },
  "cverif": {
-  "version": "0.1.8",
+  "version": "0.1.10",
   "work_limit": "default",
   "timeout": "10800"
  },
@@ -136,35 +136,25 @@
   "groups": 1,
   "function_counts": {
    "ct-violation": 45,
-   "proved": 851,
-   "bounded": 121,
-   "inconclusive": 6,
-   "mismatch": 3,
-   "unsupported": 28
+   "proved": 888,
+   "inconclusive": 5,
+   "bounded": 119,
+   "mismatch": 1,
+   "unsupported": 1
   },
-  "functions": 1054,
-  "binary_proved_bytes": 190891,
-  "binary_counted_bytes": 252267,
-  "binary_coverage": 75.67022242306763,
-  "source_proved": 13795,
-  "source_total": 19727,
-  "data_compared": 724,
+  "functions": 1059,
+  "binary_proved_bytes": 196579,
+  "binary_counted_bytes": 252228,
+  "binary_coverage": 77.93702523114008,
+  "source_proved": 14556,
+  "source_total": 19958,
+  "data_compared": 748,
   "data_issues": 0,
   "mismatches": [
-   {
-    "name": "interpolate_color",
-    "address": "0x8029728",
-    "detail": "return value: source gives 0x786a, binary gives 0xf7b for mem[0x20000028]=0x33 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00"
-   },
    {
     "name": "flash_write_words",
     "address": "0x803b538",
     "detail": "binary reads 4 byte(s) of the peripheral register at 0x52002110 (instruction at 0x803298e) where the source makes no such access"
-   },
-   {
-    "name": "check_file_contents",
-    "address": "0x8045680",
-    "detail": "argument 1 of call #7 to strncpy: source gives 0x2000c0c4, binary gives 0x2000c110 for r1=0x7fc00000 r2=0x400000 ret0:memcmp=0x0 ret1:load_vendor_header=0xaaaaaaaa ret2:load_image_header=0xaaaaaaaa ret3:check_image_contents_ADV=0xaaaaaaaa ret4:load_vendor_header=0x0 mem[0x20000028]=0x40 mem[0x20000029]=0x01 mem[0x2000002a]=0x00 mem[0x2000002b]=0x00 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 mem[0x20000293]=0x00"
    }
   ],
   "constant_time": {
@@ -328,10 +318,9 @@
    "dropped": [],
    "counts": {
     "violation": 45,
-    "proved": 21,
-    "inconclusive": 2,
-    "bounded": 2,
-    "unsupported": 1
+    "inconclusive": 4,
+    "proved": 23,
+    "bounded": 3
    },
    "functions": [
     {
@@ -383,7 +372,7 @@
     {
      "name": "memzero",
      "address": "0x8025d5a",
-     "claim": "proved",
+     "claim": "inconclusive",
      "note": "constant time, checked for the secrets of caller bn_mod, bn_multiply, bn_power_mod, bn_sqrt, ecdh_multiply, ecdsa_get_public_key65, point_multiply too",
      "checked_for": [
       "bn_mod",
@@ -762,7 +751,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134367124,
-      "witness": "0x8203dd04 with secret k = 0x8203dd04; 0x3f97ffff with secret k = 0x3f97ffff",
+      "witness": "0x8203dd04 with secret k = 0x8203dd04; 0x3803dbff with secret k = 0x3803dbff",
       "symbol": "bn_multiply_long",
       "symbol_offset": 22,
       "file": "vendor/trezor-crypto/bignum.c",
@@ -960,7 +949,7 @@
      "violation": {
       "reason": "the condition of the branch `bpl 0x8025a6a` depends on secrets",
       "address": 134371930,
-      "witness": "false with secret odd = 0x1, *(u32 *)0x4 = 0x0; true with secret odd = 0x0, *(u32 *)0x4 = 0x0 (public: y = 0x4)",
+      "witness": "false with secret odd = 0x1, *(u32 *)0x100020 = 0x0; true with secret odd = 0x0, *(u32 *)0x100020 = 0x0 (public: y = 0x100020)",
       "symbol": "uncompress_coords",
       "symbol_offset": 78,
       "file": "vendor/trezor-crypto/ecdsa.c",
@@ -1022,7 +1011,7 @@
      "violation": {
       "reason": "the condition of the branch `bne 0x8024ec0` depends on secrets",
       "address": 134368996,
-      "witness": "false with secret ret9:bn_is_zero = 0x0; true with secret ret9:bn_is_zero = 0x2",
+      "witness": "false with secret ret9:bn_is_zero = 0x0; true with secret ret9:bn_is_zero = 0x1",
       "symbol": "generate_k_random",
       "symbol_offset": 46,
       "file": "vendor/trezor-crypto/ecdsa.c",
@@ -1089,7 +1078,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134383220,
-      "witness": "0x20003af0 with secret key[3] = 0x71, key[2] = 0x43, key[1] = 0x3b, key[0] = 0x43, key[7] = 0x75, key[6] = 0x23; 0x20003b14 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x3bf3ee, cx = 0x2004094)",
+      "witness": "0x20003c8c with secret key[3] = 0x31, key[2] = 0x3e, key[1] = 0x15, key[0] = 0xf9, key[7] = 0xfc, key[6] = 0x67; 0x20003da4 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x80405af8, cx = 0x80007cf4)",
       "symbol": "aes_encrypt_key128",
       "symbol_offset": 36,
       "file": "vendor/trezor-crypto/aes/aeskey.c",
@@ -1107,7 +1096,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x8026b82` depends on secrets",
       "address": 134376314,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x1 (public: cx = 0x80)",
+      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x1 (public: cx = 0x84)",
       "symbol": "aes_encrypt",
       "symbol_offset": 14,
       "file": "vendor/trezor-crypto/aes/aescrypt.c",
@@ -1137,7 +1126,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x802789c` depends on secrets",
       "address": 134379668,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x2 (public: cx = 0x4)",
+      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0xc4)",
       "symbol": "aes_decrypt",
       "symbol_offset": 16,
       "file": "vendor/trezor-crypto/aes/aescrypt.c",
@@ -1202,7 +1191,7 @@
      "violation": {
       "reason": "`udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed",
       "address": 134465324,
-      "witness": "0xfa4ec032 with secret *(u32 *)0x20000034 = 0xfa4ec032; 0x4016f825 with secret *(u32 *)0x20000034 = 0x4016f825",
+      "witness": "0xfcbfc030 with secret *(u32 *)0x20000034 = 0xfcbfc030; 0xc86fc012 with secret *(u32 *)0x20000034 = 0xc86fc012",
       "symbol": "dwt_delay_ms",
       "symbol_offset": 28,
       "file": "embed/trezorhal/systick.c",
@@ -1212,8 +1201,8 @@
     {
      "name": "mini_vsnprintf",
      "address": "0x803b8d0",
-     "claim": "unsupported",
-     "note": "constant time not established, checked for caller mini_snprintf",
+     "claim": "inconclusive",
+     "note": "constant time not checked: the binary differs from the source as verified alone, checked for caller mini_snprintf",
      "checked_for": [
       "mini_snprintf"
      ],
@@ -1324,7 +1313,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x8043784` depends on secrets",
       "address": 134494068,
-      "witness": "false with secret len = 0x1; true with secret len = 0x0",
+      "witness": "false with secret len = 0x8; true with secret len = 0x0",
       "symbol": "cal_mac",
       "symbol_offset": 56,
       "file": "embed/trezorhal/se_thd89.c",
@@ -1340,19 +1329,51 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x8043d22` depends on secrets",
       "address": 134495288,
-      "witness": "false with secret *(u16 *)0x2000b6c2 = 0xe001; true with secret *(u16 *)0x2000b6c2 = 0x0",
+      "witness": "false with secret *(u16 *)0x2000b6c2 = 0xfdf6; true with secret *(u16 *)0x2000b6c2 = 0x0",
       "symbol": "se_transmit_mac_ex",
       "symbol_offset": 348,
       "file": "embed/trezorhal/se_thd89.c",
       "line": 214
      }
+    },
+    {
+     "name": "memcpy",
+     "address": "0x8047da4",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction)",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "abs",
+     "address": "0x8047de8",
+     "claim": "proved",
+     "note": "constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "memmove",
+     "address": "0x8047fec",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "memset",
+     "address": "0x8048020",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction)",
+     "checked_for": null,
+     "violation": null
     }
    ]
-  }
+  },
+  "skipped_units": []
  },
  "findings": {
   "verdicts": {
-   "cverif-false-alarm": 2,
    "unspecified-behaviour": 1
   },
   "ct_verdicts": {
@@ -1361,9 +1382,9 @@
    "cverif-false-alarm": 20,
    "spec-too-broad": 3
   },
-  "findings": 15,
+  "findings": 14,
   "by_severity": {
-   "info": 14,
+   "info": 13,
    "low": 1
   }
  }
