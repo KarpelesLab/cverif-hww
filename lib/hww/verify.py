@@ -13,11 +13,11 @@ kernel embedded in the application's image) lists them in image.json as
 and each part's units are verified against its own ELF and map; the results of all the
 parts' groups are merged as one (their code does not overlap).
 
-cverif takes one set of -I/-D for all its sources, while a firmware build gives some
-translation units flags of their own. The units are therefore grouped by the flags that
-change how a source reads (-I, -D, -U, -include, and the few -f options cverif knows), and
-cverif runs once per group on the same image and symbol table. Each run proves the
-functions whose source it was given; the results are merged in RUN/verify/merged.json.
+cverif reads every unit with its own command line (--compile-commands: -I, -D, -include,
+-std, -ffreestanding, -mcmse, ... of each), so one run verifies all the units of an image,
+and a function is checked with what its callees in other units do. Only the few options it
+does not take per unit (GROUP_FLAGS) split the units into groups, verified in runs of their
+own on the same image; the results are merged in RUN/verify/merged.json.
 
 Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group;
 default 1800 s, so a run always ends: functions unfinished at the deadline are BOUNDED, and
@@ -36,65 +36,62 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ct as ctmarks  # noqa: E402
 
-# cverif takes the C standard from the image's records, one for the whole image; a unit built
-# with its own -std is read with that standard through -D__STDC_VERSION__ (-D overrides).
-STD_VERSION = {"c99": "199901L", "gnu99": "199901L", "c9x": "199901L", "gnu9x": "199901L",
-               "c11": "201112L", "gnu11": "201112L", "c1x": "201112L", "gnu1x": "201112L",
-               "c17": "201710L", "gnu17": "201710L", "c18": "201710L", "gnu18": "201710L",
-               "c2x": "202311L", "gnu2x": "202311L", "c23": "202311L", "gnu23": "202311L"}
-# Options cverif takes as GCC does. -mcmse makes __ARM_FEATURE_CMSE 3; without it cverif
-# predefines 1 on an ARMv8-M core (--cpu), as GCC does (since cverif 0.1.8).
-CVERIF_F_FLAGS = {"-fshort-enums", "-fno-short-enums", "-fno-strict-aliasing", "-ffreestanding", "-fhosted",
-                  "-mcmse"}
 STATUS_ORDER = ["mismatch", "ct-violation", "proved", "bounded", "inconclusive", "unsupported"]
 
 
-def norm_flags(entry, root, toolchain):
-    d = entry["directory"]
-    a = entry["arguments"][1:]
-    flags = []
-    notes = []
+# Options cverif does not take from a unit's own command line: units that differ in them run
+# separately.
+GROUP_FLAGS = ("-fshort-enums", "-fno-short-enums")
+PATH_OPTS = ("-I", "-isystem", "-iquote", "-idirafter", "-include", "-imacros")
+PREFIX_MAPS = ("-ffile-prefix-map=", "-fmacro-prefix-map=", "-fdebug-prefix-map=")
 
-    def path(p):
-        p = os.path.normpath(os.path.join(d, p))
-        return root + p
 
+def compdb_entry(e, root, toolchain):
+    """A compilation-database entry for cverif: the build's command line, read in the bundle.
+
+    Relative paths stay relative to the (bundle's copy of the) build directory, absolute ones
+    move under root/. The source keeps the name the build gave the compiler, so __FILE__ is
+    the build's; a name that had to move under root/ is mapped back by -ffile-prefix-map."""
+    d = e["directory"]
+    src = e["file"]
+    if src.endswith((".s", ".S")):
+        f = root + e.get("preprocessed", src)  # assembly is read as written
+        return {"directory": root + d, "file": f, "arguments": [e["arguments"][0], f]}
+
+    def rp(x):
+        return root + x if x.startswith("/") else x
+    a = e["arguments"][1:]
+    out = [e["arguments"][0], "-ffile-prefix-map=%s/=/" % root]
+    given = None
     i = 0
     while i < len(a):
         x = a[i]
-        nxt = a[i + 1] if i + 1 < len(a) else None
-        if x in ("-I", "-isystem", "-iquote", "-idirafter"):
-            flags.append("-I" + path(nxt))
+        if x in PATH_OPTS and i + 1 < len(a):
+            out += [x, rp(a[i + 1])]
             i += 2
             continue
-        if x.startswith("-I") and len(x) > 2:
-            flags.append("-I" + path(x[2:]))
-        elif x in ("-D", "-U"):
-            flags.append(x + nxt)
-            i += 2
-            continue
-        elif x.startswith(("-D", "-U")) and len(x) > 2:
-            flags.append(x)
-        elif x in ("-include", "-imacros"):
-            if x == "-imacros":
-                notes.append("-imacros %s read as -include" % nxt)
-            flags += ["-include", path(nxt)]
-            i += 2
-            continue
-        elif x in CVERIF_F_FLAGS:
-            flags.append(x)
-        elif x.startswith("-std=") and x[5:] in STD_VERSION:
-            std = "-D__STDC_VERSION__=" + STD_VERSION[x[5:]]
-            flags = [f for f in flags if not f.startswith("-D__STDC_VERSION__=")] + [std]
+        joined = next((o for o in ("-isystem", "-iquote", "-idirafter", "-I") if x.startswith(o) and len(x) > len(o)), None)
+        if joined:
+            out.append(joined + rp(x[len(joined):]))
+        elif x.startswith(PREFIX_MAPS) and "=" in x[len(x.split("=", 1)[0]) + 1:]:
+            opt, rest = x.split("=", 1)
+            old, new = rest.split("=", 1)
+            out.append("%s=%s=%s" % (opt, rp(old), new))
+        elif not x.startswith("-") and given is None and os.path.normpath(os.path.join(d, x)) == src:
+            given = x
+            out.append(rp(x))
+        else:
+            out.append(x)
         i += 1
     for inc in toolchain.get("include_dirs", []):
-        flags.append("-I" + root + inc)
+        out += ["-isystem", root + inc]
     if toolchain.get("fortify_source"):
-        flags.append("-D_FORTIFY_SOURCE=" + toolchain["fortify_source"])
-    return flags, notes
+        out.append("-D_FORTIFY_SOURCE=" + toolchain["fortify_source"])
+    return {"directory": root + d, "file": rp(given or src), "arguments": out}
 
 
 def groups_of(bundle):
+    """The units of a bundle, one group per value of the options in GROUP_FLAGS (usually one)."""
     root = os.path.join(bundle, "root")
     with open(os.path.join(bundle, "compile_commands.json")) as f:
         tus = json.load(f)
@@ -104,16 +101,18 @@ def groups_of(bundle):
     asm = []
     for e in tus:
         src = e["file"]
+        ce = compdb_entry(e, root, tools[e.get("toolchain", 0)])
         if src.endswith((".s", ".S")):
-            asm.append(root + e.get("preprocessed", src))
+            asm.append((root + e.get("preprocessed", src), ce))
             continue
-        flags, notes = norm_flags(e, root, tools[e.get("toolchain", 0)])
-        g = groups.setdefault(tuple(flags), {"flags": flags, "sources": [], "notes": []})
+        key = tuple(x for x in e["arguments"] if x in GROUP_FLAGS)
+        g = groups.setdefault(key, {"flags": list(key), "sources": [], "entries": [], "notes": []})
         g["sources"].append(root + src)
-        g["notes"] += notes
+        g["entries"].append(ce)
     out = sorted(groups.values(), key=lambda g: -len(g["sources"]))
     if out:
-        out[0]["sources"] += asm  # assembly is read as written: any group will do
+        out[0]["sources"] += [s for s, _ in asm]  # assembly is read as written: any group will do
+        out[0]["entries"] += [ce for _, ce in asm]
     return out
 
 
@@ -143,7 +142,10 @@ def run_group(i, g, a, image, outdir):
         # cverif --cache: per-function results kept as they finish, so an interrupted run
         # resumes (a result is reused only if nothing a proof depends on changed)
         cmd += ["--cache", os.environ["HWW_CACHE"]]
-    cmd += a.extra + g["flags"] + g["sources"]
+    compdb = os.path.join(outdir, "group%d.compdb.json" % i)
+    with open(compdb, "w") as f:
+        json.dump(g["entries"], f, indent=1)
+    cmd += a.extra + g["flags"] + ["--compile-commands", compdb]
     cmdf = os.path.join(outdir, "group%d.cmd" % i)
     if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
         # cverif's results don't depend on -j: a finished run of the same command is kept
@@ -353,7 +355,7 @@ def main():
     outdir = os.path.join(a.run, "verify")
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "groups.json"), "w") as f:
-        json.dump(groups, f, indent=1)
+        json.dump([{k: v for k, v in g.items() if k != "entries"} for g in groups], f, indent=1)
     print("verify: %d translation units in %d flag groups"
           % (sum(len(g["sources"]) for g in groups), len(groups)), file=sys.stderr)
     specs = [x for x in re.split(r"[\s,]+", os.environ.get("HWW_CT_SPECS", "")) if x]
