@@ -10,6 +10,12 @@ Verified on 2026-12-08 with cverif 0.1.10.
 | code bytes proved | 262096 of 357383 (73.3%) |
 | source statements and branches proved | 10852 of 16031 (67.7%) |
 | initialised data | 999 objects compared, 0 differ |
+| source files cverif could not read | 2 (their functions are not verified; listed below) |
+
+### Source files not read
+
+- `/root/keepkey-firmware/deps/sca-hardening/SecAESSTM32/src/aes/affine_aes.S.pp.s`: line 253: `ldr_struct_field_addr r3, 0, (((((((((((8) + (16*16)) + (16*16)) + (16)) + (16)) + (16)) + (4)) + (4)) + (4)) + (4)) + (4))`: `(` in macro arguments is not supported; its routines are not verified
+- `/root/keepkey-firmware/tools/bootloader/isr.s.pp.s`: line 231: `teq r3, svc_firmware_unpriv`: `svc_firmware_unpriv` is not a constant; its routines are not verified
 
 ### Mismatches
 

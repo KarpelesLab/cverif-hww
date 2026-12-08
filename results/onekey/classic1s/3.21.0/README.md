@@ -10,6 +10,11 @@ Verified on 2026-12-09 with cverif 0.1.10.
 | code bytes proved | 1333350 of 1553528 (85.8%) |
 | source statements and branches proved | 35541 of 57277 (62.1%) |
 | initialised data | 1956 objects compared, 0 differ |
+| source files cverif could not read | 1 (their functions are not verified; listed below) |
+
+### Source files not read
+
+- `/tmp/trezor-firmware/legacy/firmware/config.c`: config.c:73: the attribute aligned(1) of a typedef is not modelled: it changes the layout of what holds the type
 
 ### Mismatches
 

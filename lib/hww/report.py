@@ -133,8 +133,29 @@ def summarise(a, root):
             "mismatches": [{"name": f["name"], "address": "%#x" % f["address"], "detail": f.get("detail", "")}
                            for f in mism],
             "constant_time": constant_time(run, merged),
+            "skipped_units": skipped_units(run),
         },
     }
+
+
+def skipped_units(run):
+    """The units cverif could not read (its warnings), so a result says what it leaves out."""
+    out = []
+    vdir = os.path.join(run, "verify")
+    for n in sorted(os.listdir(vdir)) if os.path.isdir(vdir) else []:
+        if not re.match(r"group\d+\.err$", n):
+            continue
+        with open(os.path.join(vdir, n), errors="replace") as f:
+            for line in f:
+                m = re.match(r"cverif: warning: skipping (\S+?): (.*)$", line.rstrip()) or \
+                    re.match(r"cverif: warning: (\S+?): (.*; its routines are not verified)$", line.rstrip())
+                if not m:
+                    continue
+                unit = re.sub(r"^.*?/build/[^/]+/root/", "/", m.group(1))
+                reason = re.sub(r"\S*/build/[^/]+/root/", "/", m.group(2))
+                if not any(u["unit"] == unit for u in out):
+                    out.append({"unit": unit, "reason": reason})
+    return out
 
 
 def constant_time(run, merged):
@@ -180,7 +201,16 @@ def readme(s, has_findings, tri=None):
         L.append("| source statements and branches proved | %d of %d (%s) |" % (
             v["source_proved"], v["source_total"], pct(v["source_proved"], v["source_total"])))
     L.append("| initialised data | %s objects compared, %d differ |" % (v["data_compared"], v["data_issues"]))
+    skipped = v.get("skipped_units") or []
+    if skipped:
+        L.append("| source files cverif could not read | %d (their functions are not verified; listed below) |" % len(skipped))
     L.append("")
+    if skipped:
+        L.append("### Source files not read")
+        L.append("")
+        for u in skipped:
+            L.append("- `%s`: %s" % (u["unit"], u["reason"]))
+        L.append("")
     if v["mismatches"]:
         L.append("### Mismatches")
         L.append("")
