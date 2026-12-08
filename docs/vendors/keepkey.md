@@ -233,59 +233,61 @@ or may not still reproduce; not tried.
 
 ### Verification
 
-`keepkey/keepkey 7.14.2` (cverif 0.1.8, 2026-12-08): 946 functions proved, 78.5% of the code
-bytes (72.0% of source statements and branches; with 0.1.5: 909, 74.4%, 60.8%). All the
-initialised data matches. 7 mismatches, none a difference between the published firmware and
-its source (`results/keepkey/keepkey/7.14.2/findings.json`):
+`keepkey/keepkey 7.14.2` (cverif 0.1.10, 2026-12-08, one run over all units with
+`--compile-commands`): 959 functions proved, 80.4% of the code bytes (70.4% of source
+statements and branches; with 0.1.8: 946, 78.5%, 72.0%). All 1230 initialised-data objects
+match; `coins.c`, skipped by 0.1.8, is read (its parenthesised string initializers,
+[cverif#102](https://github.com/KarpelesLab/cverif/issues/102), fixed). 5 mismatches, none a
+difference between the published firmware and its source
+(`results/keepkey/keepkey/7.14.2/findings.json`):
 
-- 5 cverif false alarms, filed (the first four each reproduced on a small example). `memcmp_s`: `asc_fill`
-  in `memcmp_cst.S` is a `.global` label without `.type`, so the call to it is followed
-  inline ([cverif#75](https://github.com/KarpelesLab/cverif/issues/75)). `pin_request`: GCC
-  makes `strlen(pin)` again at `decode_pin`'s loop head where cverif's source reuses it
-  ([cverif#76](https://github.com/KarpelesLab/cverif/issues/76)).
-  `webusb_control_vendor_request`: the store to `url->bLength` before `memcpy(&url->URL, ...)`
-  is lost on the source side ([cverif#77](https://github.com/KarpelesLab/cverif/issues/77)).
-  `cosmos_validate_unsigned_decimal`: `!value` is dropped because every caller passes
-  `&msg->member` ([cverif#79](https://github.com/KarpelesLab/cverif/issues/79)). `dsConfirm`:
-  the static `dschainId` is tested twice around `strncpy`/`strncat` into locals; cverif's
-  source re-reads it as changed by them ([cverif#84](https://github.com/KarpelesLab/cverif/issues/84)).
-- 2 the source leaves open: `memcheck` compares the address of a local, which the compiler
-  places; `usb_standard_get_descriptor`'s counterexample needs a store that strict aliasing
-  forbids.
+- 4 cverif false alarms, filed: `qrcodegen_makeNumeric`, `qrcodegen_makeAlphanumeric`,
+  `solana_inspectTx` and `pb_dec_fixed_length_bytes` `memset` a buffer given by pointer, and
+  cverif lets the fill reach `__stack_chk_guard` (0x2001f7f8, just above the main stack), so
+  the binary's canary check calls `__stack_chk_fail`. The stack-protector assumption 0.1.8
+  applied no longer covers a library fill
+  ([cverif#110](https://github.com/KarpelesLab/cverif/issues/110), reproduced in five lines).
+- 1 the source leaves open: `memcheck` compares the address of a local, which the compiler
+  places.
 
-The 0.1.5 run had 44 mismatches. 40 of its 42 false alarms are gone with 0.1.8: the string
-built-ins ([cverif#17](https://github.com/KarpelesLab/cverif/issues/17)); the EOS names, a
-**64-bit enumeration** (`EOS_eosio_token = 0x5530ea033482a600L`,
-[cverif#19](https://github.com/KarpelesLab/cverif/issues/19)); static functions compiled for
-constant arguments (`base32_8to5`, #16; now `INCONCLUSIVE`); peripheral-range and wrapping
-pointers; a merged string literal; a static reached through a pointer; and the over-aligned
-`ge25519 ALIGN(16)` local.
+The five false alarms of 0.1.8 are gone, their issues fixed in 0.1.9: `memcmp_s` (#75),
+`webusb_control_vendor_request` (#77) and `cosmos_validate_unsigned_decimal` (#79) are proved,
+`pin_request` (#76) and `dsConfirm` (#84) bounded; `usb_standard_get_descriptor`, which needed
+an aliasing store, is bounded.
 
-Constant time (78 violations; 42 with 0.1.5, as 0.1.8 follows the secrets into callees and
-Ed25519, and all marks are applied). The build defines `NDEBUG` (no assert branch in `bn_cmov`
-or `bn_cnegate`, unlike the Trezor core builds).
+Constant time (77 violations; 78 with 0.1.8). cverif 0.1.10 lists every violation of a claim
+(not only the first) and checks callees in other units, so each function's list was classified.
+The build defines `NDEBUG` (no assert branch in `bn_cmov` or `bn_cnegate`, unlike the Trezor
+core builds).
 
 - Low-severity timing dependence: the Cortex-M3's variable-time `UMULL`/`UMLAL` on secret
-  limbs, as on Trezor One. In ECDSA this is `bn_fast_mod` and `bn_multiply_reduce_step` on the
-  Jacobian coordinates. In Ed25519 it is `curve25519_mul`/`square` on `R = rB`, and
-  `mul256_modm`/`barrett_reduce256_modm` on the secret scalar and nonce. A second one: AES table
-  lookups in flash behind the ART data cache, in `aes_encrypt`/`aes_decrypt` and the key
-  schedule `aes_encrypt_key256`.
+  limbs, as on Trezor One. In ECDSA this is `bn_fast_mod`, `bn_multiply_reduce_step` and
+  `bn_multiply_long` on the Jacobian coordinates. In Ed25519 it is `curve25519_mul`/`square` on
+  `R = rB`, and `mul256_modm`/`barrett_reduce256_modm` (also through `expand256_modm`) on the
+  secret scalar and nonce. A second one: AES table lookups in flash behind the ART data cache,
+  in `aes_encrypt`/`aes_decrypt` and the key schedule. cverif still lists only AES's
+  round-count branch: in a long function its list stops after the first violations without
+  saying so ([cverif#111](https://github.com/KarpelesLab/cverif/issues/111)); with the round
+  count public it reports the first table load, and the disassembly has the other 223.
 - Secret-selected loads from SRAM, where no difference is expected (no cache in front of
   SRAM). These are `point_multiply`'s `pmult[digit]`, and `bn_inverse_fast`'s pointer choice
   among its locals (`BN_INVERSE_FAST_TERNARY`), which upstream documents as not constant in
   memory access.
-- Declassified: the `k = 0` special case, projective randomisation, the RFC 6979 rejection of
-  an out-of-range candidate. AES's round count is a spec too broad.
-- 40 cverif false alarms. A callee checked for its callers' secrets takes a pointer into
-  secret memory, and the whole object behind it, as secret
-  ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74): `memzero`'s
-  `explicit_bzero` pointer, SHA-2's bit count, Keccak's position, `curve->a`, `bn_mod`).
-  Separately, ed25519-donna's `U32TO8_LE`/`U8TO32_LE`, `static inline` in a header several
-  units include, are not checked as callees
-  ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78)). These replace 0.1.5's
-  [cverif#29](https://github.com/KarpelesLab/cverif/issues/29) and
-  [cverif#28](https://github.com/KarpelesLab/cverif/issues/28), both fixed in 0.1.8.
+- Declassified: the `k = 0` special case, the RFC 6979 rejection of an out-of-range candidate,
+  and fresh randomness: `generate_k_random`'s rejection loop and, new with 0.1.10, `random32`'s
+  `while (new == last)` (`lib/rand/rng.c:79`, also via `reset_rng`). `last` is the previous
+  output, which went into the blinding factor or the random Z; the loop is the RNG's
+  repeated-output test, and its time reveals only whether a fresh 32-bit sample equals it
+  (probability 2^-32), a sample that is then discarded. AES's round count is a spec too broad.
+- 37 cverif false alarms, all
+  [cverif#74](https://github.com/KarpelesLab/cverif/issues/74) (still open in 0.1.10): a
+  callee checked for its callers' secrets takes a pointer into secret memory, and the whole
+  object behind it, as secret (`memzero`'s `explicit_bzero` pointer, SHA-2's bit count and the
+  `usedspace` derived from it, Keccak's position and block size, `curve->a`, `bn_mod`, the
+  affine point helpers that build `pmult` from the public point). ed25519-donna's
+  `U32TO8_LE`/`U8TO32_LE` are now checked as callees
+  ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78), fixed): `contract256_modm` is
+  proved constant time.
 
 `keepkey/keepkey-btconly 7.14.3` (cverif 0.1.8, 2026-12-08): 727 functions proved, 72.8% of
 the code bytes (67.8% of source statements and branches; with 0.1.5: 713, 69.9%, 60.9%). All
