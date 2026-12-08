@@ -116,6 +116,15 @@ def groups_of(bundle):
     return out
 
 
+def limit_memory():
+    """Cap cverif's memory (HWW_MEM_GB, default 96): a run that grows past it fails on its own
+    instead of the kernel's out-of-memory killer taking it, or another run, at random."""
+    import resource
+    gb = int(os.environ.get("HWW_MEM_GB", "96") or 0)
+    if gb > 0:
+        resource.setrlimit(resource.RLIMIT_DATA, (gb << 30, gb << 30))
+
+
 def run_group(i, g, a, image, outdir):
     jsonf = os.path.join(outdir, "group%d.json" % i)
     if g.get("elf") or image.get("elf"):
@@ -166,7 +175,7 @@ def run_group(i, g, a, image, outdir):
     t0 = time.time()
     with open(os.path.join(outdir, "group%d.txt" % i), "w") as out, \
             open(os.path.join(outdir, "group%d.err" % i), "w") as err:
-        rc = subprocess.call(cmd, stdout=out, stderr=err)
+        rc = subprocess.call(cmd, stdout=out, stderr=err, preexec_fn=limit_memory)
     dt = time.time() - t0
     with open(os.path.join(outdir, "group%d.exit" % i), "w") as f:
         f.write("%d\n" % rc)
@@ -410,7 +419,9 @@ def main():
         ", ".join("%d %s" % (v, k) for k, v in sorted(c.items())),
         "%.1f%%" % merged["binary_coverage"] if merged["binary_coverage"] is not None else "n/a"),
         file=sys.stderr)
-    if any(r["exit"] >= 2 for r in runs):
+    if any(r["exit"] >= 2 or r["exit"] < 0 for r in runs):
+        # a run that failed or was killed (out of memory: -9) did not verify its units: the
+        # result would silently leave them out
         sys.exit(2)
 
 
