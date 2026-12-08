@@ -289,33 +289,32 @@ core builds).
   ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78), fixed): `contract256_modm` is
   proved constant time.
 
-`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.8, 2026-12-08): 727 functions proved, 72.8% of
-the code bytes (67.8% of source statements and branches; with 0.1.5: 713, 69.9%, 60.9%). All
-660 initialised-data objects match. 6 mismatches, none a difference between the published
-firmware and its source (`results/keepkey/keepkey-btconly/7.14.3/findings.json`):
+`keepkey/keepkey-btconly 7.14.3` (cverif 0.1.10, 2026-12-08, one run over all units with
+`--compile-commands`): 737 functions proved, 73.3% of the code bytes (67.7% of source
+statements and branches; with 0.1.8: 727, 72.8%, 67.8%; with 0.1.5: 713, 69.9%, 60.9%). All
+999 initialised-data objects match. 3 mismatches, none a difference between the published
+firmware and its source (`results/keepkey/keepkey-btconly/7.14.3/findings.json`): the
+`__stack_chk_guard` false alarm of 7.14.2 on `qrcodegen_makeNumeric`,
+`qrcodegen_makeAlphanumeric` and `pb_dec_fixed_length_bytes`
+([cverif#110](https://github.com/KarpelesLab/cverif/issues/110)).
 
-- `memcmp_s`, `pin_request` and `webusb_control_vendor_request`: the cverif false alarms of
-  7.14.2 ([cverif#75](https://github.com/KarpelesLab/cverif/issues/75),
-  [#76](https://github.com/KarpelesLab/cverif/issues/76),
-  [#77](https://github.com/KarpelesLab/cverif/issues/77)).
-- `bip32_node_to_string`: for a token, `isAccountBased("Ethereum")` is followed on both sides;
-  cverif's source folds `strcmp("Ethereum", "Cosmos")` and the others into constants, the
-  binary calls `strcmp` ([cverif#80](https://github.com/KarpelesLab/cverif/issues/80)).
-- `address_to_script_pubkey`: the counterexample has `address_prefix_bytes_len` (1 to 4) return
-  104, so `memcpy(script_pubkey + 3, addr_raw + 104, 20)` reads past the 65-byte `addr_raw`,
-  undefined behaviour cverif does not exclude
-  ([cverif#81](https://github.com/KarpelesLab/cverif/issues/81)).
-- `usb_standard_get_descriptor`: the libopencm3 strict-aliasing case of 7.14.2.
+The six mismatches of 0.1.8 are gone, their issues fixed in 0.1.9: `memcmp_s` (#75),
+`webusb_control_vendor_request` (#77) and `address_to_script_pubkey` (a counterexample reading
+past the end of `addr_raw`, #81) are proved; `pin_request` (#76), `bip32_node_to_string` (two
+literals compared with `strcmp`, folded in the source, #80) and `usb_standard_get_descriptor`
+(the libopencm3 strict-aliasing case) are bounded. Unsupported functions went from 9 to 2.
+Its trezor-crypto is newer (`cdc05beb`; 7.14.2: `03d8a55a`): `point_multiply` and
+`ecdsa_get_public_key33`/`65` check the scalar's range first.
 
-Three `__weak` board hooks, proved in the `lib/firmware` group, were mismatches until the
-group merge matched CMake's object names (`home_sm.c.obj`) with their sources (2026-12-08).
-The 0.1.5 run had 22 mismatches; the string built-ins, `base32_8to5`'s callers and the
-over-aligned ed25519/curve25519 locals are gone. Its trezor-crypto is newer (`cdc05beb`; 7.14.2:
-`03d8a55a`): `point_multiply` and `ecdsa_get_public_key33`/`65` check the scalar's range first.
-Constant time (81 violations; 41 with 0.1.5, all marks applied), classified as in 7.14.2: 23
-low-severity Cortex-M3 `UMULL` dependences (ECDSA and Ed25519, including `ed25519_publickey*`
-and `curve25519_scalarmult_basepoint`) and the AES flash tables (low, behind the round-count
-branch); 8 secret-selected SRAM loads (`pmult[digit]`, `bn_inverse_fast`); 7 declassified (key
-range, RFC 6979 rejection, projective randomisation); 4 spec too broad (AES round count); 39
-cverif false alarms ([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), and
-[cverif#78](https://github.com/KarpelesLab/cverif/issues/78) for `U32TO8_LE`/`U8TO32_LE`).
+Constant time (80 violations; 81 with 0.1.8), classified as in 7.14.2: 25 low-severity
+Cortex-M3 `UMULL`/`UMLAL` dependences (ECDSA and Ed25519, including `ed25519_publickey*`,
+`curve25519_scalarmult_basepoint` and, new, `expand256_modm`), and the AES flash tables (low,
+behind the round-count branch, which is all cverif lists:
+[cverif#111](https://github.com/KarpelesLab/cverif/issues/111)); 7 secret-selected SRAM loads
+(`pmult[digit]`, `bn_inverse_fast`); 9 declassified (key range and `k = 0`, RFC 6979
+rejection, fresh randomness, and, new with 0.1.10, `random32`'s repeated-output test, also via
+`reset_rng`); 4 spec too broad (AES round count); 35 cverif false alarms
+([cverif#74](https://github.com/KarpelesLab/cverif/issues/74), still open). The
+`U32TO8_LE`/`U8TO32_LE` false alarms are gone
+([cverif#78](https://github.com/KarpelesLab/cverif/issues/78), fixed): `contract256_modm` and
+`expand_raw256_modm` are proved constant time.
