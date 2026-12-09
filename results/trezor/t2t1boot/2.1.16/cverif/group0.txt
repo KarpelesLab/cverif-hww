@@ -1,672 +1,683 @@
-PROVED       system_exit_error                        66 bytes     8 paths     665 ms  (modulo strlen: BOUNDED)
-PROVED       system_exit_fatal                        50 bytes     4 paths     285 ms  (modulo strlen: BOUNDED)
-PROVED       error_shutdown_ex                         8 bytes     1 paths      91 ms
-PROVED       error_shutdown                           14 bytes     1 paths      90 ms
-PROVED       __fatal_error                             8 bytes     1 paths      83 ms
-UNSUPPORTED  gfx_color16_gradient_a4                 116 bytes     0 paths    2806 ms  return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)
-PROVED       gfx_bitblt_init                           4 bytes     1 paths      81 ms
-PROVED       gfx_bitblt_deinit                         4 bytes     1 paths      76 ms
-PROVED       gfx_bitblt_wait                           4 bytes     1 paths     159 ms
-BOUNDED      gfx_rgb565_fill                         124 bytes     3 paths  300095 ms  time limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8020666 0x8020686 0x80206a2 0x80206a2 0x802066e 0x8020676); joins no-join  (assuming strict-aliasing)
-BOUNDED      gfx_rgb565_copy_mono4                    96 bytes     2 paths  300084 ms  time limit; 2 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (hv0.c2.32 + 2*hv0.c5.32): source gives 0xcda6, binary gives 0xcd26 for r0=0x1000024 ret0:dma2d_rgb565_copy_mono4=0x0 ret1:gfx_color16_gradient_a4=0xff7bdff6 mem[0x1000030]=0xc0 mem[0x1000031]=0xcc mem[0x100003a]=0xbf mem[0x100003b]=0x35 mem[0x1000400c]=0x50 mem[0x1000400d]=0x51 mem[0x1000400e]=0x1a mem[0x1000400f]=0x10 (step, cut at 0x802070a); joins no-join  (modulo gfx_color16_gradient_a4: UNSUPPORTED, dma2d_rgb565_copy_mono4: BOUNDED)  (assuming strict-aliasing)
-PROVED       gfx_rgb565_copy_rgb565                   80 bytes     9 paths   47646 ms  (assuming strict-aliasing)
-INCONCLUSIVE gfx_rgb565_blend_mono4                  124 bytes     7 paths  414341 ms  memory at return: 2-byte value stored at (mem1.32[r0] + 2*zext32(mem1.16[(r0 + 6)]) + 2): prover gave up
-BOUNDED      gfx_rgb565_blend_mono8                   96 bytes     3 paths  280024 ms  work limit; 3 paths proved; induction budget: work limit (step, cut at 0x802080e 0x8020816); joins no-cut-pair  (assuming strict-aliasing)
-PROVED       display_init                             88 bytes     3 paths     376 ms  (modulo memset: BOUNDED)
-PROVED       display_deinit                           60 bytes     3 paths     423 ms  (modulo display_set_orientation: BOUNDED)
-PROVED       display_set_backlight                    52 bytes     5 paths     937 ms
-PROVED       display_get_backlight                     4 bytes     1 paths      76 ms
-BOUNDED      display_set_orientation                  84 bytes     3 paths  153986 ms  step limit; 3 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair
-PROVED       display_wait_for_sync                    56 bytes     9 paths    2052 ms
-PROVED       display_refresh                          16 bytes     2 paths     117 ms
-PROVED       display_copy_rgb565                     100 bytes    11 paths    4758 ms
-UNSUPPORTED  systick_init                             96 bytes     1 paths     136 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systick.c:55)
-PROVED       systick_update_freq                      84 bytes     3 paths     385 ms
-UNSUPPORTED  systick_cycles                           76 bytes     0 paths     185 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systick.c:120)
-PROVED       systick_us                               32 bytes     2 paths     132 ms  (modulo systick_cycles: UNSUPPORTED, __aeabi_uldivmod: NOT VERIFIED)
-PROVED       systick_ms                               12 bytes     1 paths      56 ms
-PROVED       systick_us_to_cycles                     20 bytes     1 paths      60 ms
-PROVED       systick_delay_ms                         12 bytes     1 paths      73 ms
-PROVED       systick_delay_us                         88 bytes    10 paths   23420 ms  (modulo systick_cycles: UNSUPPORTED)
-PROVED       display_fade                             72 bytes     2 paths    2004 ms
-PROVED       dma2d_init                              116 bytes     2 paths     331 ms  (modulo memset: BOUNDED)
-PROVED       dma2d_deinit                             76 bytes     2 paths     219 ms  (modulo memset: BOUNDED)
-PROVED       dma2d_wait                              200 bytes    16 paths   20181 ms
-PROVED       dma2d_rgb565_fill                       120 bytes     6 paths    1481 ms
-BOUNDED      dma2d_rgb565_copy_mono4                 404 bytes     3 paths  300375 ms  time limit; 3 paths proved; induction events: the binary reaches a loop head before the source's calls (step, cut at 0x8030d3c 0x8030a54 0x8030d88); joins no-join  (modulo gfx_color16_gradient_a4: UNSUPPORTED)
-PROVED       dma2d_rgb565_copy_rgb565                164 bytes     7 paths    2229 ms
-INCONCLUSIVE dma2d_rgb565_blend_mono4                476 bytes     7 paths  596340 ms  memory at return: 2-byte value stored at (mem1.32[r0] + 2*zext32(mem1.16[(r0 + 6)])): prover gave up
-PROVED       dma2d_rgb565_blend_mono8                208 bytes     7 paths    2296 ms
-PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    2757 ms
-PROVED       mpu_init                                216 bytes     2 paths     462 ms
-PROVED       mpu_get_mode                             16 bytes     2 paths     115 ms
-PROVED       mpu_reconfig                            440 bytes    14 paths   12963 ms
-PROVED       mpu_restore                               4 bytes     1 paths      83 ms
-PROVED       mpu_set_active_fb                        28 bytes     2 paths     221 ms
-PROVED       systask_scheduler_init                   84 bytes     1 paths     137 ms  (modulo memset: BOUNDED)
-PROVED       systask_active                           12 bytes     1 paths      54 ms
-PROVED       systask_kernel                            8 bytes     1 paths      52 ms
-PROVED       systask_yield_to                         24 bytes     1 paths     174 ms
-PROVED       systask_id                                4 bytes     1 paths      53 ms
-PROVED       systask_exit                             68 bytes     3 paths     645 ms  (modulo memset: BOUNDED)
-PROVED       systask_exit_error                      144 bytes    81 paths   54808 ms  (modulo memset: BOUNDED)
-PROVED       systask_exit_fatal                      120 bytes    27 paths   14418 ms  (modulo memset: BOUNDED)
-PROVED       reboot_device                            24 bytes     1 paths      49 ms
-PROVED       reboot_or_halt_after_rsod                32 bytes     1 paths      64 ms  (modulo bootargs_set: UNSUPPORTED, call_with_new_stack: UNSUPPORTED)
-PROVED       jump_to_next_stage                       32 bytes     1 paths      89 ms  (modulo call_with_new_stack: UNSUPPORTED)
-PROVED       rsod_gui                                228 bytes    13 paths    3793 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       rsod_panic_handler                       16 bytes     1 paths      53 ms  (modulo system_emergency_rescue: UNSUPPORTED)
-PROVED       show_wipe_info                           56 bytes     8 paths     516 ms
-PROVED       show_install_restricted_screen           24 bytes     1 paths      50 ms
-PROVED       system_init                              38 bytes     1 paths     341 ms  (modulo systick_init: UNSUPPORTED)
-PROVED       system_deinit                             6 bytes     1 paths      82 ms
+PROVED       system_exit_error                        66 bytes     8 paths     864 ms  (modulo strlen: BOUNDED)
+PROVED       system_exit_fatal                        50 bytes     4 paths     307 ms  (modulo strlen: BOUNDED)
+PROVED       error_shutdown_ex                         8 bytes     1 paths      67 ms
+PROVED       error_shutdown                           14 bytes     1 paths     295 ms
+PROVED       __fatal_error                             8 bytes     1 paths     181 ms
+UNSUPPORTED  gfx_color16_gradient_a4                 116 bytes     0 paths    1364 ms  return value: uses `cache`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       gfx_bitblt_init                           4 bytes     1 paths      98 ms
+PROVED       gfx_bitblt_deinit                         4 bytes     1 paths     136 ms
+PROVED       gfx_bitblt_wait                           4 bytes     1 paths      60 ms
+BOUNDED      gfx_rgb565_fill                         124 bytes     3 paths  300081 ms  time limit; 3 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (2*hv2.c5.32 + hv2.c1.32): source gives 0x938f, binary gives 0x4e0a for r0=0xdfffffec ret0:dma2d_rgb565_fill=0x0 mem[0x1000400c]=0x9c mem[0x1000400d]=0x7f mem[0x1000400e]=0xf5 mem[0x1000400f]=0x59 mem[0x100046c4]=0xf7 mem[0x100046c5]=0xff mem[0x100046c6]=0xff mem[0x100046c7]=0x7f (step, cut at 0x8020666 0x8020686 0x80206b2); joins no-join  (assuming strict-aliasing)
+BOUNDED      gfx_rgb565_copy_mono4                    96 bytes    15 paths  300686 ms  time limit; work limit; 15 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at (hv0.c2.32 + 2*hv0.c5.32): source gives 0x61fe, binary gives 0x61be for r0=0x88018038 ret0:dma2d_rgb565_copy_mono4=0x0 ret1:gfx_color16_gradient_a4=0xcbd9ff56 mem[0x1000400c]=0x9c mem[0x1000400d]=0x7f mem[0x1000400e]=0xf5 mem[0x1000400f]=0x59 mem[0x100046c4]=0xf7 mem[0x100046c5]=0xff mem[0x100046c6]=0xff mem[0x100046c7]=0x7f (step, cut at 0x802070a); joins budget  (modulo gfx_color16_gradient_a4: UNSUPPORTED, dma2d_rgb565_copy_mono4: BOUNDED)  (assuming strict-aliasing)
+PROVED       gfx_rgb565_copy_rgb565                   80 bytes     9 paths   25570 ms  (assuming strict-aliasing)
+BOUNDED      gfx_rgb565_blend_mono4                  124 bytes     2 paths  300378 ms  time limit; 2 paths proved; induction budget: work limit (step, cut at 0x8020796 0x802079e); joins no-join  (modulo dma2d_rgb565_blend_mono4: INCONCLUSIVE)  (assuming strict-aliasing)
+PROVED       gfx_rgb565_blend_mono8                   96 bytes     8 paths  229757 ms  (assuming strict-aliasing)
+PROVED       display_init                             88 bytes     3 paths    1288 ms  (modulo memset: BOUNDED)
+PROVED       display_deinit                           60 bytes     3 paths     994 ms  (modulo display_set_orientation: BOUNDED)
+PROVED       display_set_backlight                    52 bytes     5 paths     651 ms
+PROVED       display_get_backlight                     4 bytes     1 paths      58 ms
+BOUNDED      display_set_orientation                  84 bytes     3 paths   20573 ms  step limit; 3 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair
+PROVED       display_wait_for_sync                    56 bytes     9 paths    1401 ms
+PROVED       display_refresh                          16 bytes     2 paths     105 ms
+PROVED       display_copy_rgb565                     100 bytes    11 paths    4454 ms
+PROVED       systick_init                             96 bytes     3 paths     291 ms
+PROVED       systick_update_freq                      84 bytes     3 paths     219 ms
+PROVED       systick_cycles                           76 bytes     4 paths     704 ms
+PROVED       systick_us                               32 bytes     2 paths     122 ms  (modulo __aeabi_uldivmod: NOT VERIFIED)
+PROVED       systick_ms                               12 bytes     1 paths      53 ms
+PROVED       systick_us_to_cycles                     20 bytes     1 paths      52 ms
+PROVED       systick_delay_ms                         12 bytes     1 paths      61 ms
+PROVED       systick_delay_us                         88 bytes    10 paths  102805 ms
+PROVED       display_fade                             72 bytes     2 paths    2165 ms
+PROVED       dma2d_init                              116 bytes     2 paths     334 ms  (modulo memset: BOUNDED)
+PROVED       dma2d_deinit                             76 bytes     2 paths     160 ms  (modulo memset: BOUNDED)
+PROVED       dma2d_wait                              200 bytes    16 paths   18895 ms
+PROVED       dma2d_rgb565_fill                       120 bytes     6 paths    1005 ms
+BOUNDED      dma2d_rgb565_copy_mono4                 404 bytes     3 paths  301979 ms  time limit; 3 paths proved; induction events: the binary reaches a loop head before the source's calls (step, cut at 0x8030d3c 0x8030a54 0x8030d88); joins no-join  (modulo gfx_color16_gradient_a4: UNSUPPORTED)
+PROVED       dma2d_rgb565_copy_rgb565                164 bytes     7 paths    1167 ms
+INCONCLUSIVE dma2d_rgb565_blend_mono4                476 bytes     7 paths  610663 ms  memory at return: 2-byte value stored at (mem1.32[r0] + 2*zext32(mem1.16[(r0 + 6)])): prover gave up
+PROVED       dma2d_rgb565_blend_mono8                208 bytes     7 paths    3421 ms
+PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    5949 ms
+PROVED       mpu_init                                216 bytes     2 paths     457 ms
+PROVED       mpu_get_mode                             16 bytes     2 paths     106 ms
+PROVED       mpu_reconfig                            440 bytes    14 paths   12117 ms
+PROVED       mpu_restore                               4 bytes     1 paths      61 ms
+PROVED       mpu_set_active_fb                        28 bytes     2 paths     227 ms
+PROVED       systask_scheduler_init                   84 bytes     1 paths     122 ms  (modulo memset: BOUNDED)
+PROVED       systask_active                           12 bytes     1 paths      52 ms
+PROVED       systask_kernel                            8 bytes     1 paths      54 ms
+PROVED       systask_yield_to                         24 bytes     1 paths     161 ms
+PROVED       systask_id                                4 bytes     1 paths      55 ms
+PROVED       systask_exit                             68 bytes     3 paths     471 ms  (modulo memset: BOUNDED)
+PROVED       systask_exit_error                      144 bytes    81 paths   24013 ms  (modulo memset: BOUNDED)
+PROVED       systask_exit_fatal                      120 bytes    27 paths    7010 ms  (modulo memset: BOUNDED)
+PROVED       reboot_device                            24 bytes     1 paths      51 ms
+PROVED       reboot_or_halt_after_rsod                32 bytes     1 paths      63 ms  (modulo bootargs_set: UNSUPPORTED, call_with_new_stack: UNSUPPORTED)
+PROVED       jump_to_next_stage                       32 bytes     1 paths      70 ms  (modulo call_with_new_stack: UNSUPPORTED)
+PROVED       rsod_gui                                228 bytes    13 paths    2891 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       rsod_panic_handler                       16 bytes     1 paths      51 ms  (modulo system_emergency_rescue: UNSUPPORTED)
+PROVED       show_wipe_info                           56 bytes     8 paths     375 ms
+PROVED       show_install_restricted_screen           24 bytes     1 paths      52 ms
+PROVED       system_init                              38 bytes     1 paths     604 ms
+PROVED       system_deinit                             6 bytes     1 paths      59 ms
 UNSUPPORTED  system_emergency_rescue                  44 bytes     0 paths       1 ms  naked function with C statements (line 163)
-PROVED       system_exit                               8 bytes     1 paths      74 ms
-PROVED       system_exit_error_ex                     28 bytes     1 paths      76 ms
-PROVED       system_exit_fatal_ex                     24 bytes     1 paths      82 ms
-PROVED       system_fault_message                    124 bytes     8 paths    2202 ms
-PROVED       cstr_append                              50 bytes    11 paths  158160 ms
-PROVED       cstr_append_int32                       120 bytes    21 paths   15391 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       cstr_append_uint32_hex                   76 bytes     1 paths    1432 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       init_and_show_rsod                       26 bytes     1 paths     117 ms
-PROVED       __stack_chk_fail                         12 bytes     1 paths      50 ms
-PROVED       ed25519_sign_open                       240 bytes     5 paths    9680 ms  (modulo ge25519_double_scalarmult_vartime: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ed25519_cosi_combine_publickeys         200 bytes     9 paths   12181 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       flash_sector_size                        28 bytes     2 paths     149 ms
-PROVED       flash_sector_find                        40 bytes     7 paths    1989 ms
-PROVED       flash_get_address                        40 bytes     3 paths     300 ms
-PROVED       flash_unlock_write                       32 bytes     1 paths     105 ms
-PROVED       flash_lock_write                         12 bytes     1 paths      67 ms
-PROVED       flash_write_word                         60 bytes     6 paths    1034 ms
-PROVED       flash_sector_erase                      112 bytes     9 paths    4651 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       flash_write_block                         6 bytes     1 paths      74 ms
-PROVED       flash_area_get_size                      38 bytes     6 paths     905 ms
-PROVED       flash_area_get_address                   72 bytes     9 paths    2000 ms
-PROVED       flash_area_write_block                   96 bytes     3 paths     366 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       flash_area_write_data                    16 bytes     1 paths     108 ms
-PROVED       flash_area_write_data_padded            160 bytes    15 paths    4982 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       flash_area_erase_partial                110 bytes    11 paths   17228 ms  (assuming strict-aliasing)
-PROVED       blake2s_Init                            148 bytes     3 paths     445 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       blake2s_Update                           12 bytes     9 paths    7734 ms  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
-PROVED       blake2s_Final                           188 bytes     5 paths   13755 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       blake2s                                 108 bytes     3 paths     714 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       read_image_header                        56 bytes     7 paths    1092 ms
-PROVED       check_image_model                        36 bytes     8 paths     649 ms
-PROVED       check_image_header_sig                  112 bytes     3 paths     628 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      read_vendor_header                      296 bytes     3 paths  301127 ms  time limit; 3 paths proved; induction budget: time limit (base case, cut at 0x8020da4 0x8020db0); joins no-join  (modulo memcpy: BOUNDED)
-PROVED       check_vendor_header_model                28 bytes     3 paths     223 ms
-PROVED       check_vendor_header_sig                 168 bytes     4 paths   12398 ms  (modulo compute_pubkey: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       system_exit                               8 bytes     1 paths     101 ms
+PROVED       system_exit_error_ex                     28 bytes     1 paths     318 ms
+PROVED       system_exit_fatal_ex                     24 bytes     1 paths     113 ms
+PROVED       system_fault_message                    124 bytes     8 paths    1176 ms
+PROVED       cstr_append                              50 bytes    11 paths  106150 ms
+PROVED       cstr_append_int32                       120 bytes    21 paths   17838 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       cstr_append_uint32_hex                   76 bytes     1 paths     257 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       init_and_show_rsod                       26 bytes     1 paths      87 ms
+PROVED       __stack_chk_fail                         12 bytes     1 paths      53 ms
+PROVED       ed25519_sign_open                       240 bytes     5 paths    6001 ms  (modulo ge25519_double_scalarmult_vartime: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ed25519_cosi_combine_publickeys         200 bytes     9 paths   14086 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_sector_size                        28 bytes     2 paths     144 ms
+PROVED       flash_sector_find                        40 bytes     7 paths    1881 ms
+PROVED       flash_get_address                        40 bytes     3 paths     282 ms
+PROVED       flash_unlock_write                       32 bytes     1 paths     119 ms
+PROVED       flash_lock_write                         12 bytes     1 paths      74 ms
+PROVED       flash_write_word                         60 bytes     6 paths     733 ms
+PROVED       flash_sector_erase                      112 bytes     9 paths    4935 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_write_block                         6 bytes     1 paths     391 ms
+PROVED       flash_area_get_size                      38 bytes     6 paths     933 ms
+PROVED       flash_area_get_address                   72 bytes     9 paths    1762 ms
+PROVED       flash_area_write_block                   96 bytes     3 paths    1296 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_write_data                    16 bytes     1 paths     217 ms
+PROVED       flash_area_write_data_padded            160 bytes    15 paths    4263 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       flash_area_erase_partial                110 bytes    11 paths   10766 ms  (assuming strict-aliasing)
+PROVED       blake2s_Init                            148 bytes     3 paths     434 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s_Update                           12 bytes     9 paths    5458 ms  (modulo memcpy: BOUNDED)
+PROVED       blake2s_Final                           188 bytes     5 paths   11834 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s                                 108 bytes     3 paths     690 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       read_image_header                        56 bytes     7 paths     802 ms
+PROVED       check_image_model                        36 bytes     8 paths     569 ms
+PROVED       check_image_header_sig                  112 bytes     3 paths     513 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       read_vendor_header                      296 bytes    12 paths   83972 ms  (modulo memcpy: BOUNDED)
+PROVED       check_vendor_header_model                28 bytes     3 paths     209 ms
+PROVED       check_vendor_header_sig                 168 bytes     4 paths   12910 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
 PROVED       check_vendor_header_keys                 16 bytes     1 paths      78 ms
-PROVED       vendor_header_hash                       88 bytes     1 paths     376 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       check_single_hash                        88 bytes     2 paths     279 ms  (modulo memcmp: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      check_image_contents                    240 bytes     2 paths  300360 ms  time limit; 2 paths proved; induction step-failed: argument 2 of call #1 to flash_area_get_address: source gives 0xbfecfffc, binary gives 0xbfecfffb for r0=0x21c69ba8 r1=0x19697f0 r2=0xc0000015 ret0:flash_area_get_size~1=0xbfed0000 ret1:flash_area_get_address~1=0x20 ret2:flash_area_get_address~1=0x80000000 ret3:flash_area_get_address~1=0x10000000 mem[0x20]=0x00 mem[0x10000000]=0x00 mem[0x10000001]=0x00 mem[0x10000002]=0x00 mem[0x10000003]=0x00 mem[0x1000400c]=0x07 mem[0x1000400d]=0x62 mem[0x1000400e]=0xb7 (step, cut at 0x8020fc2 0x8021056 0x8021074 0x8021074); joins no-join
-PROVED       get_image_fingerprint                    96 bytes     1 paths    3210 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      compute_pubkey                          160 bytes     3 paths  300079 ms  time limit; 3 paths proved; induction step-failed: compute_pubkey.<alloca>#1@1~0 (offset (32*hv0.c7.32)) at a loop head: source gives 0x50f80000, binary gives 0x0 for r2=0x380196f4 ret0:ed25519_cosi_combine_publickeys=0xffffffff stk0=0x7d49f6d7 mem[0x1007]=0x00 mem[0x1008]=0x00 mem[0x1009]=0xf8 mem[0x100a]=0x50 mem[0x1000400c]=0x1c mem[0x1000400d]=0x1c mem[0x1000400e]=0x9f mem[0x1000400f]=0x24 (step, cut at 0x8020b8e); joins no-join  (modulo __popcountsi2: NOT VERIFIED, memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       erase_storage                            16 bytes     1 paths      72 ms  (modulo erase_areas: BOUNDED)
-PROVED       erase_device                             16 bytes     1 paths      73 ms  (modulo erase_areas: BOUNDED)
-BOUNDED      erase_areas                             168 bytes   120 paths  300053 ms  time limit; 120 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80210ca 0x80210e6 0x80210fe); joins no-join  (for area_count in {2, 4}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       uzlib_get_byte                           50 bytes     5 paths     837 ms
-PROVED       uzlib_uncompress_init                    28 bytes     1 paths      74 ms
-BOUNDED      uzlib_uncompress                        748 bytes    20 paths  429399 ms  work limit; 20 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: binary calls uzlib_get_byte where the source is calling tinf_read_bits  (modulo tinf_decode_symbol: BOUNDED, tinf_decode_trees: BOUNDED)
-BOUNDED      tinf_build_tree                         140 bytes     3 paths  305147 ms  time limit; 3 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8021190 0x802119e 0x80211a8); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       tinf_read_bits                           68 bytes     8 paths    4153 ms
-BOUNDED      tinf_decode_symbol                       92 bytes   129 paths  300259 ms  time limit; 129 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x8021290 0x80212c8); joins no-join
-BOUNDED      tinf_decode_trees                       276 bytes   315 paths  300319 ms  time limit; 315 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (modulo tinf_build_tree: BOUNDED, tinf_decode_symbol: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       memzero                                   4 bytes     1 paths      75 ms  [constant time]
-PROVED       blake2s_init_param                      168 bytes     1 paths   11281 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       blake2s_compress                       3776 bytes     1 paths    5937 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ECRYPT_keysetup                          72 bytes     2 paths   17868 ms  [constant time]
-PROVED       ECRYPT_ivsetup                           16 bytes     1 paths    1704 ms
-PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths     791 ms
-BOUNDED      ECRYPT_encrypt_bytes                   1272 bytes     4 paths  301998 ms  time limit; 4 paths proved; induction budget: work limit (base case, cut at 0x8022bac); joins no-join  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths    1672 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
-PROVED       sha256_Transform                        488 bytes     1 paths    4162 ms  (modulo memset: BOUNDED)  [constant time]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       sha256_Init                               8 bytes     2 paths     179 ms  (modulo memcpy: BOUNDED)
-BOUNDED      sha256_Update                           238 bytes     3 paths  300461 ms  time limit; 3 paths proved; induction step-failed: binary calls sha256_Transform, which the source does not call at this point (step, cut at 0x8025aec 0x8025b0c 0x8025b60); joins no-join  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
-PROVED       sha256_Final                            160 bytes     3 paths   10370 ms  (modulo memcpy: BOUNDED)
-BOUNDED      sha512_Transform                       1244 bytes     0 paths  276843 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair  (modulo memset: BOUNDED)  [constant time on the explored paths only]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       sha512_Init                               8 bytes     2 paths     199 ms  (modulo memcpy: BOUNDED)
-BOUNDED      sha512_Update                           346 bytes     1 paths  305264 ms  time limit; 1 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x8026178 0x802619e 0x8026220); joins no-join  (modulo sha512_Transform: BOUNDED, memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
-PROVED       sha512_Final                            186 bytes     3 paths   38823 ms  (modulo sha512_Transform: BOUNDED, memcpy: BOUNDED)
-PROVED       chacha_drbg_init                         96 bytes     1 paths     900 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       chacha_drbg_generate                     60 bytes     3 paths     363 ms
-PROVED       chacha_drbg_reseed                      236 bytes     7 paths   10319 ms  (modulo sha256_Update: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       chacha_drbg_update                      120 bytes     2 paths    1130 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       curve25519_copy                          42 bytes     1 paths    2313 ms
-PROVED       curve25519_add                           84 bytes     1 paths    4680 ms
-PROVED       curve25519_add_after_basic              170 bytes     1 paths    6741 ms
-PROVED       curve25519_add_reduce                     4 bytes     1 paths   12627 ms
-PROVED       curve25519_sub                          176 bytes     1 paths    8057 ms
-PROVED       curve25519_sub_after_basic              230 bytes     1 paths    9269 ms
-PROVED       curve25519_sub_reduce                     4 bytes     1 paths   17481 ms
-PROVED       curve25519_neg                          168 bytes     1 paths    7193 ms
-BOUNDED      curve25519_mul                         1140 bytes     0 paths  113417 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square                       722 bytes     0 paths   71735 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
-BOUNDED      curve25519_square_times                 740 bytes     0 paths  313499 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
-PROVED       curve25519_expand                       122 bytes     1 paths    3264 ms
-PROVED       curve25519_contract                     668 bytes     1 paths    9808 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       curve25519_swap_conditional             186 bytes     1 paths   11247 ms
-BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  313238 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two5mtwo0_two250mtwo0.t0#1@1, binary passes (16*zext32((SP0 - 105)[31:4]) + 48) which is not a fixed  (modulo memset: BOUNDED)
-BOUNDED      curve25519_recip                        180 bytes     0 paths  316014 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_recip.a#2@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 96) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths  315568 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two252m3.c#3@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 48) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       reduce256_modm                          288 bytes     1 paths     184 ms
-BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  336162 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: memory at call #1 to reduce256_modm: 4-byte value stored at r0: prover gave up
-PROVED       expand256_modm                          484 bytes     2 paths    3288 ms  (modulo barrett_reduce256_modm: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       expand_raw256_modm                      184 bytes     1 paths     193 ms
-PROVED       is_reduced256_modm                       60 bytes     1 paths  226265 ms
-BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  300698 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-PROVED       ed25519_verify                           32 bytes     6 paths     708 ms
-PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths     356 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths     344 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_full_to_pniels                   64 bytes     1 paths    1617 ms  (modulo curve25519_mul: BOUNDED)
-PROVED       ge25519_double_p1p1                     184 bytes     1 paths    2159 ms  (modulo curve25519_square: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pnielsadd_p1p1                  288 bytes     1 paths    2792 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_double                           72 bytes     1 paths     282 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pnielsadd                       332 bytes     1 paths    3583 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_pack                            144 bytes     1 paths     880 ms  (modulo curve25519_mul: BOUNDED, curve25519_recip: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_unpack_negative_vartime         416 bytes     5 paths    8784 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_pow_two252m3: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ge25519_set_neutral                      18 bytes     1 paths      81 ms
-BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  300316 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
-PROVED       ed25519_hram                            104 bytes     1 paths     511 ms  (modulo sha512_Update: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       U8TO32_LE                                 4 bytes     1 paths     176 ms
-PROVED       syshandle_read                           48 bytes     4 paths     485 ms
-PROVED       syshandle_write                          52 bytes     4 paths     567 ms
-PROVED       syshandle_read_blocking                  92 bytes     2 paths     351 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       syshandle_write_blocking                152 bytes    10 paths    3077 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      sysevents_poll                          412 bytes     3 paths  300363 ms  time limit; 3 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join  (modulo memset: BOUNDED)  (assuming strict-aliasing)
-PROVED       ui_screen_boot                           60 bytes     2 paths     326 ms
-PROVED       ui_screen_intro                          84 bytes     1 paths    1620 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ui_screen_install_confirm               116 bytes     1 paths    1675 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ui_screen_install_start                  20 bytes     1 paths      80 ms
-PROVED       ui_screen_install_progress_upload        20 bytes     1 paths      79 ms
-PROVED       ui_screen_wipe_confirm                   10 bytes     1 paths      71 ms
-PROVED       ui_screen_wipe                            8 bytes     1 paths      69 ms
-INCONCLUSIVE ui_screen_wipe_progress                  30 bytes     0 paths   32331 ms  argument 1 of call #1 to screen_wipe_progress: prover gave up
-PROVED       ui_screen_done                           20 bytes     2 paths     162 ms
-PROVED       ui_screen_fail                            4 bytes     1 paths      69 ms
-PROVED       ui_fadein                                12 bytes     1 paths      68 ms
-PROVED       ui_fadeout                               12 bytes     1 paths      68 ms
-PROVED       ui_set_initial_setup                     12 bytes     1 paths      51 ms
-PROVED       ui_get_initial_setup                     12 bytes     1 paths      51 ms
-PROVED       ui_screen_boot_stage_1                    4 bytes     1 paths      69 ms
-PROVED       format_ver                               96 bytes     1 paths    1358 ms  (as format_ver.constprop.0; for buffer_len = 16: all callers)
-PROVED       notify_send                               2 bytes     1 paths      54 ms
-PROVED       usb_configure                           104 bytes     3 paths     359 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       random_delays_init                      140 bytes     2 paths     410 ms  (modulo rng_fill_buffer: BOUNDED, systimer_set_periodic: UNSUPPORTED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       wait_random                              68 bytes     8 paths     883 ms
-PROVED       secret_prepare_fw                         2 bytes     1 paths      51 ms
-PROVED       unit_properties_init                    316 bytes    51 paths   20162 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       unit_properties_get                      52 bytes     2 paths     262 ms
-PROVED       unit_properties                          32 bytes     2 paths     182 ms
-PROVED       bootargs_init                            16 bytes     1 paths      50 ms
-UNSUPPORTED  bootargs_set                             68 bytes     0 paths   59423 ms  memory at return: 8-byte value stored at &g_boot_command#g160: uses `g_boot_command`, which could not be located in the binary (no symbol, or several candidates)
-PROVED       bootargs_get_command                     12 bytes     1 paths      53 ms
-PROVED       bootargs_get_args                        36 bytes     1 paths     125 ms  (modulo memcpy: BOUNDED)
-PROVED       pvd_init                                104 bytes     1 paths     881 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       touch_init                              108 bytes     6 paths    3285 ms  (modulo memset: BOUNDED)
-PROVED       touch_deinit                             44 bytes     2 paths     202 ms  (modulo memset: BOUNDED)
-PROVED       touch_ready                              44 bytes     4 paths     289 ms
-PROVED       touch_activity                           40 bytes     3 paths     143 ms
-PROVED       touch_get_state                         216 bytes    36 paths    7834 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       touch_get_event                          40 bytes     2 paths     181 ms
-PROVED       check_vendor_header_lock                120 bytes     4 paths     746 ms  (modulo memcmp: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       fw_check                                260 bytes    13 paths    5332 ms  (modulo read_vendor_header: BOUNDED, check_image_contents: BOUNDED, memset: BOUNDED)
-PROVED       ui_click                                104 bytes     9 paths    9886 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ensure_bootloader_min_version           104 bytes     3 paths     417 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       check_firmware_min_version               92 bytes     3 paths     303 ms  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ensure_firmware_min_version             104 bytes     3 paths     446 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_default_field_callback                52 bytes     8 paths     995 ms
-PROVED       codec_parse_header                       44 bytes     4 paths    1004 ms  (assuming strict-aliasing)
-PROVED       codec_send_msg                          216 bytes     4 paths    3694 ms  (modulo pb_encode: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       codec_recv_message                       92 bytes     2 paths     290 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       codec_flush                              46 bytes     8 paths    2843 ms
-PROVED       usb_iface_init                          156 bytes     2 paths     260 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       usb_iface_get                            16 bytes     2 paths     118 ms
-PROVED       usb_iface_deinit                         32 bytes     2 paths     146 ms  (modulo memset: BOUNDED)
-PROVED       send_user_abort                         116 bytes     1 paths     896 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      send_msg_features                       396 bytes     0 paths  323221 ms  time limit; 0 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-join
-PROVED       send_msg_failure                        116 bytes     1 paths    1046 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       send_msg_success                        112 bytes     2 paths    1174 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       send_msg_request_firmware                60 bytes     1 paths     160 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_initialize                      84 bytes     1 paths     394 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_get_features                    84 bytes     1 paths     396 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_wipe_device                     84 bytes     1 paths     392 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_ping                           100 bytes     1 paths     561 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_firmware_erase                  88 bytes     1 paths     422 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_firmware_upload                128 bytes     1 paths     541 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       recv_msg_unknown                         36 bytes     1 paths      93 ms
-PROVED       protob_init                              20 bytes     1 paths     119 ms  (modulo memset: BOUNDED)
-PROVED       protob_get_iface_flag                     6 bytes     1 paths      53 ms
-PROVED       protob_get_msg_header                    36 bytes     1 paths     302 ms
-PROVED       bootloader_process_usb                   14 bytes     1 paths     106 ms
-PROVED       workflow_firmware_update                404 bytes    22 paths   33446 ms  (modulo sysevents_poll: BOUNDED, process_msg_FirmwareUpload: BOUNDED, memset: BOUNDED)  (assuming the library's memset returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_wipe_device                    172 bytes     6 paths     758 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_ping                            80 bytes     2 paths     422 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_initialize                      64 bytes     1 paths     116 ms  (modulo send_msg_features: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_get_features                    64 bytes     1 paths     115 ms  (modulo send_msg_features: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_menu                           176 bytes    14 paths    2913 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      workflow_bootloader                     148 bytes   320 paths  353128 ms  time limit; 320 paths proved; induction step-failed: binary calls workflow_menu, which the source does not call at this point (step, cut at 0x8027404); joins no-join  (modulo handle_wait_for_host: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      workflow_empty_device                   176 bytes   144 paths  300076 ms  time limit; 144 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_auto_update                    128 bytes     3 paths    1344 ms  (modulo bootargs_set: UNSUPPORTED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       workflow_ifaces_init                     40 bytes     1 paths     173 ms  (modulo memset: BOUNDED)
-PROVED       workflow_ifaces_deinit                   16 bytes     1 paths      99 ms
-PROVED       workflow_ifaces_pause                     8 bytes     2 paths     170 ms
-PROVED       workflow_ifaces_resume                   12 bytes     2 paths     161 ms
+PROVED       vendor_header_hash                       88 bytes     1 paths     406 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_single_hash                        88 bytes     2 paths     298 ms  (modulo memcmp: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      check_image_contents                    240 bytes     2 paths  300455 ms  time limit; 2 paths proved; induction step-failed: argument 2 of call #1 to flash_area_get_address: source gives 0x8ffbfffc, binary gives 0x8ffbfffb for r0=0x41cc20e8 r1=0x16d64b6 r2=0xc0000015 ret0:flash_area_get_size~1=0x8ffc0000 ret1:flash_area_get_address~1=0x2 ret2:flash_area_get_address~1=0x80000000 ret3:flash_area_get_address~1=0x80000000 mem[0x2]=0x00 mem[0x1000400c]=0x07 mem[0x1000400d]=0x62 mem[0x1000400e]=0xb7 mem[0x1000400f]=0x7a mem[0x100046c4]=0x7f mem[0x100046c5]=0x26 mem[0x100046c6]=0x45 (step, cut at 0x8020fc2 0x8021056 0x8021074 0x8021074); joins no-join
+PROVED       get_image_fingerprint                    96 bytes     1 paths    3407 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       compute_pubkey                          160 bytes    14 paths   11116 ms  (modulo __popcountsi2: NOT VERIFIED, memcpy: BOUNDED)  (for res != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       erase_storage                            16 bytes     1 paths     146 ms  (modulo erase_areas: BOUNDED)
+PROVED       erase_device                             16 bytes     1 paths     130 ms  (modulo erase_areas: BOUNDED)
+BOUNDED      erase_areas                             168 bytes   364 paths  300054 ms  time limit; 364 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80210ca 0x80210e6 0x80210fe); joins no-join  (for areas != 0 (an object's address), area_count in {2, 4}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       uzlib_get_byte                           50 bytes     5 paths     666 ms
+PROVED       uzlib_uncompress_init                    28 bytes     1 paths      82 ms
+BOUNDED      uzlib_uncompress                        748 bytes    20 paths  391829 ms  work limit; 20 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: binary calls uzlib_get_byte where the source is calling tinf_read_bits  (modulo tinf_decode_trees: BOUNDED)
+BOUNDED      tinf_build_tree                         140 bytes     3 paths  300486 ms  time limit; 3 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8021190 0x802119e 0x80211a8); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       tinf_read_bits                           68 bytes     8 paths    2657 ms
+PROVED       tinf_decode_symbol                       92 bytes    10 paths    5613 ms
+BOUNDED      tinf_decode_trees                       276 bytes   475 paths  300304 ms  time limit; 475 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (modulo tinf_build_tree: BOUNDED, uzlib_uncompress: BOUNDED)  (for lt != 0 (an object's address), dt != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+INCONCLUSIVE memzero                                   4 bytes     1 paths     113 ms  constant time not established: it rests on explicit_bzero: not verified
+PROVED       blake2s_init_param                      168 bytes     1 paths    9052 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       blake2s_compress                       3776 bytes     1 paths    6220 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ECRYPT_keysetup                          72 bytes     2 paths   11568 ms  [constant time]
+PROVED       ECRYPT_ivsetup                           16 bytes     1 paths    1099 ms
+PROVED       ECRYPT_ctrsetup                          10 bytes     1 paths     595 ms
+BOUNDED      ECRYPT_encrypt_bytes                   1272 bytes     9 paths  307036 ms  time limit; work limit; 9 paths proved; induction budget: work limit (base case, cut at 0x8022bac); joins no-cut-pair  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ECRYPT_keystream_bytes                   28 bytes     6 paths    1266 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED)
+PROVED       sha256_Transform                        488 bytes     1 paths    3881 ms  (modulo memset: BOUNDED)  [constant time]  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       sha256_Init                               8 bytes     2 paths     271 ms  (modulo memcpy: BOUNDED)
+BOUNDED      sha256_Update                           238 bytes    19 paths  301235 ms  time limit; 19 paths proved; induction step-failed: binary returns without calling memcpy (step, cut at 0x8025aec 0x8025b0c 0x8025b60); joins no-join  (modulo memcpy: BOUNDED)
+PROVED       sha256_Final                            160 bytes     3 paths    6867 ms  (modulo memcpy: BOUNDED)
+INCONCLUSIVE sha512_Transform                       1244 bytes     0 paths   87035 ms  memory at return: 8-byte value stored at r2: prover gave up
+PROVED       sha512_Init                               8 bytes     2 paths     320 ms  (modulo memcpy: BOUNDED)
+BOUNDED      sha512_Update                           346 bytes     1 paths  300554 ms  time limit; 1 paths proved; induction step-failed: binary returns without calling memcpy (step, cut at 0x8026178 0x802619e 0x8026220); joins no-join  (modulo sha512_Transform: INCONCLUSIVE, memcpy: BOUNDED)
+PROVED       sha512_Final                            186 bytes     3 paths   25314 ms  (modulo sha512_Transform: INCONCLUSIVE, memcpy: BOUNDED)
+PROVED       chacha_drbg_init                         96 bytes     1 paths     228 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_generate                     60 bytes     3 paths     248 ms
+PROVED       chacha_drbg_reseed                      236 bytes     7 paths   11197 ms  (modulo sha256_Update: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       chacha_drbg_update                      120 bytes     2 paths     983 ms  (modulo ECRYPT_encrypt_bytes: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       curve25519_copy                          42 bytes     1 paths    1666 ms
+PROVED       curve25519_add                           84 bytes     1 paths    2994 ms
+PROVED       curve25519_add_after_basic              170 bytes     1 paths    4593 ms
+PROVED       curve25519_add_reduce                     4 bytes     1 paths    7344 ms
+PROVED       curve25519_sub                          176 bytes     1 paths    5293 ms
+PROVED       curve25519_sub_after_basic              230 bytes     1 paths    6792 ms
+PROVED       curve25519_sub_reduce                     4 bytes     1 paths   10512 ms
+PROVED       curve25519_neg                          168 bytes     1 paths    5345 ms
+BOUNDED      curve25519_mul                         1140 bytes     0 paths  106098 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square                       722 bytes     0 paths   85568 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join
+BOUNDED      curve25519_square_times                 740 bytes     0 paths  211964 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair
+PROVED       curve25519_expand                       122 bytes     1 paths    2218 ms
+PROVED       curve25519_contract                     668 bytes     1 paths    4922 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       curve25519_swap_conditional             186 bytes     1 paths    6942 ms
+BOUNDED      curve25519_pow_two5mtwo0_two250mtwo0    216 bytes     0 paths  172398 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two5mtwo0_two250mtwo0.t0#1@1, binary passes (16*zext32((SP0 - 105)[31:4]) + 48) which is not a fixed  (modulo memset: BOUNDED)
+BOUNDED      curve25519_recip                        180 bytes     0 paths   98676 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_recip.a#2@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 96) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      curve25519_pow_two252m3                 180 bytes     0 paths   97785 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_pow_two252m3.c#3@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 48) which is not a fixed stack slot  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       reduce256_modm                          288 bytes     1 paths     174 ms
+BOUNDED      barrett_reduce256_modm                 1376 bytes     0 paths  186200 ms  work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: memory at call #1 to reduce256_modm: 4-byte value stored at r0: prover gave up
+PROVED       expand256_modm                          484 bytes     2 paths    2879 ms  (modulo barrett_reduce256_modm: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       expand_raw256_modm                      184 bytes     1 paths     197 ms
+PROVED       is_reduced256_modm                       60 bytes     1 paths  167005 ms
+BOUNDED      contract256_slidingwindow_modm          202 bytes     0 paths  300108 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       ed25519_verify                           32 bytes     6 paths     650 ms
+PROVED       ge25519_p1p1_to_partial                  50 bytes     1 paths      88 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_p1p1_to_full                     66 bytes     1 paths     102 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_full_to_pniels                   64 bytes     1 paths      97 ms  (modulo curve25519_mul: BOUNDED)
+PROVED       ge25519_double_p1p1                     184 bytes     1 paths     462 ms  (modulo curve25519_square: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd_p1p1                  288 bytes     1 paths    3455 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_double                           72 bytes     1 paths     305 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pnielsadd                       332 bytes     1 paths    3555 ms  (modulo curve25519_mul: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_pack                            144 bytes     1 paths     524 ms  (modulo curve25519_mul: BOUNDED, curve25519_recip: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_unpack_negative_vartime         416 bytes     5 paths    9463 ms  (modulo curve25519_mul: BOUNDED, curve25519_square: BOUNDED, curve25519_pow_two252m3: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ge25519_set_neutral                      18 bytes     1 paths      72 ms
+BOUNDED      ge25519_double_scalarmult_vartime       456 bytes     0 paths  300198 ms  time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join
+PROVED       ed25519_hram                            104 bytes     1 paths    1418 ms  (modulo sha512_Update: BOUNDED, memset: BOUNDED)  (for hram != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       U8TO32_LE                                 4 bytes     1 paths     157 ms
+PROVED       syshandle_read                           48 bytes     4 paths     390 ms
+PROVED       syshandle_write                          52 bytes     4 paths     369 ms
+PROVED       syshandle_read_blocking                  92 bytes     2 paths     357 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       syshandle_write_blocking                152 bytes    10 paths    2574 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      sysevents_poll                          412 bytes     3 paths  300300 ms  time limit; 3 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo memset: BOUNDED)  (assuming strict-aliasing)
+PROVED       ui_screen_boot                           60 bytes     2 paths     306 ms
+PROVED       ui_screen_intro                          84 bytes     1 paths     524 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ui_screen_install_confirm               116 bytes     1 paths     457 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ui_screen_install_start                  20 bytes     1 paths      70 ms
+PROVED       ui_screen_install_progress_upload        20 bytes     1 paths      60 ms
+PROVED       ui_screen_wipe_confirm                   10 bytes     1 paths      82 ms
+PROVED       ui_screen_wipe                            8 bytes     1 paths      76 ms
+INCONCLUSIVE ui_screen_wipe_progress                  30 bytes     0 paths   39662 ms  argument 1 of call #1 to screen_wipe_progress: prover gave up
+PROVED       ui_screen_done                           20 bytes     2 paths     137 ms
+PROVED       ui_screen_fail                            4 bytes     1 paths      77 ms
+PROVED       ui_fadein                                12 bytes     1 paths      61 ms
+PROVED       ui_fadeout                               12 bytes     1 paths      58 ms
+PROVED       ui_set_initial_setup                     12 bytes     1 paths      54 ms
+PROVED       ui_get_initial_setup                     12 bytes     1 paths      52 ms
+PROVED       ui_screen_boot_stage_1                    4 bytes     1 paths      83 ms
+PROVED       format_ver                               96 bytes     1 paths     149 ms  (as format_ver.constprop.0; for buffer != 0 (an object's address), buffer_len = 16: all callers)
+PROVED       notify_send                               2 bytes     1 paths      55 ms
+PROVED       usb_configure                           104 bytes     3 paths    1067 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       random_delays_init                      140 bytes     2 paths     338 ms  (modulo rng_fill_buffer: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       wait_random                              68 bytes     8 paths     812 ms
+PROVED       secret_prepare_fw                         2 bytes     1 paths      55 ms
+PROVED       unit_properties_init                    316 bytes    51 paths   16310 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       unit_properties_get                      52 bytes     2 paths     211 ms
+PROVED       unit_properties                          32 bytes     2 paths     211 ms
+PROVED       bootargs_init                            16 bytes     1 paths      54 ms
+UNSUPPORTED  bootargs_set                             68 bytes     0 paths   35069 ms  memory at return: 8-byte value stored at &g_boot_command#g160: uses `g_boot_command`, which could not be located in the binary (no symbol, or several candidates)
+PROVED       bootargs_get_command                     12 bytes     1 paths      51 ms
+PROVED       bootargs_get_args                        36 bytes     1 paths     225 ms  (modulo memcpy: BOUNDED)
+PROVED       pvd_init                                104 bytes     1 paths     734 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       touch_init                              108 bytes     6 paths    7570 ms  (modulo memset: BOUNDED)
+PROVED       touch_deinit                             44 bytes     2 paths     668 ms  (modulo memset: BOUNDED)
+PROVED       touch_ready                              44 bytes     4 paths     231 ms
+PROVED       touch_activity                           40 bytes     3 paths     158 ms
+PROVED       touch_get_state                         216 bytes    36 paths    5588 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       touch_get_event                          40 bytes     2 paths    1024 ms
+PROVED       check_vendor_header_lock                120 bytes     4 paths     744 ms  (modulo memcmp: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       fw_check                                260 bytes    13 paths   11005 ms  (modulo check_image_contents: BOUNDED, memset: BOUNDED)
+PROVED       ui_click                                104 bytes     9 paths    8508 ms  (modulo sysevents_poll: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ensure_bootloader_min_version           104 bytes     3 paths     379 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       check_firmware_min_version               92 bytes     3 paths     282 ms  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ensure_firmware_min_version             104 bytes     3 paths     335 ms  (modulo monoctr_write: BOUNDED, monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_default_field_callback                52 bytes     8 paths     704 ms
+PROVED       codec_parse_header                       44 bytes     4 paths     801 ms  (assuming strict-aliasing)
+PROVED       codec_send_msg                          216 bytes     4 paths    3358 ms  (modulo pb_encode: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       codec_recv_message                       92 bytes     2 paths     296 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       codec_flush                              46 bytes     8 paths    7594 ms
+PROVED       usb_iface_init                          156 bytes     2 paths    2042 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       usb_iface_get                            16 bytes     2 paths     105 ms
+PROVED       usb_iface_deinit                         32 bytes     2 paths     126 ms  (modulo memset: BOUNDED)
+PROVED       send_user_abort                         116 bytes     1 paths     348 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      send_msg_features                       396 bytes     8 paths  259499 ms  work limit; 8 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-cut-pair  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       send_msg_failure                        116 bytes     1 paths     431 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       send_msg_success                        112 bytes     2 paths     533 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       send_msg_request_firmware                60 bytes     1 paths     149 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_initialize                      84 bytes     1 paths     282 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_get_features                    84 bytes     1 paths     275 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_wipe_device                     84 bytes     1 paths     279 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_ping                           100 bytes     1 paths     443 ms  (modulo memcpy: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_firmware_erase                  88 bytes     1 paths     345 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_firmware_upload                128 bytes     1 paths     427 ms  (modulo memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       recv_msg_unknown                         36 bytes     1 paths     261 ms
+PROVED       protob_init                              20 bytes     1 paths     105 ms  (modulo memset: BOUNDED)
+PROVED       protob_get_iface_flag                     6 bytes     1 paths      55 ms
+PROVED       protob_get_msg_header                    36 bytes     1 paths     338 ms
+PROVED       bootloader_process_usb                   14 bytes     1 paths     107 ms
+PROVED       workflow_firmware_update                404 bytes    22 paths   27350 ms  (modulo sysevents_poll: BOUNDED, process_msg_FirmwareUpload: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_wipe_device                    172 bytes     6 paths     730 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_ping                            80 bytes     2 paths     358 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_initialize                      64 bytes     1 paths     125 ms  (modulo send_msg_features: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_get_features                    64 bytes     1 paths     109 ms  (modulo send_msg_features: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_menu                           176 bytes    14 paths    2796 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_bootloader                     148 bytes    28 paths    9546 ms  (modulo handle_wait_for_host: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      workflow_empty_device                   176 bytes   144 paths  300032 ms  time limit; 144 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_auto_update                    128 bytes     3 paths    1719 ms  (modulo bootargs_set: UNSUPPORTED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       workflow_ifaces_init                     40 bytes     1 paths     227 ms  (modulo memset: BOUNDED)
+PROVED       workflow_ifaces_deinit                   16 bytes     1 paths     112 ms
+PROVED       workflow_ifaces_pause                     8 bytes     2 paths     126 ms
+PROVED       workflow_ifaces_resume                   12 bytes     2 paths     131 ms
 PROVED       failed_jump_to_firmware                  12 bytes     1 paths      51 ms
-PROVED       real_jump_to_firmware                   452 bytes    32 paths   39258 ms  (modulo read_vendor_header: BOUNDED, check_image_contents: BOUNDED, memset: BOUNDED)
-PROVED       reboot_with_fade                         18 bytes     1 paths      88 ms
-BOUNDED      main                                    544 bytes   143 paths  300393 ms  time limit; 143 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo read_vendor_header: BOUNDED, workflow_bootloader: BOUNDED, workflow_empty_device: BOUNDED, rng_fill_buffer: BOUNDED, systimer_set_periodic: UNSUPPORTED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       version_compare                          44 bytes     4 paths     260 ms
-PROVED       fw_data_received                         44 bytes     2 paths     231 ms
-BOUNDED      process_msg_FirmwareUpload             1416 bytes     2 paths  300989 ms  time limit; 2 paths proved; induction budget: time limit (base case, cut at 0x8026e5c 0x8026eec); joins no-join  (modulo read_vendor_header: BOUNDED, memcmp: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (assuming the library's memset returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      handle_wait_for_host                    152 bytes   148 paths  300066 ms  time limit; 148 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       bootloader_process_comm                 180 bytes     9 paths    4965 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_ex                            120 bytes     4 paths     569 ms  (modulo pb_decode_inner: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_read                                 152 bytes    14 paths    7075 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_tag                            72 bytes     2 paths    1826 ms  (modulo pb_decode_varint32_eof: BOUNDED)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      pb_skip_field                           172 bytes    47 paths   41839 ms  loop bound (40 branches per path); 47 paths proved; induction step-failed: local pb_skip_varint.byte#1@c1 (offset 0) at call #1 to pb_read: source gives 0x1, binary gives 0x0 for r0=0x8000082e ret0:pb_read=0x1 ret1:pb_read=0x1 mem[0x1000400c]=0x5f mem[0x1000400d]=0x7f mem[0x1000400e]=0x41 mem[0x1000400f]=0x55 mem[0x10004240]=0x01 mem[0x10004241]=0x00 mem[0x10004242]=0x00 mem[0x10004243]=0x00 (step, cut at 0x80288bc); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_varint                        140 bytes    22 paths   28451 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_varint32                        6 bytes     1 paths      73 ms  (modulo pb_decode_varint32_eof: BOUNDED)
-PROVED       pb_decode_bool                           60 bytes     3 paths     453 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_svarint                        76 bytes     3 paths     770 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_fixed32                        56 bytes     2 paths     440 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_decode_fixed64                        60 bytes     2 paths     466 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_make_string_substream                 96 bytes     4 paths    2056 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_close_string_substream                36 bytes     3 paths     781 ms
-BOUNDED      pb_encode                               152 bytes     2 paths  300227 ms  time limit; 2 paths proved; induction step-failed: target of call #1 through a pointer: source gives 0x1, binary gives 0x802851f for r0=0x80cc001f r1=0xe05b3a r2=0xfca22ce ret0:<indirect call>~2=0x0 ret0:pb_field_iter_begin_const=0x1 mem[0x1000400c]=0x74 mem[0x1000400d]=0x61 mem[0x1000400e]=0xc2 mem[0x1000400f]=0x97 mem[0x100046c4]=0x64 mem[0x100046c5]=0x98 mem[0x100046c6]=0xfe mem[0x100046c7]=0x9c (step, cut at 0x8029b8a 0x8029b9a); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_write                                 68 bytes     9 paths    1661 ms
-PROVED       pb_encode_tag_for_field                  68 bytes    15 paths    3622 ms
-PROVED       pb_encode_tag                            12 bytes     1 paths     149 ms
-PROVED       pb_encode_varint                        164 bytes    35 paths   56885 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_encode_svarint                        18 bytes     2 paths     316 ms
-PROVED       pb_encode_string                         32 bytes     2 paths     363 ms
-PROVED       pb_encode_fixed32                        52 bytes     1 paths     313 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_encode_fixed64                        76 bytes     1 paths     392 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_encode_submessage                    192 bytes     8 paths    3279 ms  (modulo pb_encode: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       write                                   120 bytes     8 paths    6617 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing, the library's memcpy returns its destination (freestanding))
-PROVED       read_retry                               42 bytes     8 paths    1349 ms
-PROVED       read                                     90 bytes     7 paths    3950 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing, the library's memcpy returns its destination (freestanding))
-BOUNDED      usb_init                                260 bytes     1 paths  371137 ms  time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join  (assuming strict-aliasing)
-PROVED       usb_deinit                               32 bytes     2 paths     163 ms
-PROVED       usb_start                               148 bytes    15 paths    4205 ms
-PROVED       usb_stop                                 48 bytes     3 paths     281 ms  (modulo memset: BOUNDED)
-PROVED       usb_get_state                           132 bytes    12 paths    3457 ms
-PROVED       usb_write                                34 bytes     2 paths     147 ms
-PROVED       usb_read                                 24 bytes     2 paths     160 ms
-PROVED       usb_error                                20 bytes     1 paths      56 ms
-PROVED       read_payload                             68 bytes    14 paths    6335 ms
-PROVED       flash_otp_read                           68 bytes     8 paths    2643 ms
-PROVED       flash_otp_write                         128 bytes     9 paths    2499 ms
-PROVED       flash_otp_is_locked                      38 bytes     2 paths     164 ms
-BOUNDED      monoctr_write                           176 bytes    30 paths  300079 ms  time limit; 30 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802af64); joins no-join  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      monoctr_read                            168 bytes     3 paths  300095 ms  time limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0x802ae9c 0x802aea2 0x802ae90); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)  (hazard: read below the stack pointer)
-PROVED       pb_field_iter_begin                      30 bytes     1 paths     739 ms  (modulo memset: BOUNDED)
-PROVED       pb_field_iter_begin_extension            38 bytes     2 paths     743 ms
-PROVED       pb_field_iter_begin_const                 4 bytes     1 paths      74 ms
-PROVED       pb_field_iter_begin_extension_const       4 bytes     1 paths     361 ms
-PROVED       pb_field_iter_next                       22 bytes     2 paths    1528 ms
-BOUNDED      pb_field_iter_find                       98 bytes     2 paths  306680 ms  time limit; 2 paths proved; induction budget: time limit (step, cut at 0x802849c); joins no-join; calls compared first: binary calls advance_iterator where the source is calling load_descriptor_values  (assuming strict-aliasing)
-PROVED       pb_field_iter_find_extension             68 bytes     8 paths    5040 ms
-PROVED       pb_validate_utf8                        186 bytes    28 paths    4318 ms
-PROVED       load_descriptor_values                  214 bytes    49 paths  356342 ms  (assuming strict-aliasing)
-PROVED       advance_iterator                         80 bytes     7 paths   10736 ms  (assuming strict-aliasing)
-PROVED       buf_read                                 30 bytes     8 paths    4328 ms
-BOUNDED      pb_decode_varint32_eof                  196 bytes     5 paths  300125 ms  time limit; 5 paths proved; induction step-failed: local pb_decode_varint32_eof.byte#3@1 (offset 0) at call #1 to pb_readbyte: source gives 0x80, binary gives 0x0 for r0=0x4 r1=0x4004 r2=0x8000c00e ret0:pb_readbyte=0x1 ret0:pb_readbyte~1=0x0 mem[0x1000400c]=0x40 mem[0x1000400d]=0x77 mem[0x1000400e]=0x14 mem[0x1000400f]=0x00 mem[0x100046c4]=0x7f mem[0x100046c5]=0x55 mem[0x100046c6]=0xa9 mem[0x100046c7]=0x65 (step, cut at 0x80286bc); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       decode_basic_field                      904 bytes   234 paths  177874 ms  (modulo pb_decode_inner: BOUNDED, memset: BOUNDED)  (assuming the library's memset returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      decode_field                            592 bytes     3 paths  300236 ms  time limit; 3 paths proved; induction base-failed: binary calls decode_basic_field, which the source does not call at this point (base case, cut at 0x8028f1a); joins no-join  (modulo pb_skip_field: BOUNDED, pb_message_set_to_defaults: BOUNDED, memset: BOUNDED)  (assuming strict-aliasing, the library's memset returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      pb_message_set_to_defaults              320 bytes     1 paths  300359 ms  time limit; 1 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80290dc); joins no-join  (modulo decode_field: BOUNDED, pb_message_set_to_defaults: BOUNDED, memset: BOUNDED)  (assuming strict-aliasing, the library's memset returns its destination (freestanding), stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_readbyte                              56 bytes     5 paths     770 ms
-BOUNDED      pb_decode_inner                         604 bytes     1 paths  300566 ms  time limit; 1 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8029214 0x802921a 0x802931a); joins no-join  (modulo pb_skip_field: BOUNDED, pb_field_iter_find: BOUNDED, decode_field: BOUNDED, pb_message_set_to_defaults: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       pb_check_proto3_default_value           244 bytes    34 paths   93470 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       encode_basic_field                      456 bytes    76 paths   30181 ms
-PROVED       encode_field                            336 bytes    69 paths  173703 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       SystemInit                              252 bytes     9 paths   10075 ms
-PROVED       HAL_RCC_GetSysClockFreq                 140 bytes     5 paths     707 ms
+PROVED       real_jump_to_firmware                   452 bytes    32 paths   42702 ms  (modulo check_image_contents: BOUNDED, memset: BOUNDED)
+PROVED       reboot_with_fade                         18 bytes     1 paths     398 ms
+BOUNDED      main                                    544 bytes    62 paths  300284 ms  time limit; 62 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join  (modulo workflow_empty_device: BOUNDED, rng_fill_buffer: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       version_compare                          44 bytes     4 paths     229 ms
+PROVED       fw_data_received                         44 bytes     2 paths     234 ms
+BOUNDED      process_msg_FirmwareUpload             1416 bytes   234 paths  385423 ms  time limit; work limit; 234 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0x8026eda 0x8026eec); calls compared first: argument 4 of call #12 to flash_area_write_data: prover gave up  (modulo memcmp: BOUNDED, memcpy: BOUNDED, memset: BOUNDED)  (for ctx != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      handle_wait_for_host                    152 bytes   362 paths  300021 ms  time limit; 362 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join  (for out_result != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       bootloader_process_comm                 180 bytes     9 paths    5791 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_ex                            120 bytes     4 paths     436 ms  (modulo pb_decode_inner: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_read                                 152 bytes    14 paths    4868 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_tag                            72 bytes     2 paths    1169 ms  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      pb_skip_field                           172 bytes    47 paths   27083 ms  loop bound (40 branches per path); 47 paths proved; induction step-failed: local pb_skip_varint.byte#1@c1 (offset 0) at call #1 to pb_read: source gives 0x1, binary gives 0x0 for r0=0x8000082e ret0:pb_read=0x1 ret0:pb_read~1=0x0 ret1:pb_read=0x1 mem[0x1000400c]=0x5f mem[0x1000400d]=0x7f mem[0x1000400e]=0x41 mem[0x1000400f]=0x55 mem[0x10004240]=0x01 mem[0x10004241]=0x00 mem[0x10004242]=0x00 mem[0x10004243]=0x00 (step, cut at 0x80288bc); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_varint                        140 bytes    22 paths   21313 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_varint32                        6 bytes     1 paths      67 ms
+PROVED       pb_decode_bool                           60 bytes     3 paths     314 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_svarint                        76 bytes     3 paths     460 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_fixed32                        56 bytes     2 paths     228 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_decode_fixed64                        60 bytes     2 paths     263 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_make_string_substream                 96 bytes     4 paths    1351 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_close_string_substream                36 bytes     3 paths     529 ms
+BOUNDED      pb_encode                               152 bytes     2 paths  300050 ms  time limit; 2 paths proved; induction step-failed: target of call #1 through a pointer: source gives 0x80000000, binary gives 0x802851f for r0=0x4e000034 r1=0xb67f97ea r2=0xd3ffe8f0 ret0:<indirect call>~2=0x0 ret0:pb_field_iter_begin_const=0x1 mem[0x1000400c]=0x5c mem[0x1000400d]=0x80 mem[0x1000400e]=0x42 mem[0x1000400f]=0x00 mem[0x100046c4]=0x84 mem[0x100046c5]=0xaa mem[0x100046c6]=0x76 mem[0x100046c7]=0x9d (step, cut at 0x8029b8a 0x8029b9a); joins no-join  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_write                                 68 bytes     9 paths    1231 ms
+PROVED       pb_encode_tag_for_field                  68 bytes    15 paths    2033 ms
+PROVED       pb_encode_tag                            12 bytes     1 paths      67 ms
+PROVED       pb_encode_varint                        164 bytes    35 paths   48889 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_encode_svarint                        18 bytes     2 paths     182 ms
+PROVED       pb_encode_string                         32 bytes     2 paths     152 ms
+PROVED       pb_encode_fixed32                        52 bytes     1 paths     143 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_encode_fixed64                        76 bytes     1 paths     181 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_encode_submessage                    192 bytes     8 paths    2175 ms  (modulo pb_encode: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       write                                   120 bytes     8 paths    5408 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing)
+PROVED       read_retry                               42 bytes     8 paths    1291 ms
+PROVED       read                                     90 bytes     7 paths    3967 ms  (modulo memcpy: BOUNDED)  (assuming strict-aliasing)
+BOUNDED      usb_init                                260 bytes     1 paths   15301 ms  work limit; 1 paths proved; induction not-attempted: work limit reached first; joins no-join  (assuming strict-aliasing)
+PROVED       usb_deinit                               32 bytes     2 paths     125 ms
+PROVED       usb_start                               148 bytes    15 paths    3555 ms
+PROVED       usb_stop                                 48 bytes     3 paths     264 ms  (modulo memset: BOUNDED)
+PROVED       usb_get_state                           132 bytes    12 paths    3867 ms
+PROVED       usb_write                                34 bytes     2 paths     223 ms
+PROVED       usb_read                                 24 bytes     2 paths     253 ms
+PROVED       usb_error                                20 bytes     1 paths      51 ms
+PROVED       read_payload                             68 bytes    14 paths    4456 ms
+PROVED       flash_otp_read                           68 bytes     8 paths    1998 ms
+PROVED       flash_otp_write                         128 bytes     9 paths    3271 ms
+PROVED       flash_otp_is_locked                      38 bytes     2 paths     146 ms
+BOUNDED      monoctr_write                           176 bytes    87 paths  300075 ms  time limit; 87 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802af64); joins no-join  (modulo monoctr_read: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      monoctr_read                            168 bytes     3 paths  300073 ms  time limit; 3 paths proved; induction body-too-large: branch depth limit (step, cut at 0x802ae9c 0x802aea2 0x802ae90); joins no-join  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)  (hazard: read below the stack pointer)
+PROVED       pb_field_iter_begin                      30 bytes     1 paths      77 ms  (modulo memset: BOUNDED)
+PROVED       pb_field_iter_begin_extension            38 bytes     2 paths     681 ms
+PROVED       pb_field_iter_begin_const                 4 bytes     1 paths      71 ms
+PROVED       pb_field_iter_begin_extension_const       4 bytes     1 paths      67 ms
+PROVED       pb_field_iter_next                       22 bytes     2 paths     169 ms
+BOUNDED      pb_field_iter_find                       98 bytes     2 paths  305226 ms  time limit; 2 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x802849c); joins no-join; calls compared first: binary calls advance_iterator where the source is calling load_descriptor_values  (assuming strict-aliasing)
+PROVED       pb_field_iter_find_extension             68 bytes     8 paths    2763 ms
+PROVED       pb_validate_utf8                        186 bytes    28 paths    3131 ms
+PROVED       load_descriptor_values                  214 bytes    97 paths  271690 ms  (assuming strict-aliasing)
+PROVED       advance_iterator                         80 bytes     7 paths    4380 ms  (assuming strict-aliasing)
+PROVED       buf_read                                 30 bytes     8 paths    2728 ms
+PROVED       pb_decode_varint32_eof                  196 bytes   246 paths  212761 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       decode_basic_field                      904 bytes   234 paths   88455 ms  (modulo pb_decode_inner: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+INCONCLUSIVE decode_field                            592 bytes   232 paths  440080 ms  an internal function the compiler may call in its own way: on its own it differs (binary calls <indirect call>, which the source does not call at this point), and followed from its callers (pb_decode_ex, decode_basic_field) not all of them are proved
+BOUNDED      pb_message_set_to_defaults              320 bytes     1 paths  300337 ms  time limit; 1 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80290dc); joins no-join  (modulo decode_field: INCONCLUSIVE, pb_message_set_to_defaults: BOUNDED, memset: BOUNDED, pb_decode_inner: BOUNDED)  (for iter != 0 (an object's address): all callers)  (assuming strict-aliasing, stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_readbyte                              56 bytes     5 paths     581 ms  (for buf != 0 (an object's address): all callers)
+BOUNDED      pb_decode_inner                         604 bytes     1 paths  300588 ms  time limit; 1 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8029214 0x802921a 0x802931a); joins no-join  (modulo pb_skip_field: BOUNDED, pb_field_iter_find: BOUNDED, decode_field: INCONCLUSIVE, pb_message_set_to_defaults: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       pb_check_proto3_default_value           244 bytes    34 paths   58682 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       encode_basic_field                      456 bytes    76 paths   24946 ms
+PROVED       encode_field                            336 bytes    69 paths   74063 ms  (modulo pb_encode: BOUNDED)  (for field != 0 (an object's address): all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       SystemInit                              252 bytes     9 paths    8135 ms
+PROVED       HAL_RCC_GetSysClockFreq                 140 bytes     5 paths     645 ms
 PROVED       HAL_RCC_GetHCLKFreq                      12 bytes     1 paths      51 ms
-PROVED       HAL_RCC_GetPCLK1Freq                     48 bytes     1 paths     133 ms
-BOUNDED      HAL_GPIO_Init                           456 bytes     0 paths  300428 ms  time limit; 0 paths proved; induction budget: time limit (step, cut at 0x8029fd0); joins no-join
-PROVED       HAL_GPIO_DeInit                         304 bytes    47 paths   60351 ms
-PROVED       HAL_GPIO_ReadPin                         12 bytes     2 paths     142 ms
-PROVED       HAL_GPIO_WritePin                        10 bytes     2 paths     134 ms
-PROVED       HAL_NVIC_SetPriorityGrouping             36 bytes     1 paths      83 ms
-PROVED       HAL_DMA2D_Init                           84 bytes     3 paths     565 ms
+PROVED       HAL_RCC_GetPCLK1Freq                     48 bytes     1 paths     160 ms
+PROVED       HAL_GPIO_Init                           456 bytes   365 paths  200613 ms
+PROVED       HAL_GPIO_DeInit                         304 bytes    47 paths   45114 ms
+PROVED       HAL_GPIO_ReadPin                         12 bytes     2 paths     134 ms
+PROVED       HAL_GPIO_WritePin                        10 bytes     2 paths     133 ms
+PROVED       HAL_NVIC_SetPriorityGrouping             36 bytes     1 paths      99 ms
+PROVED       HAL_DMA2D_Init                           84 bytes     3 paths     498 ms
 PROVED       HAL_DMA2D_MspInit                         2 bytes     1 paths      54 ms
-PROVED       HAL_DMA2D_Start                          52 bytes     2 paths     923 ms
-PROVED       HAL_DMA2D_BlendingStart                  60 bytes     7 paths    5804 ms
-PROVED       HAL_DMA2D_Abort                          84 bytes     7 paths    3227 ms
-PROVED       HAL_DMA2D_ConfigLayer                   192 bytes    21 paths   11164 ms
-PROVED       HAL_DMA2D_ConfigCLUT                    148 bytes     3 paths     782 ms
-PROVED       HAL_FLASHEx_Erase                       168 bytes    10 paths    8148 ms  (assuming strict-aliasing)
-PROVED       FLASH_Erase_Sector                       76 bytes     8 paths    1663 ms
-PROVED       FLASH_FlushCaches                        88 bytes     4 paths     275 ms
-PROVED       HAL_FLASH_Program                       140 bytes     6 paths     951 ms
-PROVED       HAL_FLASH_Unlock                         36 bytes     2 paths     120 ms
-PROVED       HAL_FLASH_Lock                           20 bytes     1 paths      56 ms
-PROVED       FLASH_WaitForLastOperation               80 bytes    14 paths    2968 ms
-PROVED       FMC_NORSRAM_Init                        104 bytes     6 paths    1124 ms
-PROVED       FMC_NORSRAM_Timing_Init                  82 bytes     2 paths     736 ms
-PROVED       FMC_NORSRAM_Extended_Timing_Init         60 bytes     2 paths     366 ms
-PROVED       HAL_SRAM_Init                            84 bytes     3 paths    1114 ms
-PROVED       HAL_SRAM_MspInit                          2 bytes     1 paths      50 ms
-PROVED       HAL_PWR_ConfigPVD                       112 bytes    16 paths    2883 ms
-PROVED       HAL_PWR_EnablePVD                        26 bytes     1 paths     108 ms
-BOUNDED      USB_CoreInit                            102 bytes   842 paths  300029 ms  path limit; 842 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x802e59c); joins no-cut-pair
-BOUNDED      USB_DevInit                             300 bytes   488 paths  377869 ms  path limit; 488 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802e6c8 0x802e6de)  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)  (assuming strict-aliasing)
-PROVED       USB_EnableGlobalInt                      12 bytes     1 paths      51 ms
-PROVED       USB_DisableGlobalInt                     12 bytes     1 paths      53 ms
-PROVED       USB_SetCurrentMode                       44 bytes     3 paths     193 ms
+PROVED       HAL_DMA2D_Start                          52 bytes     2 paths     218 ms
+PROVED       HAL_DMA2D_BlendingStart                  60 bytes     7 paths    3371 ms
+PROVED       HAL_DMA2D_Abort                          84 bytes     7 paths    2301 ms
+PROVED       HAL_DMA2D_ConfigLayer                   192 bytes    21 paths    7037 ms
+PROVED       HAL_DMA2D_ConfigCLUT                    148 bytes     3 paths     647 ms
+PROVED       HAL_FLASHEx_Erase                       168 bytes    10 paths    6256 ms  (assuming strict-aliasing)
+PROVED       FLASH_Erase_Sector                       76 bytes     8 paths    1326 ms
+PROVED       FLASH_FlushCaches                        88 bytes     4 paths     252 ms
+PROVED       HAL_FLASH_Program                       140 bytes     6 paths     834 ms
+PROVED       HAL_FLASH_Unlock                         36 bytes     2 paths     121 ms
+PROVED       HAL_FLASH_Lock                           20 bytes     1 paths      51 ms
+PROVED       FLASH_WaitForLastOperation               80 bytes    14 paths    1965 ms
+PROVED       FMC_NORSRAM_Init                        104 bytes     6 paths     828 ms
+PROVED       FMC_NORSRAM_Timing_Init                  82 bytes     2 paths     649 ms
+PROVED       FMC_NORSRAM_Extended_Timing_Init         60 bytes     2 paths     367 ms
+PROVED       HAL_SRAM_Init                            84 bytes     3 paths    1025 ms
+PROVED       HAL_SRAM_MspInit                          2 bytes     1 paths      52 ms
+PROVED       HAL_PWR_ConfigPVD                       112 bytes    16 paths    1694 ms
+PROVED       HAL_PWR_EnablePVD                        26 bytes     1 paths     104 ms
+BOUNDED      USB_CoreInit                            102 bytes   842 paths  258459 ms  path limit; 842 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x802e59c); joins base-failed
+PROVED       USB_DevInit                             300 bytes    47 paths  269512 ms  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)  (assuming strict-aliasing)
+PROVED       USB_EnableGlobalInt                      12 bytes     1 paths      58 ms
+PROVED       USB_DisableGlobalInt                     12 bytes     1 paths      57 ms
+PROVED       USB_SetCurrentMode                       44 bytes     3 paths     197 ms
 PROVED       USB_SetDevSpeed                          14 bytes     1 paths      53 ms
-BOUNDED      USB_FlushRxFifo                          32 bytes    40 paths   38307 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e63c); joins events
-BOUNDED      USB_FlushTxFifo                          36 bytes    40 paths   39954 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e61c); joins events
-PROVED       USB_ActivateEndpoint                    112 bytes     4 paths     575 ms
-BOUNDED      USB_DeactivateEndpoint                  160 bytes     3 paths  300714 ms  time limit; 3 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802e864 0x802e8ac); joins no-join; calls compared first: binary omits the source's 4-byte read of the volatile object at (r0 + 2076)
-PROVED       USB_EPStartXfer                         416 bytes    24 paths    5943 ms
-PROVED       USB_EP0StartXfer                        232 bytes    11 paths    3714 ms
-PROVED       USB_WritePacket                          40 bytes     7 paths    1211 ms
-PROVED       USB_ReadPacket                           28 bytes     6 paths    2016 ms
-PROVED       USB_EPSetStall                           44 bytes     4 paths     355 ms
-PROVED       USB_EPClearStall                         48 bytes     6 paths     725 ms
-PROVED       USB_SetDevAddress                        32 bytes     1 paths      49 ms
-PROVED       USB_DevConnect                           24 bytes     1 paths      73 ms
-PROVED       USB_DevDisconnect                        24 bytes     1 paths      74 ms
-PROVED       USB_StopDevice                           66 bytes     1 paths     315 ms  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)
-PROVED       USB_ActivateSetup                        54 bytes     2 paths     163 ms
-PROVED       USB_EP0_OutStart                         70 bytes     2 paths     156 ms
-PROVED       USB_GetDevSpeed                          54 bytes     5 paths     482 ms
-PROVED       USB_GetMode                               8 bytes     1 paths      57 ms
-PROVED       USB_ReadInterrupts                        8 bytes     1 paths      60 ms
+BOUNDED      USB_FlushRxFifo                          32 bytes    40 paths   15846 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e63c); joins events
+BOUNDED      USB_FlushTxFifo                          36 bytes    40 paths   16473 ms  loop bound (40 branches per path); 40 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e61c); joins events
+PROVED       USB_ActivateEndpoint                    112 bytes     4 paths     490 ms
+BOUNDED      USB_DeactivateEndpoint                  160 bytes   276 paths  300474 ms  time limit; 276 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802e864 0x802e8ac); joins no-join; calls compared first: value written to the volatile object at (r0 + 2076): source writes 0x40000001, binary writes 0x40000000
+PROVED       USB_EPStartXfer                         416 bytes    24 paths    4182 ms
+PROVED       USB_EP0StartXfer                        232 bytes    11 paths    2759 ms
+PROVED       USB_WritePacket                          40 bytes     7 paths    1265 ms
+PROVED       USB_ReadPacket                           28 bytes     6 paths    1339 ms
+PROVED       USB_EPSetStall                           44 bytes     4 paths     335 ms
+PROVED       USB_EPClearStall                         48 bytes     6 paths     459 ms
+PROVED       USB_SetDevAddress                        32 bytes     1 paths      59 ms
+PROVED       USB_DevConnect                           24 bytes     1 paths      61 ms
+PROVED       USB_DevDisconnect                        24 bytes     1 paths      63 ms
+PROVED       USB_StopDevice                           66 bytes     1 paths     125 ms  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)
+PROVED       USB_ActivateSetup                        54 bytes     2 paths     124 ms
+PROVED       USB_EP0_OutStart                         70 bytes     2 paths     148 ms
+PROVED       USB_GetDevSpeed                          54 bytes     5 paths     313 ms
+PROVED       USB_GetMode                               8 bytes     1 paths      54 ms
+PROVED       USB_ReadInterrupts                        8 bytes     1 paths      56 ms
 PROVED       USB_ReadDevAllOutEpInterrupt             16 bytes     1 paths      58 ms
-PROVED       USB_ReadDevOutEPInterrupt                20 bytes     1 paths      59 ms
-PROVED       USB_ReadDevAllInEpInterrupt              16 bytes     1 paths      54 ms
-PROVED       USB_ReadDevInEPInterrupt                 30 bytes     1 paths     129 ms
-PROVED       HAL_PCDEx_SetTxFiFo                      62 bytes     7 paths    2138 ms
-PROVED       HAL_PCDEx_SetRxFiFo                       8 bytes     1 paths      55 ms
-PROVED       HAL_PCD_Init                            158 bytes     2 paths   18494 ms  (modulo USB_CoreInit: BOUNDED, USB_DevInit: BOUNDED)
-PROVED       HAL_PCD_DeInit                           34 bytes     2 paths     209 ms
-PROVED       HAL_PCD_MspInit                         276 bytes     4 paths     774 ms  (modulo HAL_GPIO_Init: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       HAL_PCD_MspDeInit                        56 bytes     3 paths     260 ms
-PROVED       HAL_PCD_Start                            42 bytes     2 paths     181 ms
-PROVED       HAL_PCD_Stop                             48 bytes     2 paths     236 ms
-BOUNDED      HAL_PCD_IRQHandler                     1372 bytes     2 paths  301651 ms  time limit; 2 paths proved; induction budget: time limit (base case, cut at 0x802a4f8 0x802a444 0x802a472); joins no-join  (modulo USB_FlushTxFifo: BOUNDED)
-PROVED       HAL_PCD_DataOutStageCallback             18 bytes     1 paths     254 ms
-PROVED       HAL_PCD_DataInStageCallback              16 bytes     1 paths     245 ms
-PROVED       HAL_PCD_SetupStageCallback               12 bytes     1 paths      70 ms
-PROVED       HAL_PCD_SOFCallback                       8 bytes     1 paths     240 ms
-PROVED       HAL_PCD_ResetCallback                    32 bytes     3 paths     267 ms
+PROVED       USB_ReadDevOutEPInterrupt                20 bytes     1 paths      58 ms
+PROVED       USB_ReadDevAllInEpInterrupt              16 bytes     1 paths      55 ms
+PROVED       USB_ReadDevInEPInterrupt                 30 bytes     1 paths     132 ms
+PROVED       HAL_PCDEx_SetTxFiFo                      62 bytes     7 paths    1685 ms
+PROVED       HAL_PCDEx_SetRxFiFo                       8 bytes     1 paths      57 ms
+PROVED       HAL_PCD_Init                            158 bytes     2 paths   21655 ms  (modulo USB_CoreInit: BOUNDED)
+PROVED       HAL_PCD_DeInit                           34 bytes     2 paths     341 ms
+PROVED       HAL_PCD_MspInit                         276 bytes     4 paths    1224 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       HAL_PCD_MspDeInit                        56 bytes     3 paths     212 ms
+PROVED       HAL_PCD_Start                            42 bytes     2 paths     223 ms
+PROVED       HAL_PCD_Stop                             48 bytes     2 paths     244 ms
+BOUNDED      HAL_PCD_IRQHandler                     1372 bytes     2 paths  301025 ms  time limit; 2 paths proved; induction budget: time limit (base case, cut at 0x802a4f8 0x802a444 0x802a472); joins no-join  (modulo USB_FlushTxFifo: BOUNDED)
+PROVED       HAL_PCD_DataOutStageCallback             18 bytes     1 paths     204 ms
+PROVED       HAL_PCD_DataInStageCallback              16 bytes     1 paths     210 ms
+PROVED       HAL_PCD_SetupStageCallback               12 bytes     1 paths    1645 ms
+PROVED       HAL_PCD_SOFCallback                       8 bytes     1 paths     206 ms
+PROVED       HAL_PCD_ResetCallback                    32 bytes     3 paths     587 ms
 PROVED       HAL_PCD_SuspendCallback                   8 bytes     1 paths      75 ms
-PROVED       HAL_PCD_ResumeCallback                    8 bytes     1 paths      74 ms
-PROVED       HAL_PCD_ISOOUTIncompleteCallback          8 bytes     1 paths      76 ms
-PROVED       HAL_PCD_ISOINIncompleteCallback           8 bytes     1 paths      70 ms
-PROVED       HAL_PCD_ConnectCallback                   8 bytes     1 paths      66 ms
-PROVED       HAL_PCD_DisconnectCallback                8 bytes     1 paths     140 ms
-PROVED       HAL_PCD_SetAddress                       36 bytes     2 paths     175 ms
-PROVED       HAL_PCD_EP_Open                          92 bytes     8 paths   10677 ms
-PROVED       HAL_PCD_EP_Close                         72 bytes     4 paths    2896 ms  (modulo USB_DeactivateEndpoint: BOUNDED)
-PROVED       HAL_PCD_EP_Receive                       72 bytes     4 paths   10384 ms
-PROVED       HAL_PCD_EP_Transmit                      64 bytes     4 paths    9285 ms
-PROVED       HAL_PCD_EP_GetRxCount                    16 bytes     1 paths      53 ms
-PROVED       HAL_PCD_EP_SetStall                      88 bytes     6 paths    6165 ms
-PROVED       HAL_PCD_EP_ClrStall                      76 bytes     4 paths    3367 ms
-PROVED       HAL_PCD_EP_Flush                         50 bytes     3 paths     563 ms  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)
-PROVED       HAL_Delay                                 4 bytes     1 paths      65 ms
-PROVED       HAL_GetTick                              12 bytes     1 paths      50 ms
-PROVED       FLASH_Program_DoubleWord                 40 bytes     1 paths      49 ms
-PROVED       FLASH_Program_Word                       36 bytes     1 paths      49 ms
-PROVED       FLASH_Program_HalfWord                   36 bytes     1 paths      53 ms
-PROVED       FLASH_SetErrorCode                      140 bytes    64 paths    5536 ms
-PROVED       FLASH_MassErase                          56 bytes     3 paths     196 ms
-PROVED       rng_init                                 44 bytes     1 paths      47 ms
-BOUNDED      rng_fill_buffer                          52 bytes    78 paths  141211 ms  loop bound (40 branches per path); 78 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802baa0); joins body-too-large  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
-PROVED       systimer_init                            28 bytes     2 paths     339 ms  (modulo memset: BOUNDED)
-PROVED       systimer_create                          68 bytes     9 paths    2223 ms
-PROVED       systimer_delete                          26 bytes     4 paths     413 ms
-UNSUPPORTED  systimer_set                             66 bytes     2 paths     329 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:144)
-UNSUPPORTED  systimer_set_periodic                    62 bytes     2 paths     299 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:161)
-PROVED       systimer_unset                           30 bytes     4 paths     427 ms
-PROVED       drbg_random8                            228 bytes     5 paths    1309 ms  (modulo rng_fill_buffer: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs, no exception between a load-exclusive and its store-exclusive)
-BOUNDED      rdi_handler                             140 bytes   220 paths  189166 ms  loop bound (40 branches per path); 220 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins body-too-large  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       parse_two_digits                         34 bytes     5 paths     466 ms
-UNSUPPORTED  init_linker_sections                     60 bytes     0 paths     656 ms  memory at return: 4-byte value stored at 0x10004000: uses `_data_section_start`, which could not be located in the binary (no symbol, or several candidates)
-BOUNDED      memregion_del_range                     154 bytes     3 paths  300091 ms  time limit; 3 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x802b634 0x802b676 0x802b6a6); joins no-join
-PROVED       memregion_fill                           38 bytes     7 paths   36466 ms
-PROVED       PVD_IRQHandler                           20 bytes     1 paths      83 ms
-PROVED       rng_get_u32                              64 bytes    10 paths    8485 ms
-UNSUPPORTED  clear_unused_stack                       16 bytes     0 paths       2 ms  naked function: operand of an asm statement in a naked function that is not a constant
-UNSUPPORTED  call_with_new_stack                      52 bytes     0 paths       1 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       HAL_PCD_ResumeCallback                    8 bytes     1 paths      75 ms
+PROVED       HAL_PCD_ISOOUTIncompleteCallback          8 bytes     1 paths      79 ms
+PROVED       HAL_PCD_ISOINIncompleteCallback           8 bytes     1 paths      77 ms
+PROVED       HAL_PCD_ConnectCallback                   8 bytes     1 paths      75 ms
+PROVED       HAL_PCD_DisconnectCallback                8 bytes     1 paths     134 ms
+PROVED       HAL_PCD_SetAddress                       36 bytes     2 paths     184 ms
+PROVED       HAL_PCD_EP_Open                          92 bytes     8 paths    6390 ms
+PROVED       HAL_PCD_EP_Close                         72 bytes     4 paths    1959 ms  (modulo USB_DeactivateEndpoint: BOUNDED)
+PROVED       HAL_PCD_EP_Receive                       72 bytes     4 paths    4966 ms
+PROVED       HAL_PCD_EP_Transmit                      64 bytes     4 paths    2496 ms
+PROVED       HAL_PCD_EP_GetRxCount                    16 bytes     1 paths      52 ms
+PROVED       HAL_PCD_EP_SetStall                      88 bytes     6 paths    2817 ms
+PROVED       HAL_PCD_EP_ClrStall                      76 bytes     4 paths    1832 ms
+PROVED       HAL_PCD_EP_Flush                         50 bytes     3 paths     269 ms  (modulo USB_FlushRxFifo: BOUNDED, USB_FlushTxFifo: BOUNDED)
+PROVED       HAL_Delay                                 4 bytes     1 paths      63 ms
+PROVED       HAL_GetTick                              12 bytes     1 paths      55 ms
+PROVED       FLASH_Program_DoubleWord                 40 bytes     1 paths      60 ms
+PROVED       FLASH_Program_Word                       36 bytes     1 paths      57 ms
+PROVED       FLASH_Program_HalfWord                   36 bytes     1 paths      58 ms
+PROVED       FLASH_SetErrorCode                      140 bytes    64 paths    2986 ms
+PROVED       FLASH_MassErase                          56 bytes     3 paths     150 ms
+PROVED       rng_init                                 44 bytes     1 paths      58 ms
+BOUNDED      rng_fill_buffer                          52 bytes    78 paths   58876 ms  loop bound (40 branches per path); 78 paths proved; induction events: the binary reaches a loop head where the source leaves the function (step, cut at 0x802baa0); joins body-too-large  (modulo memcpy: BOUNDED)
+PROVED       systimer_init                            28 bytes     2 paths     184 ms  (modulo memset: BOUNDED)
+PROVED       systimer_create                          68 bytes     9 paths    2109 ms
+PROVED       systimer_delete                          26 bytes     4 paths     341 ms
+PROVED       systimer_set                             66 bytes     4 paths     528 ms
+PROVED       systimer_set_periodic                    62 bytes     4 paths     490 ms
+PROVED       systimer_unset                           30 bytes     4 paths     378 ms
+PROVED       drbg_random8                            228 bytes     5 paths    1740 ms  (modulo rng_fill_buffer: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs, no exception between a load-exclusive and its store-exclusive)
+BOUNDED      rdi_handler                             140 bytes   220 paths  110659 ms  loop bound (40 branches per path); 220 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins body-too-large  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       parse_two_digits                         34 bytes     5 paths     376 ms
+UNSUPPORTED  init_linker_sections                     60 bytes     0 paths     581 ms  memory at return: 4-byte value stored at 0x10004000: uses `_data_section_start`, which could not be located in the binary (no symbol, or several candidates)
+BOUNDED      memregion_del_range                     154 bytes     3 paths  300062 ms  time limit; 3 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x802b634 0x802b676 0x802b6a6); joins no-join
+PROVED       memregion_fill                           38 bytes     7 paths   17552 ms
+PROVED       PVD_IRQHandler                           20 bytes     1 paths      60 ms
+PROVED       rng_get_u32                              64 bytes    10 paths    5458 ms
+UNSUPPORTED  clear_unused_stack                       16 bytes     0 paths       1 ms  naked function: operand of an asm statement in a naked function that is not a constant
+UNSUPPORTED  call_with_new_stack                      52 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
 PROVED       ensure_thread_mode                       88 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
-PROVED       ensure_compatible_settings                6 bytes     1 paths     242 ms
-PROVED       clear_otg_hs_memory                      64 bytes     1 paths     161 ms
-PROVED       reset_peripherals_and_interrupts        208 bytes    19 paths  217985 ms
-UNSUPPORTED  jump_to_vectbl                           54 bytes     0 paths       2 ms  naked function: operand of an asm statement in a naked function that is not a constant
-PROVED       halt_device_phase_2                     136 bytes     1 paths    1400 ms  (modulo memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, memset: BOUNDED)
-BOUNDED      reboot_with_args_phase_2                232 bytes     0 paths  300093 ms  step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-join
-PROVED       reboot_with_args                         40 bytes     1 paths     116 ms  (modulo bootargs_set: UNSUPPORTED, call_with_new_stack: UNSUPPORTED)
-PROVED       jump_to_next_stage_phase_2              140 bytes     1 paths    1377 ms  (modulo memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, jump_to_vectbl: UNSUPPORTED, memset: BOUNDED)
-PROVED       set_core_clock                          144 bytes     8 paths   11187 ms
-BOUNDED      reset_handler                           172 bytes     0 paths  311751 ms  time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 1 of call #10 to bootargs_init: source gives 0xffffffff, binary gives 0x0  (modulo main: BOUNDED, memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, memset: BOUNDED)
-PROVED       syshandle_register                       36 bytes     3 paths     499 ms
-PROVED       syshandle_unregister                     24 bytes     2 paths     401 ms
-PROVED       syshandle_signal_read_ready             100 bytes     9 paths    5193 ms
-PROVED       syshandle_signal_write_ready            100 bytes     9 paths    5306 ms
-BOUNDED      sysevents_notify_task_killed            128 bytes     0 paths  300086 ms  time limit; 0 paths proved; induction events: the binary reaches a loop head before the source's calls (base case, cut at 0x802cf02 0x802cf2e); joins no-join
-PROVED       systask_yield                            36 bytes     2 paths     281 ms
-PROVED       systask_kill                             76 bytes     4 paths     443 ms  (modulo sysevents_notify_task_killed: BOUNDED)
-PROVED       systask_exit_fault                      164 bytes    10 paths   10384 ms  (assuming strict-aliasing)
-UNSUPPORTED  scheduler_pendsv                         88 bytes     0 paths    8570 ms  instruction `msr CONTROL, r3` at 0x802c530: switching stacks is not modelled
-UNSUPPORTED  PendSV_Handler                          116 bytes     0 paths       2 ms  naked function: operand of an asm statement in a naked function that is not a constant
-PROVED       svc_handler                              32 bytes    47 paths   77895 ms
+PROVED       ensure_compatible_settings                6 bytes     1 paths      61 ms
+PROVED       clear_otg_hs_memory                      64 bytes     1 paths     159 ms
+PROVED       reset_peripherals_and_interrupts        208 bytes    19 paths  191407 ms
+UNSUPPORTED  jump_to_vectbl                           54 bytes     0 paths       1 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       halt_device_phase_2                     136 bytes     1 paths     260 ms  (modulo memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, memset: BOUNDED)
+BOUNDED      reboot_with_args_phase_2                232 bytes     0 paths  300089 ms  time limit; step limit; 0 paths proved; induction not-attempted: step limit reached first; joins no-join
+PROVED       reboot_with_args                         40 bytes     1 paths     117 ms  (modulo bootargs_set: UNSUPPORTED, call_with_new_stack: UNSUPPORTED)
+PROVED       jump_to_next_stage_phase_2              140 bytes     1 paths     250 ms  (modulo memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, jump_to_vectbl: UNSUPPORTED, memset: BOUNDED)
+PROVED       set_core_clock                          144 bytes     8 paths    8764 ms
+BOUNDED      reset_handler                           172 bytes     0 paths  305978 ms  time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 1 of call #10 to bootargs_init: source gives 0xffffffff, binary gives 0x0  (modulo main: BOUNDED, memregion_del_range: BOUNDED, clear_unused_stack: UNSUPPORTED, memset: BOUNDED)
+PROVED       syshandle_register                       36 bytes     3 paths     207 ms
+PROVED       syshandle_unregister                     24 bytes     2 paths     127 ms
+PROVED       syshandle_signal_read_ready             100 bytes     9 paths    4424 ms
+PROVED       syshandle_signal_write_ready            100 bytes     9 paths    4426 ms
+BOUNDED      sysevents_notify_task_killed            128 bytes     0 paths  269363 ms  path limit; 0 paths proved; induction events: the binary reaches a loop head before the source's calls (base case, cut at 0x802cf02 0x802cf2e); joins body-too-large
+PROVED       systask_yield                            36 bytes     2 paths     303 ms
+PROVED       systask_kill                             76 bytes     4 paths     493 ms  (modulo sysevents_notify_task_killed: BOUNDED)
+PROVED       systask_exit_fault                      164 bytes    10 paths    6851 ms  (assuming strict-aliasing)
+UNSUPPORTED  scheduler_pendsv                         88 bytes     0 paths    5123 ms  instruction `msr CONTROL, r3` at 0x802c530: switching stacks is not modelled
+UNSUPPORTED  PendSV_Handler                          116 bytes     0 paths       3 ms  naked function: operand of an asm statement in a naked function that is not a constant
+PROVED       svc_handler                              32 bytes    47 paths   65523 ms
 PROVED       SVC_Handler                              40 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
 UNSUPPORTED  HardFault_Handler                        16 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
 UNSUPPORTED  MemManage_Handler                        28 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
 PROVED       BusFault_Handler                         10 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
 UNSUPPORTED  UsageFault_Handler                       18 bytes     0 paths       0 ms  naked function: operand of an asm statement in a naked function that is not a constant
-PROVED       nmi_handler                              48 bytes     2 paths     244 ms
-PROVED       NMI_Handler                              12 bytes     1 paths      53 ms
-PROVED       Default_IRQHandler                       12 bytes     1 paths      53 ms
-INCONCLUSIVE system_emergency_rescue_phase_2         180 bytes     1 paths  300040 ms  the function stores to __stack_chk_guard, which its stack protector checks
-UNSUPPORTED  systimer_dispatch_expired_timers        120 bytes     1 paths   23156 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systimer.c:224)
-UNSUPPORTED  SysTick_Handler                          72 bytes     1 paths     183 ms  volatile access that is not a single 1, 2 or 4-byte integer (core/embed/sys/time/stm32/systick.c:173)
-PROVED       USBD_CtlSendData                         26 bytes     1 paths      88 ms
-PROVED       USBD_CtlContinueSendData                 16 bytes     1 paths      76 ms
-PROVED       USBD_CtlContinueRx                       16 bytes     1 paths      75 ms
-PROVED       USBD_CtlSendStatus                       22 bytes     1 paths      79 ms
-PROVED       USBD_CtlReceiveStatus                    22 bytes     1 paths      75 ms
-INCONCLUSIVE USBD_StdDevReq                            0 bytes     0 paths    8976 ms  internal error in cverif 0.1.8 (ill-formed store: a 8-bit value stored in 4 bytes at /home/magicaltux/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cverif-0.1.8/src/sym.rs:2083, called from verify::run_seg_body < verify::run_seg < verify::verify_attempt < verify::verify_following < verify::verify_calls); this is a defect of the verifier, not a property of the function: please report it
-PROVED       USBD_StdItfReq                           48 bytes     4 paths     990 ms
-PROVED       USBD_StdEPReq                           212 bytes    24 paths    6306 ms
-PROVED       USBD_CtlError                            22 bytes     1 paths      79 ms
-PROVED       USBD_ParseSetupRequest                   22 bytes     1 paths    1330 ms
-BOUNDED      USBD_GetString                           56 bytes   454 paths  297851 ms  loop bound (40 branches per path); 454 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at r2: source gives 0x2, binary gives 0x6 for r0=0xffffffff r1=0x40000d78 r2=0x80001006 mem[0x2001]=0x00 mem[0x1000400c]=0x48 mem[0x1000400d]=0x1c mem[0x1000400e]=0x21 mem[0x1000400f]=0x77 mem[0x100046c4]=0x1f mem[0x100046c5]=0x7c mem[0x100046c6]=0x51 (step, cut at 0x802e406 0x802e3ec); joins body-too-large
-PROVED       USBD_Init                                42 bytes     5 paths     434 ms
-PROVED       USBD_DeInit                              36 bytes     1 paths     450 ms  (assuming strict-aliasing)
-PROVED       USBD_Start                               10 bytes     1 paths      72 ms
-PROVED       USBD_RegisterClass                       14 bytes     2 paths     169 ms
-PROVED       USBD_SetClassConfig                      26 bytes     3 paths     450 ms
-PROVED       USBD_ClrClassConfig                      14 bytes     1 paths     303 ms
-PROVED       USBD_LL_SetupStage                      142 bytes    14 paths    4379 ms  (modulo USBD_StdDevReq: INCONCLUSIVE)
-PROVED       USBD_LL_DataOutStage                     96 bytes    10 paths    2185 ms
-PROVED       USBD_LL_DataInStage                     158 bytes    27 paths   12375 ms
-PROVED       USBD_LL_Reset                            62 bytes     2 paths     964 ms  (assuming strict-aliasing)
-PROVED       USBD_LL_SetSpeed                          6 bytes     1 paths      61 ms
-PROVED       USBD_LL_Suspend                          18 bytes     1 paths      63 ms
+PROVED       nmi_handler                              48 bytes     2 paths     236 ms
+PROVED       NMI_Handler                              12 bytes     1 paths      51 ms
+PROVED       Default_IRQHandler                       12 bytes     1 paths      51 ms
+INCONCLUSIVE system_emergency_rescue_phase_2         180 bytes     1 paths  300033 ms  the function stores to __stack_chk_guard, which its stack protector checks (the time limit was reached during the analysis)
+PROVED       systimer_dispatch_expired_timers        120 bytes    15 paths    9478 ms
+PROVED       SysTick_Handler                          72 bytes     3 paths     376 ms
+PROVED       USBD_CtlSendData                         26 bytes     1 paths      78 ms
+PROVED       USBD_CtlContinueSendData                 16 bytes     1 paths      61 ms
+PROVED       USBD_CtlContinueRx                       16 bytes     1 paths      62 ms
+PROVED       USBD_CtlSendStatus                       22 bytes     1 paths      68 ms
+PROVED       USBD_CtlReceiveStatus                    22 bytes     1 paths      67 ms
+PROVED       USBD_StdDevReq                          588 bytes    95 paths   35752 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       USBD_StdItfReq                           48 bytes     4 paths     808 ms
+PROVED       USBD_StdEPReq                           212 bytes    24 paths    5529 ms
+PROVED       USBD_CtlError                            22 bytes     1 paths      71 ms
+PROVED       USBD_ParseSetupRequest                   22 bytes     1 paths     764 ms
+PROVED       USBD_GetString                           56 bytes     8 paths    7218 ms
+PROVED       USBD_Init                                42 bytes     5 paths    1664 ms
+PROVED       USBD_DeInit                              36 bytes     1 paths     691 ms  (assuming strict-aliasing)
+PROVED       USBD_Start                               10 bytes     1 paths     171 ms
+PROVED       USBD_RegisterClass                       14 bytes     2 paths     137 ms
+PROVED       USBD_SetClassConfig                      26 bytes     3 paths     344 ms
+PROVED       USBD_ClrClassConfig                      14 bytes     1 paths     246 ms
+PROVED       USBD_LL_SetupStage                      142 bytes    14 paths    3963 ms
+PROVED       USBD_LL_DataOutStage                     96 bytes    10 paths    1859 ms
+PROVED       USBD_LL_DataInStage                     158 bytes    27 paths   36427 ms
+PROVED       USBD_LL_Reset                            62 bytes     2 paths     722 ms  (assuming strict-aliasing)
+PROVED       USBD_LL_SetSpeed                          6 bytes     1 paths      60 ms
+PROVED       USBD_LL_Suspend                          18 bytes     1 paths      60 ms
 PROVED       USBD_LL_Resume                           12 bytes     1 paths      58 ms
-PROVED       USBD_LL_SOF                              24 bytes     3 paths     460 ms
-PROVED       USBD_LL_IsoINIncomplete                   4 bytes     1 paths      49 ms
-PROVED       USBD_LL_IsoOUTIncomplete                  4 bytes     1 paths      53 ms
-PROVED       USBD_LL_DevConnected                      4 bytes     1 paths      50 ms
-PROVED       USBD_LL_DevDisconnected                  22 bytes     1 paths     502 ms  (assuming strict-aliasing)
-PROVED       USBD_LL_Init                             92 bytes     2 paths    1326 ms
-PROVED       USBD_LL_DeInit                           14 bytes     1 paths      81 ms
-PROVED       USBD_LL_Start                            14 bytes     1 paths      89 ms
-PROVED       USBD_LL_Stop                             14 bytes     1 paths      93 ms
-PROVED       USBD_LL_OpenEP                           20 bytes     1 paths     257 ms
-PROVED       USBD_LL_CloseEP                          14 bytes     1 paths     150 ms
-PROVED       USBD_LL_FlushEP                          14 bytes     1 paths     101 ms
-PROVED       USBD_LL_StallEP                          14 bytes     1 paths     197 ms
-PROVED       USBD_LL_ClearStallEP                     14 bytes     1 paths     165 ms
-PROVED       USBD_LL_IsStallEP                        38 bytes     2 paths     291 ms
-PROVED       USBD_LL_SetUSBAddress                    14 bytes     1 paths      94 ms
-PROVED       USBD_LL_Transmit                         14 bytes     1 paths     184 ms
-PROVED       USBD_LL_PrepareReceive                   14 bytes     1 paths     188 ms
-PROVED       USBD_LL_GetRxDataSize                    12 bytes     1 paths      70 ms
+PROVED       USBD_LL_SOF                              24 bytes     3 paths     352 ms
+PROVED       USBD_LL_IsoINIncomplete                   4 bytes     1 paths      54 ms
+PROVED       USBD_LL_IsoOUTIncomplete                  4 bytes     1 paths      57 ms
+PROVED       USBD_LL_DevConnected                      4 bytes     1 paths      55 ms
+PROVED       USBD_LL_DevDisconnected                  22 bytes     1 paths     355 ms  (assuming strict-aliasing)
+PROVED       USBD_LL_Init                             92 bytes     2 paths    9861 ms
+PROVED       USBD_LL_DeInit                           14 bytes     1 paths     176 ms
+PROVED       USBD_LL_Start                            14 bytes     1 paths     146 ms
+PROVED       USBD_LL_Stop                             14 bytes     1 paths      62 ms
+PROVED       USBD_LL_OpenEP                           20 bytes     1 paths     676 ms
+PROVED       USBD_LL_CloseEP                          14 bytes     1 paths     661 ms
+PROVED       USBD_LL_FlushEP                          14 bytes     1 paths     150 ms
+PROVED       USBD_LL_StallEP                          14 bytes     1 paths     467 ms
+PROVED       USBD_LL_ClearStallEP                     14 bytes     1 paths     325 ms
+PROVED       USBD_LL_IsStallEP                        38 bytes     2 paths     320 ms
+PROVED       USBD_LL_SetUSBAddress                    14 bytes     1 paths     133 ms
+PROVED       USBD_LL_Transmit                         14 bytes     1 paths    2578 ms
+PROVED       USBD_LL_PrepareReceive                   14 bytes     1 paths    2528 ms
+PROVED       USBD_LL_GetRxDataSize                    12 bytes     1 paths      83 ms
 PROVED       usb_get_iface_state                      40 bytes     3 paths     237 ms
-PROVED       usb_set_iface_class                      48 bytes     4 paths    1107 ms  (assuming strict-aliasing)
+PROVED       usb_set_iface_class                      48 bytes     4 paths     481 ms  (assuming strict-aliasing)
 PROVED       usb_alloc_class_descriptors              32 bytes     2 paths     157 ms
-PROVED       usb_webusb_add                          196 bytes     6 paths   32182 ms  (assuming strict-aliasing)
-PROVED       usb_webusb_can_read                      24 bytes     4 paths     431 ms
-PROVED       usb_webusb_can_write                     24 bytes     4 paths     412 ms
-PROVED       usb_webusb_class_init                    80 bytes     2 paths    1414 ms
-PROVED       usb_webusb_class_deinit                  52 bytes     1 paths     142 ms
-PROVED       usb_webusb_class_setup                   76 bytes     4 paths     686 ms
-PROVED       usb_webusb_class_data_in                 28 bytes     2 paths     259 ms
-PROVED       usb_webusb_class_data_out                32 bytes     2 paths     283 ms
-PROVED       on_event_poll                            46 bytes     9 paths    1157 ms
-PROVED       on_check_read_ready                       4 bytes     1 paths     126 ms
-PROVED       on_check_write_ready                      4 bytes     1 paths     122 ms
-PROVED       on_read                                  54 bytes     3 paths     365 ms  (modulo memcpy: BOUNDED)  (assuming the library's memcpy returns its destination (freestanding))
-PROVED       on_write                                 42 bytes     3 paths     258 ms
-PROVED       usb_get_dev_descriptor                   12 bytes     1 paths      58 ms
+PROVED       usb_webusb_add                          196 bytes     6 paths   21380 ms  (assuming strict-aliasing)
+PROVED       usb_webusb_can_read                      24 bytes     4 paths     315 ms
+PROVED       usb_webusb_can_write                     24 bytes     4 paths     317 ms
+PROVED       usb_webusb_class_init                    80 bytes     2 paths    1432 ms
+PROVED       usb_webusb_class_deinit                  52 bytes     1 paths     452 ms
+PROVED       usb_webusb_class_setup                   76 bytes     4 paths     443 ms
+PROVED       usb_webusb_class_data_in                 28 bytes     2 paths     217 ms
+PROVED       usb_webusb_class_data_out                32 bytes     2 paths     245 ms
+PROVED       on_event_poll                            46 bytes     9 paths     860 ms
+PROVED       on_check_read_ready                       4 bytes     1 paths      68 ms
+PROVED       on_check_write_ready                      4 bytes     1 paths      66 ms
+PROVED       on_read                                  54 bytes     3 paths     262 ms  (modulo memcpy: BOUNDED)
+PROVED       on_write                                 42 bytes     3 paths     487 ms
+PROVED       usb_get_dev_descriptor                   12 bytes     1 paths      61 ms
 PROVED       usb_get_langid_str_descriptor            12 bytes     1 paths      58 ms
-PROVED       usb_get_manufacturer_str_descriptor      24 bytes     1 paths     213 ms  (modulo USBD_GetString: BOUNDED)
-PROVED       usb_get_product_str_descriptor           24 bytes     1 paths     218 ms  (modulo USBD_GetString: BOUNDED)
-PROVED       usb_get_serial_str_descriptor            24 bytes     1 paths     223 ms  (modulo USBD_GetString: BOUNDED)
-PROVED       usb_get_configuration_str_descriptor     28 bytes     1 paths     223 ms  (modulo USBD_GetString: BOUNDED)
-PROVED       usb_get_interface_str_descriptor         24 bytes     1 paths     219 ms  (modulo USBD_GetString: BOUNDED)
-PROVED       usb_get_bos_descriptor                   48 bytes     3 paths     288 ms
-PROVED       usb_class_init                           56 bytes     7 paths   89009 ms  (assuming strict-aliasing)
-PROVED       usb_class_deinit                         56 bytes     7 paths   87832 ms  (assuming strict-aliasing)
-PROVED       usb_class_setup                         244 bytes    27 paths    9483 ms  (assuming strict-aliasing)
-PROVED       usb_class_data_in                        56 bytes     7 paths   86671 ms  (assuming strict-aliasing)
-PROVED       usb_class_data_out                       56 bytes     7 paths   83689 ms  (assuming strict-aliasing)
-PROVED       usb_class_sof                            60 bytes     7 paths   89672 ms  (assuming strict-aliasing)
-PROVED       usb_class_get_cfg_desc                   20 bytes     1 paths      59 ms
-PROVED       usb_class_get_usrstr_desc                40 bytes     3 paths     165 ms
-PROVED       on_task_created                          14 bytes     1 paths      68 ms  (modulo memset: BOUNDED)
-PROVED       on_event_poll                            56 bytes     2 paths     414 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       on_check_read_ready                      12 bytes     1 paths     206 ms
-PROVED       OTG_HS_IRQHandler                        36 bytes     2 paths     168 ms  (modulo HAL_PCD_IRQHandler: BOUNDED)
-PROVED       OTG_HS_WKUP_IRQHandler                  128 bytes    11 paths    7679 ms
-PROVED       usb_device_init                          80 bytes     1 paths     307 ms  (modulo usb_init: BOUNDED, memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-BOUNDED      USB_CoreReset                            40 bytes   780 paths  139154 ms  loop bound (40 branches per path); 780 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e53e 0x802e552); joins body-too-large  (modulo USB_CoreInit: BOUNDED)  (as USB_CoreReset.isra.0; result not compared: no caller uses it)
-PROVED       display_ensure_refreshed                 32 bytes     8 paths     876 ms
-PROVED       display_io_init_gpio                    252 bytes     1 paths     434 ms  (modulo HAL_GPIO_Init: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       display_io_init_fmc                     148 bytes     1 paths     286 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       display_panel_identify                   72 bytes     5 paths     439 ms
-PROVED       display_panel_is_inverted               100 bytes     3 paths     245 ms
-PROVED       display_panel_init                      112 bytes     5 paths     689 ms
-PROVED       display_panel_reinit                     40 bytes     4 paths     368 ms
-PROVED       display_panel_set_little_endian          88 bytes     4 paths     305 ms
-PROVED       display_panel_set_big_endian             88 bytes     4 paths     322 ms
-PROVED       display_panel_unsleep                    56 bytes     4 paths     341 ms
-PROVED       display_panel_set_window                136 bytes     4 paths     567 ms
-PROVED       display_panel_rotate                     40 bytes     2 paths     258 ms
-PROVED       display_panel_preserve_inversion         16 bytes     3 paths     237 ms
-PROVED       set_window                               26 bytes     1 paths      80 ms
-PROVED       gfx_bitblt_check_dst_xy                  30 bytes     3 paths     387 ms
-PROVED       backlight_init                          324 bytes     5 paths    3521 ms  (modulo HAL_GPIO_Init: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       backlight_deinit                         88 bytes     3 paths     187 ms
-PROVED       backlight_set                           176 bytes     4 paths     555 ms  (modulo HAL_GPIO_Init: BOUNDED, memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       backlight_get                            16 bytes     2 paths     124 ms
-PROVED       _154a_init_seq                          312 bytes     1 paths      89 ms
+PROVED       usb_get_manufacturer_str_descriptor      24 bytes     1 paths      65 ms
+PROVED       usb_get_product_str_descriptor           24 bytes     1 paths      67 ms
+PROVED       usb_get_serial_str_descriptor            24 bytes     1 paths      65 ms
+PROVED       usb_get_configuration_str_descriptor     28 bytes     1 paths     374 ms
+PROVED       usb_get_interface_str_descriptor         24 bytes     1 paths      68 ms
+PROVED       usb_get_bos_descriptor                   48 bytes     3 paths     280 ms
+PROVED       usb_class_init                           56 bytes     7 paths   44139 ms  (assuming strict-aliasing)
+PROVED       usb_class_deinit                         56 bytes     7 paths   44432 ms  (assuming strict-aliasing)
+PROVED       usb_class_setup                         244 bytes    27 paths    7181 ms  (assuming strict-aliasing)
+PROVED       usb_class_data_in                        56 bytes     7 paths   44179 ms  (assuming strict-aliasing)
+PROVED       usb_class_data_out                       56 bytes     7 paths   43773 ms  (assuming strict-aliasing)
+PROVED       usb_class_sof                            60 bytes     7 paths   43922 ms  (assuming strict-aliasing)
+PROVED       usb_class_get_cfg_desc                   20 bytes     1 paths      61 ms
+PROVED       usb_class_get_usrstr_desc                40 bytes     3 paths     183 ms
+PROVED       on_task_created                          14 bytes     1 paths      70 ms  (modulo memset: BOUNDED)
+PROVED       on_event_poll                            56 bytes     2 paths     331 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       on_check_read_ready                      12 bytes     1 paths     187 ms
+PROVED       OTG_HS_IRQHandler                        36 bytes     2 paths     422 ms  (modulo HAL_PCD_IRQHandler: BOUNDED)
+PROVED       OTG_HS_WKUP_IRQHandler                  128 bytes    11 paths    6544 ms
+PROVED       usb_device_init                          80 bytes     1 paths    1028 ms  (modulo usb_init: BOUNDED, memcpy: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+BOUNDED      USB_CoreReset                            40 bytes   780 paths  175071 ms  loop bound (40 branches per path); 780 paths proved; induction step-failed: binary omits the source's 4-byte read of the volatile object at (r0 + 16) (step, cut at 0x802e53e 0x802e552); joins body-too-large  (modulo USB_CoreInit: BOUNDED)  (as USB_CoreReset.isra.0; result not compared: no caller uses it)
+PROVED       display_ensure_refreshed                 32 bytes     8 paths     897 ms
+PROVED       display_io_init_gpio                    252 bytes     1 paths     899 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_io_init_fmc                     148 bytes     1 paths    1004 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       display_panel_identify                   72 bytes     5 paths     368 ms
+PROVED       display_panel_is_inverted               100 bytes     3 paths     229 ms
+PROVED       display_panel_init                      112 bytes     5 paths     973 ms
+PROVED       display_panel_reinit                     40 bytes     4 paths     321 ms
+PROVED       display_panel_set_little_endian          88 bytes     4 paths     273 ms
+PROVED       display_panel_set_big_endian             88 bytes     4 paths     269 ms
+PROVED       display_panel_unsleep                    56 bytes     4 paths     231 ms
+PROVED       display_panel_set_window                136 bytes     4 paths     629 ms
+PROVED       display_panel_rotate                     40 bytes     2 paths     448 ms
+PROVED       display_panel_preserve_inversion         16 bytes     3 paths     181 ms
+PROVED       set_window                               26 bytes     1 paths      68 ms
+PROVED       gfx_bitblt_check_dst_xy                  30 bytes     3 paths     325 ms
+PROVED       backlight_init                          324 bytes     5 paths    6356 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       backlight_deinit                         88 bytes     3 paths     194 ms
+PROVED       backlight_set                           176 bytes     4 paths     368 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       backlight_get                            16 bytes     2 paths     104 ms
+PROVED       _154a_init_seq                          312 bytes     1 paths      92 ms
 PROVED       lx154a2411_gamma                        160 bytes     1 paths      69 ms
-PROVED       lx154a2411_init_seq                      96 bytes     1 paths      74 ms
-PROVED       lx154a2422_init_seq                      96 bytes     1 paths      80 ms
-PROVED       lx154a2422_gamma                        136 bytes     1 paths      71 ms
-PROVED       lx154a2422_rotate                       108 bytes     5 paths    1378 ms
-PROVED       tf15411a_init_seq                       220 bytes     1 paths      84 ms
-PROVED       tf15411a_rotate                         116 bytes     6 paths    2170 ms
-PROVED       read_display_id                          84 bytes     1 paths      67 ms  (for command in {4, 211}: all callers)
-PROVED       touch_poll_init                          16 bytes     1 paths     116 ms
-PROVED       touch_poll_deinit                         6 bytes     1 paths      73 ms
-PROVED       ft6x36_read_regs                        124 bytes     3 paths     407 ms  (modulo memset: BOUNDED)  (for reg in {0, 166}, count in {1, 7}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ft6x36_write_reg                        116 bytes     3 paths     437 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ft6x36_power_down                       148 bytes     2 paths     583 ms  (modulo HAL_GPIO_Init: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       ft6x36_power_up                         132 bytes     1 paths     323 ms  (modulo HAL_GPIO_Init: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       touch_fsm_get_event                     192 bytes    15 paths    6353 ms
-PROVED       on_task_created                          32 bytes     1 paths      79 ms  (modulo memset: BOUNDED)
-PROVED       on_event_poll                            56 bytes     2 paths     396 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
-PROVED       on_check_read_ready                      24 bytes     2 paths     255 ms
-PROVED       gfx_color16_to_color32                   48 bytes     1 paths     272 ms
-PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    2729 ms
-PROVED       gfx_bitblt_check_src_x                   24 bytes     2 paths     847 ms  (modulo dma2d_rgb565_blend_mono4: INCONCLUSIVE, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {4, 8, 16, 32}: all callers)
-PROVED       gfx_bitblt_check_dst_x                   24 bytes     2 paths     872 ms  (modulo dma2d_rgb565_blend_mono4: INCONCLUSIVE, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {16, 32}: all callers)
-PROVED       dma2d_accessible                         28 bytes     3 paths     177 ms
-PROVED       dma2d_error_handler                      32 bytes     1 paths     114 ms
-PROVED       DMA2D_SetConfig                         144 bytes     6 paths    2889 ms
-PROVED       get_sector_and_offset                    88 bytes     7 paths    2982 ms
-PROVED       erase_sector                             40 bytes     1 paths     176 ms
+PROVED       lx154a2411_init_seq                      96 bytes     1 paths      92 ms
+PROVED       lx154a2422_init_seq                      96 bytes     1 paths      85 ms
+PROVED       lx154a2422_gamma                        136 bytes     1 paths      78 ms
+PROVED       lx154a2422_rotate                       108 bytes     5 paths     634 ms
+PROVED       tf15411a_init_seq                       220 bytes     1 paths      81 ms
+PROVED       tf15411a_rotate                         116 bytes     6 paths     984 ms
+PROVED       read_display_id                          84 bytes     1 paths      61 ms  (for command in {4, 211}: all callers)
+PROVED       i2c_bus_open                            372 bytes    14 paths   30276 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       i2c_bus_close                            32 bytes     4 paths     336 ms
+PROVED       i2c_bus_submit                           72 bytes     7 paths    2124 ms  (modulo i2c_bus_head_continue: BOUNDED)  (assuming strict-aliasing)
+PROVED       i2c_bus_abort                            76 bytes     6 paths    2054 ms
+PROVED       i2c_packet_status                        14 bytes     1 paths     153 ms
+PROVED       i2c_packet_wait                          20 bytes     6 paths    4005 ms
+PROVED       i2c_bus_ptr_valid                        48 bytes     5 paths     768 ms
+PROVED       i2c_bus_timer_callback                   90 bytes     9 paths    3567 ms  (modulo i2c_bus_head_continue: BOUNDED)
+BOUNDED      i2c_bus_head_continue                   418 bytes     2 paths  300510 ms  time limit; 2 paths proved; induction budget: time limit (base case, cut at 0x802fd86 0x802fe58); joins no-join  (assuming strict-aliasing)
+PROVED       i2c_bus_deinit                          124 bytes     5 paths    1753 ms
+PROVED       i2c_bus_remove_packet                    66 bytes    12 paths    6031 ms  (assuming strict-aliasing)
+BOUNDED      I2C1_EV_IRQHandler                      364 bytes   120 paths  300391 ms  time limit; 120 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8030222 0x80302ba); joins no-join  (modulo i2c_bus_head_continue: BOUNDED)  (assuming strict-aliasing)
+PROVED       I2C1_ER_IRQHandler                      116 bytes    64 paths   36024 ms  (modulo i2c_bus_head_continue: BOUNDED)  (assuming strict-aliasing)
+PROVED       touch_poll_init                          16 bytes     1 paths      59 ms
+PROVED       touch_poll_deinit                         6 bytes     1 paths      59 ms
+PROVED       ft6x36_read_regs                        124 bytes     3 paths    1052 ms  (modulo memset: BOUNDED)  (for reg in {0, 166}, value != 0 (an object's address), count in {1, 7}: all callers)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_write_reg                        116 bytes     3 paths     436 ms  (modulo memset: BOUNDED)  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_power_down                       148 bytes     2 paths    4307 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       ft6x36_power_up                         132 bytes     1 paths     154 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       touch_fsm_get_event                     192 bytes    15 paths    3509 ms
+PROVED       on_task_created                          32 bytes     1 paths      70 ms  (modulo memset: BOUNDED)
+PROVED       on_event_poll                            56 bytes     2 paths     167 ms  (assuming stack-protector: nothing changes __stack_chk_guard while the function runs)
+PROVED       on_check_read_ready                      24 bytes     2 paths     239 ms
+PROVED       gfx_color16_to_color32                   48 bytes     1 paths     165 ms
+PROVED       gfx_color16_blend_a8                     70 bytes     1 paths    5655 ms
+PROVED       gfx_bitblt_check_src_x                   24 bytes     2 paths    1543 ms  (modulo dma2d_rgb565_blend_mono4: INCONCLUSIVE, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {4, 8, 16, 32}: all callers)
+PROVED       gfx_bitblt_check_dst_x                   24 bytes     2 paths    1533 ms  (modulo dma2d_rgb565_blend_mono4: INCONCLUSIVE, dma2d_rgb565_copy_mono4: BOUNDED)  (for pixel_bits in {16, 32}: all callers)
+PROVED       dma2d_accessible                         28 bytes     3 paths     153 ms
+PROVED       dma2d_error_handler                      32 bytes     1 paths      93 ms
+PROVED       DMA2D_SetConfig                         144 bytes     6 paths    2542 ms
+PROVED       get_sector_and_offset                    88 bytes     7 paths    2425 ms  (for sector_out != 0 (an object's address), offset_out != 0 (an object's address): all callers)
+PROVED       erase_sector                             40 bytes     1 paths     181 ms
 PROVED       default_handler                           4 bytes     1 paths       0 ms  (assembly: every instruction is the source's)
-PROVED       __aeabi_llsl                             12 bytes     3 paths     127 ms  (library: 64-bit shift left)
-BOUNDED      memcpy                                   12 bytes    16 paths     146 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy)
-BOUNDED      memset                                   12 bytes    16 paths     161 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memset)
-BOUNDED      memcmp                                   12 bytes    40 paths      93 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcmp)
-BOUNDED      strlen                                   12 bytes    40 paths      76 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: strlen)
-BOUNDED      __aeabi_memcpy                           12 bytes    16 paths     142 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
-BOUNDED      __aeabi_memcpy4                          12 bytes    16 paths     146 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcpy (run-time ABI))
-BOUNDED      __aeabi_memclr                           12 bytes    16 paths     160 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
-BOUNDED      __aeabi_memclr4                          12 bytes    24 paths     144 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: clearing memory)
+PROVED       __aeabi_llsl                             12 bytes     3 paths     132 ms  (library: 64-bit shift left)
+BOUNDED      memcpy                                   12 bytes    16 paths     146 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: memcpy)
+BOUNDED      memset                                   12 bytes    16 paths     160 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: memset)
+BOUNDED      memcmp                                   12 bytes    40 paths      55 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: memcmp)
+BOUNDED      strlen                                   12 bytes    40 paths      37 ms  loop bound (40 branches per path); 40 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  (library: strlen)
+BOUNDED      __aeabi_memcpy                           12 bytes    16 paths     138 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memcpy4                          12 bytes    16 paths     142 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: memcpy (run-time ABI))
+BOUNDED      __aeabi_memclr                           12 bytes    16 paths     160 ms  work limit; 16 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: clearing memory)
+BOUNDED      __aeabi_memclr4                          12 bytes    24 paths     128 ms  work limit; 24 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair  [constant time on the explored paths only]  (library: clearing memory)
 PROVED       strncmp                                  36 bytes     9 paths       3 ms  (library: strncmp)
-SKIPPED      core/embed/sys/i2c_bus/stm32f4/i2c_bus.c: core/embed/sys/i2c_bus/stm32f4/i2c_bus.c:79: initializer element is not a compile-time constant
 ASM-LINT     startup_init.c:243 in reset_handler: inline asm could be written in C (`mov`): use plain C arithmetic
 ASM-LINT     cmsis_gcc.h:988 in __RBIT: inline asm could be written in C (`rbit`): use a bit-reversal loop (compilers recognise it), or __builtin_bitreverse32(x) with clang
 
-functions:       519 proved, 66 bounded, 0 mismatched, 5 inconclusive, 18 unsupported
-constant time:   3 proved, 1 bounded, 0 violations, 0 not established
+functions:       545 proved, 58 bounded, 0 mismatched, 6 inconclusive, 12 unsupported
+constant time:   2 proved, 6 bounded, 0 violations, 2 not established
 hazards:         1 function(s) access memory below the stack pointer: unsafe if an exception is taken there (-v lists them, --strict-stack makes them mismatches)
-                 of the proved, 303 rest only on proved functions; 216 call a function that is not
+                 of the proved, 347 rest only on proved functions; 198 call a function that is not
 inline asm:      2 statements could be written in C (not counted in the score)
-                 31 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
-source coverage:  78.2%  (7472 of 9560 statements and branches proved)
+                 37 results assume strict aliasing as compilers implement it (-fno-strict-aliasing, --standard-aliasing: see --help)
+source coverage:  83.4%  (8277 of 9921 statements and branches proved)
   23 more statements have no code: a constant condition rules them out (-v lists them)
-  1 source file(s) could not be read: what they define is not in these figures
-binary coverage:  45.1%  (55503 of 123008 code bytes proved)
-  4547 of the proved bytes are constants among the code, equal to the source's
+binary coverage:  49.3%  (60608 of 123000 code bytes proved)
+  4580 of the proved bytes are constants among the code, equal to the source's
   vectortable.o                                                   1.2%  (5 of 432)
   display_utils.o                                               100.0%  (72 of 72)
   gfx_bitblt.o                                                  100.0%  (12 of 12)
-  gfx_bitblt_rgb565.o                                            76.3%  (450 of 590)
+  gfx_bitblt_rgb565.o                                            75.9%  (448 of 590)
   gfx_color.o                                                     0.0%  (0 of 116)
   rsod.o                                                         96.9%  (2323 of 2397)
   error_handling.o                                              100.0%  (42 of 42)
   strutils.o                                                     96.9%  (253 of 261)
-  image.o                                                        62.6%  (893 of 1427)
+  image.o                                                        84.8%  (1207 of 1423)
   rsod_special.o                                                100.0%  (24 of 24)
   flash_utils.o                                                  98.4%  (240 of 244)
   tinflate.o                                                     82.6%  (1323 of 1601)
   blake2s.o                                                      99.6%  (4500 of 4520)
   chacha_drbg.o                                                  97.7%  (512 of 524)
-  chacha_merged.o                                                98.4%  (1392 of 1414)
+  chacha_merged.o                                                99.6%  (1408 of 1414)
   curve25519-donna-32bit.o                                       41.5%  (1848 of 4454)
   curve25519-donna-helpers.o                                      0.0%  (0 of 576)
   ed25519.o                                                      97.8%  (528 of 540)
   ed25519-donna-impl-base.o                                      77.3%  (1636 of 2116)
   modm-donna-32bit.o                                             39.9%  (1052 of 2634)
   memzero.o                                                     100.0%  (4 of 4)
-  sha2.o                                                         54.7%  (2048 of 3746)
+  sha2.o                                                         57.9%  (2170 of 3746)
   bootui.o                                                       92.5%  (468 of 506)
-  main.o                                                         91.4%  (938 of 1026)
+  main.o                                                         77.4%  (794 of 1026)
   ui_helpers.o                                                   96.2%  (100 of 104)
-  wf_firmware_update.o                                           31.7%  (604 of 1908)
+  wf_firmware_update.o                                           98.7%  (1884 of 1908)
   wf_wipe_device.o                                               97.2%  (210 of 216)
   wf_get_features.o                                              93.5%  (58 of 62)
   wf_initialize.o                                                93.5%  (58 of 62)
   wf_ping.o                                                      94.9%  (74 of 78)
-  wf_bootloader.o                                                96.2%  (456 of 474)
+  wf_bootloader.o                                                96.6%  (456 of 472)
   wf_empty_device.o                                              97.7%  (172 of 176)
   wf_auto_update.o                                               96.9%  (124 of 128)
   wf_host_control.o                                              98.1%  (263 of 268)
   codec_v1.o                                                     98.8%  (638 of 646)
   wire_iface_usb.o                                               98.6%  (276 of 280)
-  protob.o                                                       71.3%  (1082 of 1518)
+  protob.o                                                       90.0%  (1366 of 1518)
   fw_check.o                                                     98.9%  (374 of 378)
   version_check.o                                                95.9%  (284 of 296)
   pb_common.o                                                    91.2%  (726 of 796)
-  pb_decode.o                                                    64.4%  (2404 of 3734)
+  pb_decode.o                                                    62.9%  (2350 of 3734)
   pb_encode.o                                                    95.1%  (1864 of 1960)
   stm32f4xx_hal_cortex.o                                        100.0%  (36 of 36)
   stm32f4xx_hal_flash.o                                         100.0%  (516 of 516)
   stm32f4xx_hal_flash_ex.o                                      100.0%  (382 of 382)
-  stm32f4xx_hal_gpio.o                                           41.5%  (324 of 780)
+  stm32f4xx_hal_gpio.o                                          100.0%  (780 of 780)
   stm32f4xx_hal_pcd.o                                            40.2%  (892 of 2220)
   stm32f4xx_hal_pcd_ex.o                                        100.0%  (70 of 70)
   stm32f4xx_hal_pwr.o                                           100.0%  (138 of 138)
@@ -690,18 +701,18 @@ binary coverage:  45.1%  (55503 of 123008 code bytes proved)
   startup_init.o                                                 70.1%  (404 of 576)
   systask.o                                                      75.3%  (888 of 1180)
   system.o                                                       42.6%  (167 of 392)
-  systick.o                                                      51.0%  (254 of 498)
-  systimer.o                                                     43.2%  (190 of 440)
+  systick.o                                                     100.0%  (494 of 494)
+  systimer.o                                                     99.5%  (436 of 438)
   sysevent.o                                                     64.8%  (754 of 1164)
   system.o                                                      100.0%  (176 of 176)
   usb_class_webusb.o                                            100.0%  (720 of 720)
   usb.o                                                          87.5%  (1694 of 1936)
   usbd_conf.o                                                    99.6%  (920 of 924)
   usbd_core.o                                                   100.0%  (694 of 694)
-  usbd_ctlreq.o                                                  39.4%  (382 of 970)
+  usbd_ctlreq.o                                                  99.5%  (965 of 970)
   usbd_ioreq.o                                                  100.0%  (102 of 102)
   usb_config.o                                                   68.8%  (176 of 256)
-  stm32f4xx_ll_usb.o                                             99.0%  (2074 of 2094)
+  stm32f4xx_ll_usb.o                                             99.1%  (2074 of 2092)
   display_nofb.o                                                100.0%  (256 of 256)
   display_driver.o                                               84.5%  (240 of 284)
   display_io.o                                                   98.0%  (398 of 406)
@@ -711,7 +722,7 @@ binary coverage:  45.1%  (55503 of 123008 code bytes proved)
   lx154a2411.o                                                  100.0%  (254 of 254)
   lx154a2422.o                                                  100.0%  (338 of 338)
   tps61043.o                                                     98.7%  (592 of 600)
-  i2c_bus.o                                                       0.0%  (0 of 2116)
+  i2c_bus.o                                                      83.1%  (1764 of 2122)
   ft6x36.o                                                       97.9%  (948 of 968)
   touch_poll.o                                                   99.0%  (382 of 386)
   dma2d_bitblt.o                                                 61.9%  (1344 of 2172)
@@ -732,66 +743,66 @@ binary coverage:  45.1%  (55503 of 123008 code bytes proved)
   flash_layout.o                                                100.0%  (72 of 72)
 code by source directory:
   (no source function)           2.9%  (1422 of 49236 bytes, 14 object(s))
-  core/vendor/trezor-crypto/ed25519-donna  49.1%  (5064 of 10320 bytes, 5 object(s))
-  core/vendor/trezor-crypto  80.3%  (7064 of 8794 bytes, 4 object(s))
-  core/vendor/micropython/lib/stm32lib/STM32F4xx_HAL_Driver/Src  76.0%  (5724 of 7528 bytes, 12 object(s))
-  core/vendor/nanopb  76.9%  (4994 of 6490 bytes, 3 object(s))
-  core/embed/io/usb/stm32  84.4%  (4512 of 5346 bytes, 6 object(s))
-  core/embed/projects/bootloader/workflow  59.9%  (2019 of 3372 bytes, 9 object(s))
-  core/embed/io/gfx  96.9%  (2323 of 2397 bytes, 1 object(s))
-  core/embed/projects/bootloader  93.7%  (2164 of 2310 bytes, 5 object(s))
-  core/embed/io/gfx/bitblt/stm32  61.9%  (1344 of 2172 bytes, 1 object(s))
-  core/embed/sys/i2c_bus/inc/sys   0.0%  (0 of 2116 bytes, 1 object(s))
-  core/embed/io/display/st-7789  97.1%  (1716 of 1768 bytes, 4 object(s))
-  core/embed/sys/task/stm32  70.4%  (1231 of 1748 bytes, 3 object(s))
-  core/vendor/micropython/lib/uzlib  82.6%  (1323 of 1601 bytes, 1 object(s))
-  core/embed/projects/bootloader/protob  71.3%  (1082 of 1518 bytes, 1 object(s))
-  core/embed/sec/image  62.6%  (893 of 1427 bytes, 1 object(s))
-  core/vendor/trezor-crypto/chacha20poly1305  98.4%  (1392 of 1414 bytes, 1 object(s))
-  core/embed/sys/startup/stm32  66.5%  (836 of 1258 bytes, 2 object(s))
-  core/embed/io/display/st-7789/panels 100.0%  (1238 of 1238 bytes, 4 object(s))
-  core/embed/sys/task  64.8%  (754 of 1164 bytes, 1 object(s))
-  core/embed/io/touch/ft6x36  97.9%  (948 of 968 bytes, 1 object(s))
-  core/embed/projects/bootloader/wire  98.7%  (914 of 926 bytes, 2 object(s))
-  core/embed/sys/mpu/stm32f4 100.0%  (698 of 698 bytes, 1 object(s))
-  core/vendor/trezor-storage  98.4%  (608 of 618 bytes, 1 object(s))
-  core/embed/io/backlight/stm32  98.7%  (592 of 600 bytes, 1 object(s))
-  core/embed/io/gfx/bitblt  76.3%  (450 of 590 bytes, 1 object(s))
-  core/embed/sys/startup/stm32f4  70.1%  (404 of 576 bytes, 1 object(s))
-  core/embed/sec/random_delays/stm32  97.4%  (559 of 574 bytes, 1 object(s))
-  core/embed/sys/flash/stm32f4  98.2%  (552 of 562 bytes, 2 object(s))
-  core/embed/sys/time/inc/sys  51.0%  (254 of 498 bytes, 1 object(s))
-  core/embed/sys/time/stm32  43.2%  (190 of 440 bytes, 1 object(s))
-  core/embed/sec/unit_properties/stm32  99.1%  (426 of 430 bytes, 1 object(s))
-  core/embed/io/touch  99.0%  (382 of 386 bytes, 1 object(s))
-  core/embed/sec/monoctr/stm32f4  73.8%  (254 of 344 bytes, 1 object(s))
-  core/embed/rtl  97.4%  (295 of 303 bytes, 2 object(s))
-  core/embed/io/usb  68.8%  (176 of 256 bytes, 1 object(s))
-  core/embed/sys/linker  31.0%  (78 of 252 bytes, 1 object(s))
-  core/embed/sys/flash  98.4%  (240 of 244 bytes, 1 object(s))
-  core/embed/sys/rng/inc/sys 100.0%  (160 of 160 bytes, 1 object(s))
-  core/embed/io/gfx/inc/io   9.4%  (12 of 128 bytes, 2 object(s))
-  core/embed/sys/pvd/stm32  96.7%  (116 of 120 bytes, 1 object(s))
-  core/embed/io/display 100.0%  (72 of 72 bytes, 1 object(s))
-  core/embed/sec/rsod 100.0%  (24 of 24 bytes, 1 object(s))
-  core/embed/sys/stack/stm32   0.0%  (0 of 18 bytes, 1 object(s))
-  core/embed/io/notify 100.0%  (2 of 2 bytes, 1 object(s))
-  core/embed/sec/secret/stm32f4 100.0%  (2 of 2 bytes, 1 object(s))
+  vendor/trezor-crypto/ed25519-donna  49.1%  (5064 of 10320 bytes, 5 object(s))
+  vendor/trezor-crypto          81.7%  (7186 of 8794 bytes, 4 object(s))
+  vendor/micropython/lib/stm32lib/STM32F4xx_HAL_Driver/Src  82.1%  (6180 of 7526 bytes, 12 object(s))
+  vendor/nanopb                 76.1%  (4940 of 6490 bytes, 3 object(s))
+  embed/io/usb/stm32            95.3%  (5095 of 5346 bytes, 6 object(s))
+  embed/projects/bootloader/workflow  97.9%  (3299 of 3370 bytes, 9 object(s))
+  embed/io/gfx                  96.9%  (2323 of 2397 bytes, 1 object(s))
+  embed/projects/bootloader     87.4%  (2020 of 2310 bytes, 5 object(s))
+  embed/io/gfx/bitblt/stm32     61.9%  (1344 of 2172 bytes, 1 object(s))
+  embed/sys/i2c_bus/inc/sys     83.1%  (1764 of 2122 bytes, 1 object(s))
+  embed/io/display/st-7789      97.1%  (1716 of 1768 bytes, 4 object(s))
+  embed/sys/task/stm32          70.4%  (1231 of 1748 bytes, 3 object(s))
+  vendor/micropython/lib/uzlib  82.6%  (1323 of 1601 bytes, 1 object(s))
+  embed/projects/bootloader/protob  90.0%  (1366 of 1518 bytes, 1 object(s))
+  embed/sec/image               84.8%  (1207 of 1423 bytes, 1 object(s))
+  vendor/trezor-crypto/chacha20poly1305  99.6%  (1408 of 1414 bytes, 1 object(s))
+  embed/sys/startup/stm32       66.5%  (836 of 1258 bytes, 2 object(s))
+  embed/io/display/st-7789/panels 100.0%  (1238 of 1238 bytes, 4 object(s))
+  embed/sys/task                64.8%  (754 of 1164 bytes, 1 object(s))
+  embed/io/touch/ft6x36         97.9%  (948 of 968 bytes, 1 object(s))
+  embed/projects/bootloader/wire  98.7%  (914 of 926 bytes, 2 object(s))
+  embed/sys/mpu/stm32f4        100.0%  (698 of 698 bytes, 1 object(s))
+  vendor/trezor-storage         98.4%  (608 of 618 bytes, 1 object(s))
+  embed/io/backlight/stm32      98.7%  (592 of 600 bytes, 1 object(s))
+  embed/io/gfx/bitblt           75.9%  (448 of 590 bytes, 1 object(s))
+  embed/sys/startup/stm32f4     70.1%  (404 of 576 bytes, 1 object(s))
+  embed/sec/random_delays/stm32  97.4%  (559 of 574 bytes, 1 object(s))
+  embed/sys/flash/stm32f4       98.2%  (552 of 562 bytes, 2 object(s))
+  embed/sys/time/inc/sys       100.0%  (494 of 494 bytes, 1 object(s))
+  embed/sys/time/stm32          99.5%  (436 of 438 bytes, 1 object(s))
+  embed/sec/unit_properties/stm32  99.1%  (426 of 430 bytes, 1 object(s))
+  embed/io/touch                99.0%  (382 of 386 bytes, 1 object(s))
+  embed/sec/monoctr/stm32f4     73.8%  (254 of 344 bytes, 1 object(s))
+  embed/rtl                     97.4%  (295 of 303 bytes, 2 object(s))
+  embed/io/usb                  68.8%  (176 of 256 bytes, 1 object(s))
+  embed/sys/linker              31.0%  (78 of 252 bytes, 1 object(s))
+  embed/sys/flash               98.4%  (240 of 244 bytes, 1 object(s))
+  embed/sys/rng/inc/sys        100.0%  (160 of 160 bytes, 1 object(s))
+  embed/io/gfx/inc/io            9.4%  (12 of 128 bytes, 2 object(s))
+  embed/sys/pvd/stm32           96.7%  (116 of 120 bytes, 1 object(s))
+  embed/io/display             100.0%  (72 of 72 bytes, 1 object(s))
+  embed/sec/rsod               100.0%  (24 of 24 bytes, 1 object(s))
+  embed/sys/stack/stm32          0.0%  (0 of 18 bytes, 1 object(s))
+  embed/io/notify              100.0%  (2 of 2 bytes, 1 object(s))
+  embed/sec/secret/stm32f4     100.0%  (2 of 2 bytes, 1 object(s))
 most unproved code, by object with source:
   build/bootloader/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.o   2606 bytes unproved  (41.5% proved)
-  build/bootloader/embed/sys/i2c_bus/stm32f4/i2c_bus.o   2116 bytes unproved  (0.0% proved)
-  build/bootloader/vendor/trezor-crypto/sha2.o   1698 bytes unproved  (54.7% proved)
   build/bootloader/vendor/trezor-crypto/ed25519-donna/modm-donna-32bit.o   1582 bytes unproved  (39.9% proved)
-  build/bootloader/vendor/nanopb/pb_decode.o   1330 bytes unproved  (64.4% proved)
+  build/bootloader/vendor/trezor-crypto/sha2.o   1576 bytes unproved  (57.9% proved)
+  build/bootloader/vendor/nanopb/pb_decode.o   1384 bytes unproved  (62.9% proved)
   build/bootloader/vendor/micropython/lib/stm32lib/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd.o   1328 bytes unproved  (40.2% proved)
-  build/bootloader/embed/projects/bootloader/workflow/wf_firmware_update.o   1304 bytes unproved  (31.7% proved)
   build/bootloader/embed/io/gfx/bitblt/stm32/dma2d_bitblt.o    828 bytes unproved  (61.9% proved)
-  build/bootloader/embed/io/usb/stm32/usbd_ctlreq.o    588 bytes unproved  (39.4% proved)
   build/bootloader/vendor/trezor-crypto/ed25519-donna/curve25519-donna-helpers.o    576 bytes unproved  (0.0% proved)
-  build/bootloader/embed/sec/image/image.o    534 bytes unproved  (62.6% proved)
   build/bootloader/vendor/trezor-crypto/ed25519-donna/ed25519-donna-impl-base.o    480 bytes unproved  (77.3% proved)
+  build/bootloader/embed/sys/task/sysevent.o    410 bytes unproved  (64.8% proved)
+  build/bootloader/embed/sys/i2c_bus/stm32f4/i2c_bus.o    358 bytes unproved  (83.1% proved)
+  build/bootloader/embed/sys/startup/stm32/bootutils.o    300 bytes unproved  (60.3% proved)
+  build/bootloader/embed/sys/task/stm32/systask.o    292 bytes unproved  (75.3% proved)
 no source function (not verified): 14 object(s), 49236 bytes: build/bootloader/embed/sys/startup/stm32f4/vectortable.o (432), build/bootloader/rust/thumbv7em-none-eabihf/release/libtrezor_lib.a(trezor_lib-8518e7e5f7365e83.trezor_lib.72e97f77ce7bdd3b-cgu.0.rcgu.o) (45378), build/bootloader/rust/thumbv7em-none-eabihf/release/libtrezor_lib.a(compiler_builtins-c23b7e72b2301e22.compiler_builtins.b2dfb3f46fcf9a60-cgu.0.rcgu.o) (2300), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-errno.o) (12), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-abs.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-strncmp.o) (36), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-strncpy.o) (38), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-strnlen.o) (24), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-explicit_bzero.o) (4), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard/libc_nano.a(libc_a-bzero.o) (8), /nix/store/n6qhvpsx5ldqazhmx5lc9lyjdbmq8zj2-gcc-arm-embedded-13.3.rel1/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard/libgcc.a(_popcountsi2.o) (40), build/bootloader/vendor/trezor-crypto/ed25519-donna/ed25519-donna-32bit-tables.o (280), ...
-initialised data: 113 objects compared, 0 differ
+initialised data: 115 objects compared, 0 differ
 core:            ARMv7E-M, FPv4-SP FPU, from --cpu
 compiler:        GCC: (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614; rustc version 1.88.0-nightly (2da29dbe8 2025-04-14)
 declared flags:  GNU C11 13.3.1 20240614 -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 -mtune=cortex-m4 -march=armv7e-m+fp -g3 -Os -std=gnu11 -fno-common -fsingle-precision-constant -fdata-sections -ffunction-sections -ffreestanding -fstack-protector-strong -ftrivial-auto-var-init=zero
@@ -805,6 +816,6 @@ source read as:  GCC 13.3.1, v7E-M, optimising for size, __STDC_VERSION__ 201112
 aliasing:        strict, as GCC and clang implement it (default; -fno-strict-aliasing if the code was built so)
 linker stubs:    14 (each proved to be a jump to its target; a call to one is a call to the target)
 library trusted: __aeabi_ldivmod (20 bytes), __aeabi_uldivmod (20 bytes), __popcountsi2 (40 bytes) (results that rest on these names rest on code that was not verified)
-score:           61.6 / 100
+score:           66.4 / 100
 verdict:         no difference found
-not in binary:   962 source functions (11101 statements and branches) have no code in this image: not verified, not counted (-v lists them)
+not in binary:   1020 source functions (11101 statements and branches) have no code in this image: not verified, not counted (-v lists them)

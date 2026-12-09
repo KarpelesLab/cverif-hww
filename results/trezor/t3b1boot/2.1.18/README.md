@@ -1,21 +1,21 @@
 # trezor/t3b1boot 2.1.18
 
-Verified on 2026-12-08 with cverif 0.1.8.
+Verified on 2026-12-09 with cverif 0.1.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 553 proved, 62 bounded, 7 inconclusive, 18 unsupported |
-| code bytes proved | 60250 of 106801 (56.4%) |
-| source statements and branches proved | 7983 of 9994 (79.9%) |
-| initialised data | 36 objects compared, 0 differ |
+| functions | 557 proved, 65 bounded, 6 inconclusive, 12 unsupported |
+| code bytes proved | 58183 of 106484 (54.6%) |
+| source statements and branches proved | 7573 of 9951 (76.1%) |
+| initialised data | 117 objects compared, 0 differ |
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (5 marks placed; 60 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 1 bounded, 4 proved.
+Claims: 6 bounded, 2 inconclusive, 3 proved.
 
 
 ## Chain of evidence
@@ -29,7 +29,7 @@ Claims: 1 bounded, 4 proved.
 | bundle | 105 translation units linked into the firmware (from the link map the build wrote); 8 linked inputs without C source (Rust, toolchain libraries, embedded binaries) |
 | toolchain | arm-none-eabi-gcc (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614 |
 | extract | code at 0xc010400, 130048 bytes; every published byte is in a section of the ELF verified |
-| verify | cverif on the published bytes, 7 flag group(s); see [functions.tsv](functions.tsv) and [cverif/](cverif/) |
+| verify | cverif on the published bytes, 1 flag group(s); see [functions.tsv](functions.tsv) and [cverif/](cverif/) |
 
 Source files verified against: [sources.tsv](sources.tsv) (sha256 of each file the compiler read).
 

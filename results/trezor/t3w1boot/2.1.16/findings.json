@@ -25,7 +25,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "Read as secure code (-mcmse)",
-   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. cverif 0.1.8 takes `-mcmse` itself (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`)."
+   "summary": "Every unit is built with `-mcmse`, for which GCC predefines `__ARM_FEATURE_CMSE` as 3; the STM32U5 headers select the secure peripheral aliases and the secure-only code on it. cverif takes `-mcmse` itself (0.1.8 on; from 0.1.10 each unit's own command line through `--compile-commands`) (from 2026-12-05 to 0.1.8, `verify.py` passed `-D__ARM_FEATURE_CMSE=3`)."
   },
   {
    "id": "sigmask",
@@ -40,19 +40,20 @@
    "kind": "coverage",
    "severity": "info",
    "confidence": "high",
-   "title": "Verified with cverif 0.1.8",
-   "summary": "cverif 0.1.8 (one flag group, core Cortex-M33): 876 functions proved (790 with 0.1.5), 73.6% of the C source's statements and branches (70.4%), 44.6% of the counted code bytes (41.7%), the rest being mostly Rust. The assembly units (`vectortable.S`) are read now (with 0.1.5 the bundle's preprocessed copies kept `-g3` `#define` lines and cverif skipped them): `default_handler`, `ensure_thread_mode`, `BusFault_Handler` and the other handlers it aliases are proved; `reset_handler`, `UNSUPPORTED` with 0.1.5 on its `msr` instruction, is proved too. Units not read: `trustzone.c` and `i2c_bus.c` (`&PERIPH->REG` in a static initializer, KarpelesLab/cverif#72). `secret_keys.c` and `storage_salt.c` are read since 2026-12-08: `sec/secret_keys.h` includes `<../vendor/mldsa-native/mldsa/params.h>`, which GCC finds through the `vendor/trezor-crypto` symbolic link (to `../../crypto`), and the source bundle lacked it until the bundle export copied such files where a lexical lookup finds them (`core/vendor/vendor/...`, see sources.tsv); with 0.1.5 and the first 0.1.8 run they were not verified. Not verified: 23 functions `UNSUPPORTED` (27): naked functions and inline assembly (`clear_unused_stack`, `call_with_new_stack`, `jump_to_vectbl`, the fault handlers, `system_emergency_rescue`, `scheduler_pendsv`'s `MSR control`, `systask_exit_fault`'s `MRS control_ns`, `display_refresh_rate_config`'s `ldrex`); six system-timer functions on a `volatile uint64_t` (KarpelesLab/cverif#73), and `LTDC_ER_IRQHandler`, which identical-code folding made a branch to `LTDC_IRQHandler` (`b.w` at `0xc036944`) that reaches them; `backup_ram_erase_protected` (a volatile access wider than 4 bytes); `ble_process_rx_msg`, `ble_loop` and `ble_set_name` (a nested designator for a bit-field in `ble_send_advertising_on`, KarpelesLab/cverif#93); `gfx_color32_gradient_a4` (its static `cache` not located). 10 `INCONCLUSIVE` (prover gave up, among them `battery_ocv` and `battery_ocv_slope`; `USBD_StdDevReq` is an internal error, KarpelesLab/cverif#71), 114 `BOUNDED`. With 0.1.8 the mismatches go from 35 to 1; gone, each function now proved, bounded or (`LTDC_ER_IRQHandler`) unsupported: the STM32 HAL's `__weak` callbacks compared instead of the drivers' (`HAL_PCD_*`, `HAL_SPI_*Callback`, `HAL_LTDC_LineEventCallback`, `LTDC_ER_IRQHandler`; KarpelesLab/cverif#18), the 64-bit `boot_command_t` (`bootargs_init`, `bootargs_set`, `reboot_to_off`, `reboot_with_rsod`; KarpelesLab/cverif#19), the battery model's fused multiply-adds, which C allows (`calc_ocv`, `calc_soc_from_ocv`, `calc_ocv_slope`, `battery_rint`, `battery_meas_to_ocv`, now proved; `battery_ocv`, `battery_ocv_slope` inconclusive; KarpelesLab/cverif#25), `ble_write`'s 6-byte `memcpy` call (KarpelesLab/cverif#23), and the Rust `compiler_builtins` memory wrappers `memcpy`/`memset`/`memmove`/`__aeabi_mem*` (counterexamples wrapping round the address space). The data difference is `sigmask` (above), as with 0.1.5."
+   "title": "Verified with cverif 0.1.10, one run for all units",
+   "summary": "cverif 0.1.10 verified all units in one run with `--compile-commands` (each unit with its own command line; 0.1.8 ran one flag group), core Cortex-M33: 933 functions proved (876 with 0.1.8, 790 with 0.1.5), 80.2% of the C source's statements and branches (73.6%), 49.5% of the counted code bytes (44.6%), the rest being mostly Rust; 180 initialised-data objects compared (178), the one difference is `sigmask` (above). No unit is skipped: `trustzone.c` and `i2c_bus.c`, unread with 0.1.8 (`&PERIPH->REG` in a static initializer, KarpelesLab/cverif#72), are read, and `tz_init`, `tz_configure_sram`, the `i2c_bus_*` functions and the I2C interrupt handlers are proved (`i2c_bus_ev_handler`, `i2c_bus_head_continue` `BOUNDED`). Proved now: the six system-timer functions on a `volatile uint64_t` and `SysTick_Handler` (#73), `ble_process_rx_msg`, `ble_loop`, `ble_set_name` (a nested designator for a bit-field, #93), `USBD_StdDevReq` (internal error, #71), `fb_queue_take` (0.1.8's mismatch, a counterexample with `rix == FRAME_BUFFER_COUNT`, undefined behaviour), and 19 functions `BOUNDED` with 0.1.8. Lost: `secret_key_present`, proved with 0.1.8, is `BOUNDED` (path limit, also on its own): the binary keeps `slot` in `r2` across the call to `secret_is_slot_valid`, which GCC knows leaves `r2` alone (`-fipa-ra`). Not verified: 15 functions `UNSUPPORTED` (23): naked functions and inline assembly (`clear_unused_stack`, `call_with_new_stack`, `jump_to_vectbl`, the fault handlers, `PendSV_Handler`, `system_emergency_rescue`, `scheduler_pendsv`'s `MSR control`, `systask_exit_fault`'s `MRS control_ns`, `display_refresh_rate_config`'s `ldrex`, and `LTDC_ER_IRQHandler`, which identical-code folding made a branch to `LTDC_IRQHandler`), `backup_ram_erase_protected` and now `backup_ram_write` (the assignment of a structure to a `volatile` one, `slot->header = header`, `backup_ram.c:259`; `backup_ram_write` was `BOUNDED`), `gfx_color32_gradient_a4` (its static `cache` not located). 11 `INCONCLUSIVE` (10; prover gave up, among them `battery_ocv`, `battery_ocv_slope`, `sha512_Transform`; `memzero` is inconclusive as a constant-time claim, see `constant-time`), 95 `BOUNDED` (114). One mismatch (1), a new cverif false alarm (`single-precision-constant`)."
   },
   {
-   "id": "fb-queue-index",
+   "id": "single-precision-constant",
    "kind": "mismatch-triage",
    "severity": "info",
-   "verdict": "unspecified-behaviour",
    "confidence": "high",
-   "title": "fb_queue_take: counterexample has rix == FRAME_BUFFER_COUNT",
-   "summary": "The counterexample's queue has `rix == 2` with `FRAME_BUFFER_COUNT == 2`, so `queue->entries[queue->rix]` is past the array and lands on `rix` itself (`r0 + 4`): undefined behaviour. `rix` is only ever set by `(rix + 1) % FRAME_BUFFER_COUNT` or reset to 0.",
+   "verdict": "cverif-false-alarm",
+   "cverif_issue": 126,
+   "title": "npm1300_i2c_callback: cverif ignores -fsingle-precision-constant",
+   "summary": "`npm1300_calculate_report` (inlined into `npm1300_i2c_callback`) passes `1024.0 / ntc_adc - 1` to `logf` (`npm1300.c:709`). The Trezor core build passes `-fsingle-precision-constant`, so GCC types `1024.0` as `float` and computes in single precision (`vcvt.f32.s32`, `vdiv.f32`, `vsub.f32` at `0xc03cf58`-`0xc03cf72`); cverif ignores the option and computes in `double`, rounding to `float` at the end. The counterexample is `ntc_adc = 380`: `1024.0f / 380 - 1` is `0x3fd8ed24` (the binary), `(float)(1024.0 / 380 - 1)` is `0x3fd8ed23` (cverif's source). The binary is right for the flags it was built with; reproduced and filed as KarpelesLab/cverif#126. `BOUNDED` with 0.1.8, which did not reach the call.",
    "functions": [
-    "fb_queue_take"
+    "npm1300_i2c_callback"
    ]
   },
   {
@@ -61,7 +62,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "No constant-time violation in the bootloader",
-   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.8, `ECRYPT_keysetup` (key setup of the ChaCha-based random generator), `memzero` and `sha256_Transform` are proved constant time; `sha512_Transform` is constant time on every path explored before the time limit. With 0.1.5 the one violation reported was `memzero` passing secret memory to newlib's `explicit_bzero` (whose timing depends on alignment and length only), gone with 0.1.8."
+   "summary": "The bootloader holds no signing key or PIN. With cverif 0.1.10, all units in one run, the claims follow the secrets into every unit: `ECRYPT_keysetup` (key setup of the ChaCha-based random generator) and `sha256_Transform` are proved constant time; `sha512_Transform` is inconclusive (prover gave up; constant time on the explored paths with 0.1.8), `memzero` rests on newlib's `explicit_bzero`, whose code has no source here (proved with 0.1.8, which did not follow it), and the Rust `compiler_builtins` memory wrappers (`memcpy`, `memset`, `memmove`, `__aeabi_mem*`) are bounded. No violation (as with 0.1.8; with 0.1.5 the one violation reported was `memzero` passing secret memory to `explicit_bzero`)."
   }
  ]
 }
