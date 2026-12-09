@@ -140,6 +140,10 @@ def run_group(i, g, a, image, outdir):
         cmd += ["--fpu", image["fpu"]]
     if os.environ.get("HWW_WORK_LIMIT"):
         cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
+    # cverif's per-function wall-clock safety net (300 s by default) ends functions before
+    # their work limit when the machine is loaded (64 jobs): results then depend on the load.
+    # A wider net leaves the decision to --work-limit, which gives the same result anywhere.
+    cmd += ["--time-limit", os.environ.get("HWW_TIME_LIMIT", "1800")]
     timeout = os.environ.get("HWW_TIMEOUT", "1800")
     if timeout not in ("", "0"):
         cmd += ["--timeout", timeout]

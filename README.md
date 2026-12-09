@@ -99,6 +99,7 @@ submodules, Nix).
 | `HWW_JOBS` | cverif's parallel jobs (and build jobs) | all cores |
 | `HWW_TIMEOUT` | deadline of each cverif flag group, seconds; functions unfinished at it are `BOUNDED`; 0: none | 1800 |
 | `HWW_WORK_LIMIT` | cverif's effort budget per function (`--work-limit`); lower: faster, more `BOUNDED` | cverif's (500000) |
+| `HWW_TIME_LIMIT` | cverif's per-function wall-clock safety net (`--time-limit`); wide, so that the deterministic work limit decides even on a loaded machine | 1800 |
 | `HWW_CACHE` | cverif `--cache` directory: an interrupted or extended run keeps what finished | none |
 | `HWW_VERIFY_ARGS` | extra `lib/hww/verify.py` options, e.g. `--keep` to merge again the groups already run with the same command (after a change to the merge) | none |
 | `HWW_CT_SPECS` | constant-time specs to apply instead of the target's `CT_SPECS` (empty: none) | the target's |
