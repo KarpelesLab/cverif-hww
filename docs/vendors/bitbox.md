@@ -198,8 +198,20 @@ target). Two things needed help:
   (objects on its command line and members of its archives) that define a function the ELF
   has; `linkmap.py` counts those bytes as "C, link-time optimised". Cross-unit inlining
   means a function's code may hold other units' functions; cverif reads all units in one run.
+- *Rust, for cverif's Rust support (0.2.2 and later).* `cargo` is wrapped too (CMake's
+  `find_program` finds the wrapper first on `PATH`); the wrapper is Python, because `sh`
+  drops the `CFLAGS_thumbv7em-none-eabi` variable the build sets for the `cc` crate (a shell
+  wrapper made ctaes compile without its flags, and the image differ). After the build the
+  logged `cargo rustc ... --crate-type=staticlib` runs again as it ran (directory, environment)
+  with `--message-format=json`; the library must be unchanged (nothing is rebuilt). With it,
+  `cargo metadata` of the manifest and `rustc --print cfg` with the build's `RUSTFLAGS`.
+  `lib/container/export_rust.py` copies every package directory the messages name (123-140
+  packages: the workspace, `external/vendor`, and the `core`/`alloc`/`compiler_builtins`
+  sources of `-Zbuild-std`) and the build scripts' out dirs into the bundle (`bundle/rust/`).
+  `verify.py` then passes `--cargo-messages`, `--cargo-metadata` (paths moved under the
+  bundle's `root/`), `--cargo-crate bitbox02_rust_c` and `--rust-cfg` to the first run.
 
-Results of the run (cverif not yet: see below):
+Results of the run:
 
 | | v9.30.0 Multi | v9.30.0 Bitcoin-only |
 |---|---|---|
@@ -218,6 +230,41 @@ most of the UI; the C covers the platform, drivers (ASF4), USB/U2F, screen primi
 and the secure-chip layers (ATECC608 via cryptoauthlib, Optiga Trust M), plus secp256k1-zkp,
 fatfs and ctaes compiled through Cargo. Not linked from source: the QTouch libraries (closed
 Microchip blobs), newlib/libgcc, and Rust's `compiler_builtins`.
+
+### Test verification (cverif 0.2.3, not committed)
+
+`bitbox/bitbox02-multi 9.30.0` was verified end to end with cverif 0.2.3 (2026-12-19, 32 jobs,
+the C in 5 runs of at most 32 units; the published results wait for the pin to move). 513
+functions proved, 206 bounded, 27 inconclusive, 39 mismatches, 77 unsupported; 10.6 % of the
+image's code bytes proved (the C is about a quarter of the image). Not triaged one by one; the
+mismatches seen fall in classes that come from the build, not from a difference:
+
+- *Link-time optimisation.* A function's code holds what GCC inlined from other units
+  (`screen_process*` calls `malloc` where the source calls `waiting_create`/`screensaver_create`;
+  `calib_*` no longer call `atca_trace`; `usb_frame_process`, `_timeout_cb`, `atecc_model`,
+  `optiga_crypt_hmac_verify`, `ifx_i2c_tl_transceive`, `util_utf8_*`), more so when the
+  callee's unit is in another of the 5 runs. 12 `static _render` functions (one per UI
+  component) are mismatched on their indirect call targets. Variables LTO made local
+  (`usb_processing`, `_frame_buffer`, `screen_front_color`, ...) "could not be located": most
+  of the 77 unsupported.
+- *Argument ranges GCC derived from every call site* of a static function: `__NVIC_EnableIRQ`
+  and friends (CMSIS) lose their `IRQn >= 0` test, `_rand_sync_read_data` (only called with 8
+  and 32) loses its loop for `n_bits > 32`, `gpio_set_pin_*`, `mbedtls_md_*` (never called
+  with `NULL`). cverif takes such a function as callable with any argument.
+- `secp256k1_*.constprop.0` clones whose interface cverif could not determine; `atecc.c`'s
+  `__attribute__((cleanup))` is not modelled (unsupported).
+
+**cverif limitations met** (reported to the coordinator, not filed):
+
+- *Rust refused*: `--cargo-messages` fails with "ambiguous Cargo library 'hex_conservative'
+  from multiple packages" when two versions of one crate are linked (hex-conservative 0.2.1
+  and 1.0.1 here), with or without `--cargo-metadata`; a two-crate project reproduces it.
+  `verify.py` then runs the C without Rust and records the refusal in `merged.json` (`rust`).
+- *Memory*: cverif holds every unit's reading before it verifies; with the SAMD51 device
+  headers that is ~1.3 GB a unit, so the 150 units do not fit one run under the 96 GB cap
+  (aborted before any function started, also with 0.1.20 and 0.2.2). `HWW_MAX_UNITS=32`
+  splits them, at the cost of cross-unit knowledge.
+- `src/qtouch/qtouch.c` is skipped: GCC's range designator `[0 ... N - 1]`.
 
 Not done: the bootloader (stage0 and stage1: no published image outside the intermediate
 firmware releases), releases before v9.28.0 (other make commands and build directory).
