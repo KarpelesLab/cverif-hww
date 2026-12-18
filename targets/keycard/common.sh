@@ -275,21 +275,24 @@ kc_official_build() {
         [ -s "$src/build/$b" ] || die "the official build left no build/$b"
     done
     # The vendor's check: the firmware hash of the build, as the CI computes it for the sha256 file.
+    # The bootloader's 64-byte key at offset 588 is random in every build (the CI's too): its
+    # sha256 is compared with that key zeroed on both sides.
     local got want
     if [ "$KC_KIND" = firmware ]; then
         got=$(hwwpy keycard fwhash "$src/build/$KC_BIN")
+        want=$(jq -r .published_hash "$RUN/published/published.json")
     else
-        got=$(sha256 "$src/build/$KC_BIN")
+        got=$(hwwpy keycard keyless "$src/build/$KC_BIN")
+        want=$(hwwpy keycard keyless "$RUN/published/image.bin")
     fi
-    want=$(jq -r .published_hash "$RUN/published/published.json")
     jq -n --arg got "$got" --arg want "$want" --arg bin "$KC_BIN" --arg tc "$(basename "$tc")" \
         --arg cmake "$(cmake --version | head -1)" --arg uv "$KC_UV_VERSION" \
         '{file: $bin, hash: $got, published_hash: $want, reproduces: ($got == $want), toolchain: $tc, cmake: $cmake, uv: $uv}' \
         >"$RUN/official.json"
     if [ "$got" = "$want" ]; then
-        log "official build: build/$KC_BIN has the published hash ($got)"
+        log "official build: build/$KC_BIN has the published image's hash ($got$([ "$KC_KIND" = firmware ] || echo ", key zeroed"))"
     else
-        warn "official build: build/$KC_BIN hash $got, the release's sha256 file gives $want"
+        warn "official build: build/$KC_BIN hash $got, the published image's is $want"
     fi
     touch "$RUN/official.ok"
 }

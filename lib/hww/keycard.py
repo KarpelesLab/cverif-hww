@@ -2,6 +2,7 @@
 
     keycard.py image IMAGE --out DIR --kind firmware|bootloader --code-addr HEX [--hash HEX]
     keycard.py fwhash IMAGE
+    keycard.py keyless IMAGE
 
 Layout of both (stm32/STM32H573VITX_FLASH.ld, tools/common.py): the Cortex-M33 vector table
 (FW_IV_SIZE = 588 bytes, 147 entries), then section .header: 64 bytes at offset 588 (firmware:
@@ -20,6 +21,8 @@ local build gives, up to its own test signature or random key, zeroed the same w
 the one given. Also checks the vector table: initial stack pointer in RAM, reset handler a
 Thumb address inside the image.
 fwhash: prints the firmware hash of IMAGE.
+keyless: prints the sha256 of IMAGE with the 64 bytes at offset 588 zeroed (for the bootloader,
+whose key there is random in the CI's build and in any rebuild).
 
 Only the Python standard library is used, and the files are read as data.
 """
@@ -102,13 +105,16 @@ def main():
     p.add_argument("--kind", choices=["firmware", "bootloader"], required=True)
     p.add_argument("--code-addr", required=True, type=lambda s: int(s, 16))
     p.add_argument("--hash")
-    p = sub.add_parser("fwhash")
-    p.add_argument("image")
+    for c in ("fwhash", "keyless"):
+        sub.add_parser(c).add_argument("image")
     a = ap.parse_args()
     with open(a.image, "rb") as f:
         img = f.read()
     if a.cmd == "fwhash":
         print(fw_hash(img))
+        return
+    if a.cmd == "keyless":
+        print(hashlib.sha256(zeroed(img)).hexdigest())
         return
     facts = image(img, a.kind, a.code_addr, a.hash)
     os.makedirs(a.out, exist_ok=True)
