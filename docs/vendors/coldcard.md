@@ -2,7 +2,8 @@
 
 Repository: <https://github.com/Coldcard/firmware>. Facts below were checked against
 `master` at commit `fab5f64a` (2026-11-17), the release tag `2026-09-30T2026-v5.6.3`
-(commit `3e32e32a`), and the published files of that release. Research date: 2026-12-04.
+(commit `3e32e32a`), and the published files of that release. Research date: 2026-12-04;
+targets written and run 2026-12-19, section 7.
 
 **Verdict: feasible for the bootloader, partial value for the main firmware.** The
 bootloader is plain C for a Cortex-M4, published byte for byte in the repository (with the
@@ -10,6 +11,10 @@ vendor's disassembly listing) and inside every factory DFU: a small, high-value 
 main firmware reproduces with `make repro`, but most of the wallet logic is MicroPython
 bytecode, which cverif cannot verify; cverif covers the C under it (the MicroPython VM,
 libngu crypto, Coldcard's C modules).
+
+**Status (2026-12-19): four targets written, all reproduce** (section 7): the bootloaders
+byte for byte with Arm GCC 10.3-2021.10, which their published ELF's `.comment` points to;
+the main firmware with the vendor's `make repro`.
 
 ## 1. Devices, MCUs, published images
 
@@ -107,23 +112,30 @@ trust; how it is protected on the device was not reviewed here).
   `stm32/dockerfile.build`, runs `stm32/repro-build.sh` in it on a read-only copy of the tree,
   rebuilds, signs with key 0, and compares with the published file (`check-repro`), ending
   with "You have built a bit-for-bit identical copy".
-- Environment: `alpine:3.16.0` plus `gcc-arm-none-eabi` and `newlib-arm-none-eabi` from
-  **Alpine edge/testing**, and Python packages from `requirements.txt` at build time. The
-  toolchain is therefore not pinned: it is whatever Alpine serves when the image is built.
-  This is the weakest point of the repro, and it may stop working when Alpine moves on.
-  `SOURCE_DATE_EPOCH` is taken from the DFU file name.
+- Environment: `alpine:3.16.0` plus `gcc-arm-none-eabi` and `newlib-arm-none-eabi` with
+  **Alpine edge/testing** added as a repository, and Python packages from `requirements.txt`
+  at build time. The toolchain is therefore not pinned by the Dockerfile. In practice
+  (checked 2026-12-19) edge/testing no longer has these packages (`gcc-arm-none-eabi` is in
+  edge/community, 16.2.0), so apk takes them from v3.16's own community repository, a frozen
+  set: `gcc-arm-none-eabi-11.2.0-r2`, `newlib-arm-none-eabi-4.2.0.20211231-r1`,
+  `binutils-arm-none-eabi-2.38-r0`, which is what the published 5.6.3 and 1.5.3Q were built
+  with (they reproduce). Should edge/testing get the package again, the build would silently
+  change compiler. `SOURCE_DATE_EPOCH` is taken from the DFU file name.
 - Build system: MicroPython's stm32 port (`external/micropython`, Coldcard's fork) with board
   directories from `stm32/`, frozen Python from `shared/` via `FROZEN_MANIFEST`, libngu.
 - Reproducibility: claimed and automated by the vendor. WalletScrutiny
   (<https://old.walletscrutiny.com/hardware/coldcardMk4>) reports Mk4 v5.4.1 (2025-02-20) and
   Edge v6.3.5X (2025-02-28) as reproducible. The current page
   (<https://walletscrutiny.com/hardware/coldcardMk4/>, dated 2026-10-30, version 5.6.3) shows
-  verdict `sourceavailable` and no newer build result. Not rebuilt here.
+  verdict `sourceavailable` and no newer build result. Rebuilt here: section 7.
 - Bootloader: **no documented reproducible build**. The release binary, its `.lss` listing
   (`arm-none-eabi-objdump -h -S`, with all symbols) and the commit it was built from are
-  committed; the compiler version is not recorded. For cverif this matters less than for a
-  hash comparison: cverif needs the source, the flags and the function addresses, and the
-  `.lss` gives the vendor's own symbol table for the published bytes.
+  committed; the compiler version is not recorded. It can be inferred: the `.lss` section
+  table gives `.comment` a size of 73 bytes for every release from 3.0.3 (2022) to 3.3.0
+  and Q 1.0.0 to 1.1.0, which is exactly `GCC: (GNU Arm Embedded Toolchain 10.3-2021.10)
+  10.3.1 20210824 (release)` (10-2020-q4-major gives 77), and the release build's `-Werror`
+  rules out gcc 11 and later (`-Warray-parameter` on `ae_hmac32` in `ae.c`). With Arm's
+  10.3-2021.10 the bootloaders come out byte-identical (section 7).
 
 ## 5. Language split
 
@@ -201,3 +213,72 @@ July 2026 produced seeds with poor entropy, fixed in 5.6.0 / 1.5.0Q / 4.2.0 / 6.
 the kind of defect that source verification does not catch by itself (the source was wrong),
 but it shows where the security-relevant code lives; the advisory's technical background
 should be read before choosing which functions to report on first.
+
+## 7. Targets: `coldcard/mk4-bootloader`, `coldcard/q1-bootloader`, `coldcard/mk`, `coldcard/q1`
+
+Written 2026-12-19 (`targets/coldcard/`, `lib/hww/coldcard.py`). They differ from the plan
+above where the facts allowed more: the bootloaders reproduce, so they are verified like
+every other target (the build's own map and ELF), not from the vendor's `.lss`.
+
+No container engine is needed: builds run in a user namespace with bubblewrap (`bwrap`). The
+build's paths are fixed inside it (`/build/firmware`, `/work/src`, `/tmp/checkout`), so the
+bundle names no host path.
+
+Common to all four (`t_fetch`):
+
+- `releases/signatures.txt` is downloaded from `master` and its clear-signature checked with
+  gpg against Coinkite's key, fetched from keys.openpgp.org and accepted only with primary
+  fingerprint `4589779ADFC14F3327534EA8A3A31BAD5A2A5B10` (the key `stm32/shared.mk`'s
+  `sign-release` uses, "Peter D. Gray").
+- Every DFU is downloaded from `coldcard.com/downloads` and must have the sha256 the signed
+  list gives; `coldcard.py dfu` splits it (DfuSe prefix and target sizes, suffix CRC).
+
+### Bootloaders
+
+| step | what the target does |
+|---|---|
+| `t_releases` | the tags `mk4-bootloader-<ver>` / `q-bootloader-<ver>` |
+| `t_fetch` | `releases/<ver>.txt`, `releases/<ver>/bootloader.{bin,lss}` from `master`, the two files checked against the `.txt`; then the factory DFUs of the line (`-mk-`/`-mk4-` or `-q1-`, newest first) until one whose `0x08000000` element is that `bootloader.bin`: that element is the published image (3.3.0: `2026-09-30T2026-v5.6.3-mk-coldcard-factory.dfu`; Q 1.1.0: `2026-09-30T2025-v1.5.3Q-q1-coldcard-factory.dfu`) |
+| `t_source` | the tag; its commit must start with the short commit the `.txt` gives (`git=master@e35f60ed`); MicroPython's `lib/stm32lib` and `lib/cmsis` for the ST headers |
+| `t_build` | `stm32/<dir>/Makefile` with the `release` target's flags (`CFLAGS += -DRELEASE=1 -Werror`, then `all`), without its bookkeeping (`code-committed`, the commercial-font check, `capture`), the version string's `BUILD_TIME`, branch and commit from the `.txt`, the committed generated `assets/*screens.c` and `ae_config.h` used as committed (`make -o`); Arm GNU Toolchain 10.3-2021.10 (sha256-pinned tarball from developer.arm.com, section 4) |
+| `t_extract` | the element is the image (no header, no signature: the root of trust); the version string must be in it; compared byte for byte with the build; transplant at `0x08000000` |
+
+Results (cverif 0.2.3 test runs, not committed: results are pinned to an older cverif):
+
+| target | version | build | cverif |
+|---|---|---|---|
+| `coldcard/mk4-bootloader` | 3.3.0 | byte-identical (also 3.2.1) | 300 proved, 44 bounded, 87 inconclusive, 26 unsupported, 2 mismatch; 63.2% of code bytes (1800 s deadline, loaded machine) |
+| `coldcard/q1-bootloader` | 1.1.0 | byte-identical (also 1.0.4) | 384 proved, 40 bounded, 11 inconclusive, 23 unsupported, 2 mismatch; 82.2% of code bytes (1800 s deadline) |
+
+Both mismatches, in both bootloaders, are cverif false alarms (not filed yet):
+
+- `flash_save_ae_serial`: the flash-programming routine `flash_burn` is in `.ramfunc`
+  (copied to SRAM at `0x2009e000`), so the linker reaches it through a long-branch veneer
+  (`__flash_burn_veneer`: `ldr.w pc, [pc]` with `0x2009e001`). cverif does not follow the
+  veneer to the RAM function ("binary calls __flash_burn_veneer where the source is
+  executing `isb`").
+- `uECC_vli_modMult_fast` (micro-ecc): after `bl uECC_vli_mult` the binary uses `r0` as the
+  `product` pointer (`mov r1, r0`), relying on GCC's interprocedural register allocation
+  (`-fipa-ra`: `uECC_vli_mult`, inline assembly, is known not to change `r0`); cverif takes
+  `r0` as clobbered by the call.
+
+The first runs also showed two bundle gaps, fixed in `export_bundle.py`: `sigheader.h` is a
+symlink (`stm32/mk4-bootloader/sigheader.h -> ../sigheader.h`) that GCC lists under its
+target's name (7 units were skipped), and `startup.S` uses symbols given as
+`-Wa,--defsym,...` (now written into the preprocessed text as `.set`).
+
+### Main firmware
+
+| step | what the target does |
+|---|---|
+| `t_releases` | the `<ts>-v<ver>-<hw>-coldcard.dfu` names of the signed list (`mk`: from 5.5.0, the line was named `mk4` before; `q1`); edge releases (`6.6.2X`, `6.6.2QX`) are listed too |
+| `t_fetch` | the DFU (sha256 from the signed list); one element at `0x08020000` |
+| `t_source` | the tag is the file name up to the version (`2026-09-30T2026-v5.6.3`); `VERSION_STRING` of `stm32/<line>-Makefile` at the tag must be the version. No metadata names a commit |
+| `t_build` | `make -f MK-Makefile repro` (`Q1-Makefile`) as its recipe runs: the environment is Alpine's 3.16.0 minirootfs (sha256-pinned; what `alpine:3.16.0` holds) with `stm32/dockerfile.build`'s `RUN` commands run in it (bubblewrap, mapped to root, with network; kept in `work/cache/coldcard-build-env/<dockerfile hash>/`, its packages in `env.json`); then `sh src/stm32/repro-build.sh <ver> <hw> <Makefile>` from `/work` with the checkout read-only at `/work/src` and the output at `/work/built`, as the invoking user, with network (the script clones the submodules and pip-installs `cli/`). The compiler, archiver and assembler calls are recorded on the way (ccwrap) and the bundle is exported from `/tmp/checkout` before the namespace ends. MicroPython links with `ld` itself: the linked units come from its `firmware.map` (`export_bundle.py --map --link-dir`); libngu's cifra is a partial link (`gcc -r` into `hack_lib_cifra.o`), whose inputs are taken by the input sections the map gives it |
+| `t_extract` | `coldcard.py firmware`: magic, `firmware_length` = element size, `hw_compat` (`0x28` Mk4\|Mk5, `0x10` Q), version = the file name's, sha256d over the image without the signature, and the secp256k1 signature against `stm32/keys/<pubkey_num>.pubkey.pem` (key 1). `unsigned.bin` zeroes the header's timestamp (signit writes the time of signing), `pubkey_num` and signature, and must equal the build's `firmware-signed.bin` treated the same way (the vendor's `check-repro` masks the whole header). Transplant at `0x08020000`: not in a section are the `0xff` padding and the 128-byte header at `0x08023f80` (checked above); `.ARM.exidx` (8 bytes after `.text`) is not in the image (`objcopy -j .text -j .data`), so the transplanted ELF holds the image's bytes there |
+
+What the image is made of (5.6.3, from the link map): 51% MicroPython frozen bytecode
+(`frozen_content.c`, data to cverif: the wallet logic), 48% C (414884 bytes of code), 0.5%
+assembly, 0.2% libgcc. The bundle has 282 units (Q 1.5.3Q: 283): MicroPython's VM and
+runtime, its stm32 port, the ST HAL, libngu (secp256k1, cifra, bech32, base58, ...),
+Coldcard's C modules and board files.
