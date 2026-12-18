@@ -12,10 +12,11 @@ and out of scope.
 **Verdict: feasible, partial value, like Coldcard's main firmware.** The image format is
 trivial (a 2048-byte signature header in front of the build output, checked here against the
 published build hash), and the vendor documents a Docker build that reproduces it. But the
-wallet logic is MicroPython (about 39k lines of `.py`, frozen as bytecode), and part of the
-native code is Rust (UR codec, firmware-header checks); cverif covers the MicroPython VM, the
-C crypto (trezor-crypto), LVGL, drivers and Foundation's C modules. The bootloader (C) is not
-published as an image.
+wallet logic is MicroPython (about 39k lines of `.py`, frozen as bytecode), which cverif does
+not verify. cverif covers the native code: the MicroPython VM, the C crypto (trezor-crypto),
+LVGL, drivers and Foundation's C modules, and, since cverif 0.2.2 reads Rust, the Rust
+library too (UR/QR codecs, firmware-header checks). The bootloader (C) is not published as
+an image.
 
 ## 1. Devices, MCU, published images
 
@@ -89,9 +90,10 @@ the file minus its first 2048 bytes hashes to `352969c6…ee88`, the published b
 
 - **Python** (out of scope): `ports/stm32/boards/Passport/modules/` (434 files, about 39k
   lines): UI flows, PSBT parsing and signing logic, multisig and miniscript, backups, settings.
-- **Rust** (out of scope): `extmod/foundation-rust` (about 2.4k lines of first-party code plus
-  crates `foundation-ur`, `foundation-urtypes`, `foundation-firmware`, `bitcoin_hashes`,
-  `minicbor`): UR/QR codecs, firmware-header parsing, secp256k1 glue.
+- **Rust** (in scope with cverif ≥ 0.2.2): `extmod/foundation-rust` (about 2.4k lines of
+  first-party code plus crates `foundation-ur`, `foundation-urtypes`, `foundation-firmware`,
+  `bitcoin_hashes`, `minicbor`): UR/QR codecs, firmware-header parsing, secp256k1 glue. It is
+  a small part of the image, but it parses untrusted input (QR codes from the camera).
 - **C** (in scope): the MicroPython VM and stm32 port, ST HAL, `extmod/trezor-firmware`
   (vendored trezor-crypto: BIP-32/39, secp256k1, hashes), `extmod/foundation` (BIP-39 helpers,
   QR decoding with quirc, image conversion), the board code (about 5.7k lines: camera, display,
@@ -108,9 +110,9 @@ image, neither of which exists.
 | `t_releases` | GitHub releases `v*` (not `-beta-*`) with `v*-passport.bin` |
 | `t_fetch` | download the signed file and `v*-build-hash`; check sha256 against the release body and digests |
 | `t_source` | clone the tag (MicroPython tree, vendored libraries, no submodules); record the commit |
-| `t_build` | `just build-docker` and `just build-firmware color` unmodified; then the instrumented rebuild in the same image with `arm-none-eabi-gcc`/`ar` wrapped; Cargo builds the Rust library separately (its objects are unverified) |
+| `t_build` | `just build-docker` and `just build-firmware color` unmodified; then the instrumented rebuild in the same image with `arm-none-eabi-gcc`/`ar` wrapped, recording `cargo build --message-format=json` and `cargo metadata` for the Rust library (`extmod/foundation-rust`, built with `lto = "fat"`) |
 | `t_extract` | new `fwimage.py passport` parser: header fields, strip 2048 bytes, compare with the local `firmware-COLOR.bin` and the build hash; code at `0x08040800` (color) or `0x08020800` (mono); `cpu` = `cortex-m7` with FPv5 double precision |
-| `t_verify`, `t_report` | as usual; report Rust and frozen-bytecode bytes separately |
+| `t_verify`, `t_report` | C and Rust sources; report frozen-bytecode bytes separately |
 
 Expected difficulties:
 
@@ -121,6 +123,7 @@ Expected difficulties:
 - Same MicroPython caveat as Coldcard; the coverage figure has to be read over C.
 - The device is no longer sold; updates continue (2.4.0 in December 2026).
 
-**Priority: medium-low.** After the Coldcard and Specter targets: same MicroPython situation,
-plus Rust in the native part and an unpinned compiler; the bootloader, the valuable part, is
-not published.
+**Priority: medium-low.** After the Coldcard and Specter targets: same MicroPython situation
+and an unpinned compiler; the bootloader, the valuable part, is not published. (Revised
+2026-12-19: the Rust library is now in scope, which does not change the ranking, as it is
+small next to the Python.)

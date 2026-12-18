@@ -6,10 +6,12 @@ published 4.0.2 Bitcoin-only file. Research date: 2026-12-04.
 
 **Verdict: possible, low priority.** The application image can be extracted from the release
 file and matches the vendor's published build hash (checked here), and the build is
-reproduced by WalletScrutiny. But the MCU is a Chinese security MCU with closed parts, the
-bootloader is closed and travels inside the release file, most of the wallet logic is Rust,
-and the build is heavy and only loosely pinned. cverif would cover the C side: FreeRTOS,
-drivers, UI, secure-element drivers, the BIP-39/SLIP-39 code and the firmware-update code.
+reproduced by WalletScrutiny. Since cverif 0.2.2 reads Rust as well as C, the Rust wallet
+logic (transaction parsing, signing, address generation) is in scope too, which makes the
+image far more interesting than the C side alone. But the MCU is a Chinese security MCU with
+closed parts, the bootloader is closed and travels inside the release file, and the build is
+heavy, uses a nightly Rust and is only loosely pinned. (Revised 2026-12-19 for cverif's Rust
+support; the facts above are from 2026-12-04.)
 
 ## 1. Device, MCU, published images
 
@@ -128,19 +130,22 @@ Rough line counts at `master`: about 130k lines of first-party C and headers in 
 of Rust in `rust/`, and about 730k lines of vendored C in `external/` (LVGL, SQLite, FreeRTOS,
 cryptoauthlib, cJSON, ctaes, FatFs, safec, the MH1903 drivers and USB stack).
 
-- **Rust** (out of scope): per `README.md`, "most of the blockchain-related functionality …
-  including transaction signing, address generation, and cryptographic operations"
-  (`rust/apps/*`, `rust/keystore`, `rust/rust_c`). Its dependency tree includes
-  `secp256k1-sys` (libsecp256k1 in C, compiled by the `cc` crate), so some C ends up inside the
-  Rust static library.
+- **Rust** (in scope with cverif ≥ 0.2.2, through `--cargo-messages`/`--cargo-metadata`):
+  per `README.md`, "most of the blockchain-related functionality … including transaction
+  signing, address generation, and cryptographic operations" (`rust/apps/*`, `rust/keystore`,
+  `rust/rust_c`). Its dependency tree includes `secp256k1-sys` (libsecp256k1 in C, compiled
+  by the `cc` crate), so some C ends up inside the Rust static library. The build uses a
+  nightly toolchain (`rust-toolchain`), whose `rust-src` cverif needs for the standard
+  library code in the image.
 - **C** (in scope): FreeRTOS and tasks, drivers (`src/driver`, including the secure-element
   drivers such as `drv_atecc608b.c`), key storage and settings (`src/managers/keystore.c`),
   BIP-39 and SLIP-39 (`src/crypto/bips`, `src/crypto/slip39`), firmware and bootloader update
   (`src/boot_update.c`), USB/WebUSB protocol, the LVGL UI and its assets.
 - **Closed**: the bootloader, `MH1903_QRDecodeLib.a`, the MCU's ROM, the SE firmware.
 
-Best cverif targets: `src/managers/keystore.c`, the SE drivers, SLIP-39/BIP-39, and the
-update path (`boot_update.c`), which decides what gets written to the bootloader area.
+Best cverif targets: the Rust signing and transaction-display code (`rust/apps/bitcoin`,
+`rust/keystore`), `src/managers/keystore.c`, the SE drivers, SLIP-39/BIP-39, and the update
+path (`boot_update.c`), which decides what gets written to the bootloader area.
 
 ## 6. Plan for `targets/keystone/keystone3-btc.sh` (and `-multi`, `-cypherpunk`)
 
@@ -151,15 +156,16 @@ update path (`boot_update.c`), which decides what gets written to the bootloader
 | `t_source` | clone tag `<ver>` with public submodules (skip `keystone3-firmware-release`); the tag is lightweight and no commit is published, so record the resolved commit only |
 | `t_build` | `python3 build.py -e production -t <edition>` in `keystonehq/keystone3_baker:1.0.2`, compare `mh1903.bin` with the release's source checksum; instrumented rebuild with wrappers for `arm-none-eabi-gcc`/`ar` (CMake and Cargo's `cc` crate) |
 | `t_extract` | new `fwimage.py keystone3` parser: header, QuickLZ decompression (level 3, 16 KiB blocks; about 60 lines of Python), both header hashes, split at the aligned boot-update record; `code.bin` at `0x01081000`; the boot-update record reported as unverified (closed bootloader); `cpu` = `cortex-m4` with FPv4, hard-float |
-| `t_verify`, `t_report` | as usual; report Rust and closed bytes separately |
+| `t_verify`, `t_report` | C and Rust sources (cverif `--cargo-messages`, `--cargo-metadata`); report closed bytes separately |
 
 Expected difficulties:
 
 - The **bootloader is closed** and the release file carries a new one each time; nothing in
   this pipeline can say anything about it, and the signature check that protects the device
   is in it.
-- Most of the wallet logic is Rust; as for BitBox02, C objects from `cc` inside the Rust
-  static library need special handling in the bundle exporter.
+- Most of the wallet logic is Rust: the instrumented build must also record `cargo build
+  --message-format=json` and `cargo metadata` for cverif; as for BitBox02, C objects from `cc`
+  inside the Rust static library need special handling in the bundle exporter.
 - Build environment: unpinned tools, a mutable image tag, a nightly Rust, network access during
   the build, and a large memory footprint. Old releases may not rebuild identically; the
   fallback is `--discover` with the bundle.
