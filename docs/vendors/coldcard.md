@@ -282,3 +282,24 @@ What the image is made of (5.6.3, from the link map): 51% MicroPython frozen byt
 assembly, 0.2% libgcc. The bundle has 282 units (Q 1.5.3Q: 283): MicroPython's VM and
 runtime, its stm32 port, the ST HAL, libngu (secp256k1, cifra, bech32, base58, ...),
 Coldcard's C modules and board files.
+
+Results (cverif 0.2.3 test runs, not committed):
+
+| target | version | build | cverif |
+|---|---|---|---|
+| `coldcard/mk` | 5.6.3 | `check-repro`: bit-for-bit identical (header masked); element identical with timestamp, `pubkey_num` and signature zeroed | 2469 proved, 205 bounded, 144 inconclusive, 30 unsupported, 6 mismatch; 83.0% of code bytes; 10084 initialised objects compared, 2 issues (5400 s deadline, loaded machine) |
+
+The image being the build's byte for byte, a mismatch here is cverif's reading of the source,
+not a difference between the published code and its source. Not triaged in full yet:
+
+- `__kernel_tanf`, `log1pf` (MicroPython's libm): 1-ULP differences in the returned float.
+  MicroPython builds with `-fsingle-precision-constant`, which cverif may not model (double
+  constants read as double): to check.
+- `Reset_Handler`: two assembly files define it, the CMSIS `startup_stm32l4s5xx.s` (weak) and
+  MicroPython's `resethandler.s` (the one the map links); cverif compared the CMSIS one.
+- `mp_stack_check`: "binary returns without calling nlr_jump" after `bl
+  mp_raise_recursion_depth` (declared `NORETURN`); `socket_setsockopt`: the target of an
+  indirect call; `mp_vfs_lookup_path`: a return value; `mp_sys_implementation_obj`: one byte
+  of a qstr-valued item. To triage.
+- Not read: `c-modules/aes256ctr/aes_256_ctr.s` (Coldcard's AES-CTR in assembly), whose
+  first line is a `#` comment, which GNU as allows and cverif refuses.
