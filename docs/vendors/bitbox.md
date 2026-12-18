@@ -5,12 +5,15 @@ checked against `master` at commit `20f799a8` (2026-12-03), tags `firmware/v9.27
 (`391864cd`) and `firmware/v9.29.0` (`0e94aae3`), and the published release files.
 Research date: 2026-12-04. Targets written and run 2026-12-19 (section 6).
 
-**Verdict: feasible, with the best release metadata of the four, but only part of the
-image is C.** The image format is trivial (a 588-byte signature prefix on the build output),
+**Verdict: feasible, with the best release metadata of the four, and now in scope almost
+entirely.** The image format is trivial (a 588-byte signature prefix on the build output),
 the Docker build is documented, reproduced by the maintainers and by WalletScrutiny, and the
 published unsigned hash can be checked directly. Over the years most of the application logic
-has moved to Rust (statically linked into the same image), so cverif covers the C platform layer,
-drivers, secure-chip code and the C libraries (secp256k1-zkp, fatfs), not the coin logic.
+has moved to Rust (statically linked into the same image, about three quarters of it); since
+cverif 0.2.2 reads Rust as well as C, the coin logic, keystore and API are in scope too, next
+to the C platform layer, drivers, secure-chip code and C libraries (secp256k1-zkp, fatfs).
+Only the closed QTouch blobs and the toolchain libraries stay out. (Revised 2026-12-19 for
+cverif's Rust support.)
 
 ## 1. Devices, MCUs, published images
 
@@ -125,8 +128,10 @@ outside `src/rust`, about 85k lines of first-party Rust in `src/rust`, plus vend
 (`external/`: ASF4 drivers, cryptoauthlib, OPTIGA Trust M host library, SAMD51 device files,
 LVGL; secp256k1-zkp and fatfs under `src/rust/*/depend`) and vendored Rust crates.
 
-- **Rust** (out of scope): the API and all coin logic (Bitcoin, Ethereum, Cardano, …), the
-  keystore, Noise, the workflows and much of the UI logic (`bitbox02-rust`).
+- **Rust** (in scope with cverif ≥ 0.2.2, through `--cargo-messages`/`--cargo-metadata`):
+  the API and all coin logic (Bitcoin, Ethereum, Cardano, …), the keystore, Noise, the
+  workflows and much of the UI logic (`bitbox02-rust`), built into `lib<fw>_rust_c.a` with
+  `lto = true`; plus Rust's `core`/`alloc` and `compiler_builtins` from the toolchain.
 - **C** (in scope): startup and platform (`src/platform`, `src/system.c`, memory/flash
   handling `src/memory`), USB/HWW/U2F transport, screen and UI primitives, touch, SD card,
   the secure-chip layers (`src/securechip`, `src/atecc`, `src/optiga` and the vendored
@@ -138,8 +143,10 @@ LVGL; secp256k1-zkp and fatfs under `src/rust/*/depend`) and vendored Rust crate
   (CMSIS-DSP; whether it is linked in was not checked) and libssp. They show up as
   unverified bytes.
 
-Best cverif targets: the secure-chip and memory code in the firmware (C, security-relevant);
-the C crypto (secp256k1-zkp: the signing primitive Rust calls); and **bootloader stage0**,
+Best cverif targets: the Rust keystore and signing code (`bitbox02-rust`: seed handling,
+BIP-32 derivation, the Bitcoin and Ethereum signing flows and what they show on screen); the
+secure-chip and memory code in the firmware (C, security-relevant); the C crypto
+(secp256k1-zkp: the signing primitive Rust calls); and **bootloader stage0**,
 which is pure C (`src/bootloader/stage0/*.c`, `pukcc`, OLED driver; 8 KiB) and checks the
 stage1 signature. Stage1 links a Rust library too.
 
