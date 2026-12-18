@@ -5,6 +5,9 @@ against `master` at commit `5190082e` (2026-12-01), tag `v1.5.3` (lightweight, c
 `8b2d0562`), and the published files of release v1.5.3 (2026-11-12). Research date:
 2026-12-19.
 
+**Status (2026-12-19): targets written** (`keycard/shell`, `keycard/shell-btc`,
+`keycard/shell-bootloader`); v1.5.3 reproduces, all three images; see section 6.
+
 **Verdict: high feasibility, the best new candidate.** The firmware is C only (STM32 HAL,
 FreeRTOS, zcbor and the vendor's own code, including a trezor-crypto-style crypto
 directory), for a Cortex-M33 with FPv5, built with CMake and a pinned Arm GNU toolchain.
@@ -87,8 +90,8 @@ From `tools/common.py`, `tools/firmware-hash.py` and the linker script:
   (`shellos-bootloader.elf`) and a factory test application.
 - Reproducibility: claimed and checked by the vendor's own CI on every release (above).
   WalletScrutiny (<https://walletscrutiny.com/hardware/keycard-shell/>, page dated
-  2026-10-30, version 1.4.0) shows verdict `sourceavailable`, no build result. Not rebuilt
-  here.
+  2026-10-30, version 1.4.0) shows verdict `sourceavailable`, no build result. Rebuilt
+  here for v1.5.3: reproduces (section 6).
 
 ## 5. Language split
 
@@ -103,7 +106,75 @@ Ethereum/EIP-712, UR/CBOR, QR decoding, UI, Keycard protocol, storage), `stm32/`
 - No Rust, no interpreter, no closed blobs. The smart card's applet (key generation and
   signing) is separate code on another chip.
 
-## 6. Plan for `targets/keycard/shell.sh` (and `shell-btc`, `shell-bootloader`)
+## 6. Targets (written 2026-12-19)
+
+`keycard/shell` (multi-coin firmware), `keycard/shell-btc` (Bitcoin-only firmware) and
+`keycard/shell-bootloader`, shared steps in `targets/keycard/common.sh`, image parser
+`lib/hww/keycard.py`. All three **reproduce for v1.5.3**:
+
+- `t_fetch` downloads the image and `shellos-v<version>-sha256.txt` (both checked against the
+  GitHub asset digests), recomputes the firmware hash (bootloader: plain sha256) and requires
+  the line of the sha256 file; it follows the CI run the release body links
+  (`actions/runs/<id>`), requires a successful `build.yml` run of the tag, and takes its
+  head commit as the source commit (v1.5.3: `8b2d0562`, the tag's commit).
+- `t_build`: no container engine on the build host, and the vendor uses none: the README/CI
+  steps (`uv venv`, `uv sync` with network; then without network the throw-away
+  `deployment/` keys from `openssl rand`, `cmake --preset=release`, `cmake --build
+  --preset=release`) run in bubblewrap over the host's `/usr` (cmake 4.3, ninja), at the CI's
+  checkout path `/home/runner/work/keycard-shell/keycard-shell`, with the Arm 15.2.rel1
+  tarball pinned here by the sha256 Arm publishes and extracted where
+  `tools/download-toolchain.sh` puts it, and uv 0.14.0 pinned. The build gives the published
+  firmware hash for both firmwares, and the published bootloader with its 64 key bytes
+  zeroed. The instrumented rebuild (a copy of the checkout at the same path, the toolchain
+  directory holding the `gcc`/`ar` wrappers) is identical to it. The post-build
+  `firmware-sign.py`/`bootloader-perso.py` rewrites section `.header` of the linked ELF in
+  place, so the link is replayed (from the compiler log) for the bundle, and replaying the
+  post-build objcopy on it is checked to give back the build's ELF; the relink with a map is
+  then identical.
+- `t_extract`: the published image, 64 bytes at offset 588 zeroed, is byte-identical to the
+  build's (multi-coin 274320 bytes, Bitcoin-only 249888, bootloader 16104); the published
+  bytes (signature or key included, as data) are transplanted into the link's ELF; the only
+  published bytes in no section are a few bytes of 0xFF alignment fill (18, 14, 4).
+- cverif runs with `cortex-m33` (the ELF gives the FPU); constant-time spec `trezor-crypto`
+  (`app/crypto` is of that lineage).
+
+Test verification of v1.5.3 with cverif 0.2.3 (16 jobs, the default 1800 s deadline, on a
+loaded host; not committed under `results/`, which come from the full re-run on the pinned
+cverif):
+
+| target | units | proved | bounded | inconclusive | mismatch | ct-violation | unsupported | binary coverage |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `keycard/shell` | 172 | 774 | 173 | 168 | 7 | 11 | 16 | 47.2% |
+| `keycard/shell-bootloader` | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
+| `keycard/shell-btc` | 167 | 715 | 157 | 135 | 6 | 11 | 12 | 46.5% |
+
+What holds the counts down (not triaged in detail yet):
+
+- Both firmware runs reached the deadline (about 1850 s); the bounded and inconclusive counts
+  will move with the queue's longer, wider runs.
+- **`__has_feature(memory_sanitizer)`** in `app/crypto/memzero.c`: GCC 14 and later define
+  `__has_feature`, so the `#if defined(__has_feature)` guard that keeps it away from older
+  GCC (the Trezor builds) is open here. cverif treats the feature as unknown and verifies
+  both ways; the "nonzero" variant was not started by the deadline, so `memzero` and its
+  callers end INCONCLUSIVE ("not_sure: proved where __has_feature(memory_sanitizer) is 0",
+  151 of the 168 in the multi-coin image). For GCC, `__has_feature(memory_sanitizer)` is 0.
+- **`-ffast-math`** (all units): `random_sampler_init` (double) and `perspective_setup`
+  (float) are mismatches by one ULP; fast-math lets GCC reassociate and use reciprocals,
+  which cverif does not model. `fast_fabsf`/`fast_roundf` (`app/util/fmath.[ch]`) use VFP
+  inline assembly with `=t` constraints, not modelled (UNSUPPORTED, with their callers).
+- FreeRTOS `portasm.c` naked functions: `vRestoreContextOfFirstTask`, `SVC_Handler`
+  (mismatch: "something other than padding where the source aligns", the literal pool after
+  `.align`), `PendSV_Handler`, `ulSetInterruptMask` (unsupported).
+- Other mismatches, untriaged: `eip712_find_field` ("binary returns without
+  calling eip712_next_child"), `updater_usb_db_upgrade`,
+  `HAL_DCMI_FrameEventCallback` (the HAL's weak definition and the application's
+  `stm32/Core/Src/stm32_camera.c` share the name).
+- Constant-time: the `trezor-crypto` spec's marks on `hmac_sha256*`/`pbkdf2_hmac_sha256*`
+  reach `hal_sha256_*` (`stm32/Core/Src/stm32_crypto.c`, the STM32 hash peripheral that
+  replaces trezor-crypto's software SHA-256 here); its branches and loads on context fields
+  are reported. The spec needs adapting to this tree before these are read as findings.
+
+The plan as researched, for reference:
 
 | step | what to do |
 |---|---|
