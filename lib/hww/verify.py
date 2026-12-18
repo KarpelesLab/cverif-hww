@@ -19,7 +19,8 @@ and a function is checked with what its callees in other units do. Only the few 
 does not take per unit (GROUP_FLAGS) split the units into groups, verified in runs of their
 own on the same image; the results are merged in RUN/verify/merged.json.
 
-Environment: HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group;
+Environment: HWW_MAX_UNITS (at most this many C units per run; default: all in one),
+HWW_WORK_LIMIT (cverif --work-limit), HWW_TIMEOUT (--timeout, per group;
 default 1800 s, so a run always ends: functions unfinished at the deadline are BOUNDED, and
 with HWW_CACHE a rerun keeps what finished; 0 for no deadline),
 HWW_CACHE (--cache DIR: keep per-function results, so that an interrupted run resumes).
@@ -110,6 +111,18 @@ def groups_of(bundle):
         g["sources"].append(root + src)
         g["entries"].append(ce)
     out = sorted(groups.values(), key=lambda g: -len(g["sources"]))
+    # HWW_MAX_UNITS=N: at most N C units per cverif run (in source path order, so that a
+    # directory's units stay together). For images whose units are each heavy for cverif's
+    # memory (the SAMD51 device headers), where one run over all of them does not fit.
+    n = int(os.environ.get("HWW_MAX_UNITS", "0") or 0)
+    if n > 0:
+        split = []
+        for g in out:
+            pairs = sorted(zip(g["sources"], g["entries"]))
+            for k in range(0, len(pairs), n):
+                split.append(dict(g, sources=[x for x, _ in pairs[k:k + n]],
+                                  entries=[y for _, y in pairs[k:k + n]], notes=list(g["notes"])))
+        out = split
     if out:
         out[0]["sources"] += [s for s, _ in asm]  # assembly is read as written: any group will do
         out[0]["entries"] += [ce for _, ce in asm]
