@@ -7,6 +7,7 @@
     fwimage.py onekey-legacy IMAGE --out DIR --header-addr HEX
     fwimage.py onekey-core   IMAGE --out DIR --header-addr HEX [--p1-len HEX --p2-addr HEX]
     fwimage.py keepkey       IMAGE --out DIR --header-addr HEX [--pubkeys pubkeys.h]
+    fwimage.py bitbox02      IMAGE --out DIR --code-addr HEX [--root-keys bootloader.c]
     fwimage.py trezor-secmon IMAGE --out DIR --vendor-header-len N --header-addr HEX [--committed F --rebuilt F]
     fwimage.py transplant    ELF CODE --code-addr HEX [--segment OFFSET@ADDR]... --out FILE
 
@@ -531,6 +532,150 @@ def keepkey(img, header_addr, pubkeys=None):
     return info, bytes(unsigned), code
 
 
+# NIST P-256, for the BitBox02 signatures (the SAMD51 PUKCC verifies them in the bootloader).
+P256_P = 2**256 - 2**224 + 2**192 + 2**96 - 1
+P256_A = P256_P - 3
+P256_B = 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
+P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+P256_G = (0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
+          0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5)
+
+
+def p256_add(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    if a[0] == b[0]:
+        if (a[1] + b[1]) % P256_P == 0:
+            return None
+        lam = (3 * a[0] * a[0] + P256_A) * pow(2 * a[1], -1, P256_P) % P256_P
+    else:
+        lam = (b[1] - a[1]) * pow(b[0] - a[0], -1, P256_P) % P256_P
+    x = (lam * lam - a[0] - b[0]) % P256_P
+    return x, (lam * (a[0] - x) - a[1]) % P256_P
+
+
+def p256_mul(k, pt):
+    r = None
+    while k:
+        if k & 1:
+            r = p256_add(r, pt)
+        pt = p256_add(pt, pt)
+        k >>= 1
+    return r
+
+
+def p256_verify(pub, sig, msg):
+    """ECDSA over P-256 of sha256(msg), public key x||y and signature r||s (64 bytes each),
+    as the BitBox02 bootloader's pukcc_ecdsa_verify (it hashes its input once)."""
+    x, y = int.from_bytes(pub[:32], "big"), int.from_bytes(pub[32:64], "big")
+    if (y * y - x ** 3 - P256_A * x - P256_B) % P256_P:
+        return False
+    r, s = int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:64], "big")
+    if not (0 < r < P256_N and 0 < s < P256_N):
+        return False
+    z = int.from_bytes(hashlib.sha256(msg).digest(), "big") % P256_N
+    w = pow(s, -1, P256_N)
+    pt = p256_add(p256_mul(z * w % P256_N, P256_G), p256_mul(r * w % P256_N, (x, y)))
+    return pt is not None and pt[0] % P256_N == r
+
+
+def bitbox02_root_pubkeys(path):
+    """The root keys from src/bootloader/bootloader.c (`_root_pubkeys[...][BOOT_PUBKEY_LEN]`)."""
+    import re
+    with open(path) as f:
+        text = f.read()
+    m = re.search(r"_root_pubkeys\s*\[[^]]*\]\s*\[[^]]*\]\s*=\s*\{(.*?)\};", text, re.S)
+    if not m:
+        raise SystemExit("%s: no _root_pubkeys table" % path)
+    body = re.sub(r"//[^\n]*", "", m.group(1))
+    return [bytes(int(x, 16) for x in re.findall(r"0x([0-9a-fA-F]{2})", k))
+            for k in re.findall(r"\{([^{}]*)\}", body)]
+
+
+# releases/describe_signed_firmware.py: edition magic -> (product id, name).
+BITBOX02_MAGIC = {
+    0x653F362B: (1, "bitbox02-multi"),
+    0x11233B0B: (2, "bitbox02-btconly"),
+    0x5B648CEB: (3, "bitbox02nova-multi"),
+    0x48714774: (4, "bitbox02nova-btconly"),
+}
+BITBOX02_APP_LEN = 884736  # FLASH_APP_LEN (src/flags.h): what the bootloader hashes, 0xff-padded
+
+
+def bitbox02(img, code_addr, root_keys=None):
+    """BitBox02 signed firmware (releases/describe_signed_firmware.py, src/bootloader/):
+
+      0     4    edition magic, big-endian (BITBOX02_MAGIC)
+      4     388  signing keys: version (u32 LE), 3 keys (P-256 x||y), 3 root signatures
+      392   196  firmware: monotonic version (u32 LE), 3 signatures (r||s)
+      588   ...  the firmware binary exactly as the build writes it, loaded at FLASH_APP_START
+
+    Signing keys: sha256(sha256(product_id_le16 | version | keys)) signed by 2 of the 3 root
+    keys (bootloader.c _pubkeys_verified). Firmware: the hash shown at startup, from monotonic
+    version 57 sha256(0x01 | product_id_le16 | version | firmware padded with 0xff to
+    FLASH_APP_LEN), hashed once more and signed by 2 of the 3 signing keys. An empty (all
+    zero) signature is skipped, as the bootloader does. Nothing is zeroed: the code is the
+    build output."""
+    if len(img) < 588:
+        raise SystemExit("file too small for a BitBox02 signed firmware")
+    magic = struct.unpack(">I", img[:4])[0]
+    if magic not in BITBOX02_MAGIC:
+        raise SystemExit("unknown BitBox02 edition magic %08x" % magic)
+    product_id, product = BITBOX02_MAGIC[magic]
+    keys_data = img[4:392]
+    keys_version = keys_data[:4]
+    keys = [keys_data[4 + 64 * i:68 + 64 * i] for i in range(3)]
+    root_sigs = [keys_data[196 + 64 * i:260 + 64 * i] for i in range(3)]
+    fw_data = img[392:588]
+    version = fw_data[:4]
+    monotonic = u32(version, 0)
+    fw_sigs = [fw_data[4 + 64 * i:68 + 64 * i] for i in range(3)]
+    code = img[588:]
+    if len(code) > BITBOX02_APP_LEN:
+        raise SystemExit("firmware of %d bytes exceeds FLASH_APP_LEN" % len(code))
+    padded = code + b"\xff" * (BITBOX02_APP_LEN - len(code))
+    pid = struct.pack("<H", product_id)
+    if monotonic >= 57:
+        shown = hashlib.sha256(b"\x01" + pid + version + padded).digest()
+    elif monotonic >= 51:
+        shown = hashlib.sha256(pid + version + padded).digest()
+    else:
+        shown = hashlib.sha256(hashlib.sha256(version + padded).digest()).digest()
+    info = {
+        "format": "bitbox02",
+        "magic": "%08x" % magic,
+        "product": product,
+        "product_id": product_id,
+        "header_len": 588,
+        "signing_keys_version": u32(keys_version, 0),
+        "signing_keys": [k.hex() for k in keys],
+        "monotonic_version": monotonic,
+        "code_addr": code_addr,
+        "code_len": len(code),
+        "initial_sp": u32(code, 0),
+        "reset_handler": u32(code, 4),
+        "firmware_hash_shown": shown.hex(),
+    }
+    if root_keys is not None:
+        roots = bitbox02_root_pubkeys(root_keys)
+        info["root_keys"] = [k.hex() for k in roots]
+        kmsg = hashlib.sha256(pid + keys_version + b"".join(keys)).digest()
+        rc = []
+        for i, (k, s) in enumerate(zip(roots, root_sigs)):
+            rc.append({"root_key": i, "empty": s == bytes(64), "ok": s != bytes(64) and p256_verify(k, s, kmsg)})
+        fc = []
+        for i, (k, s) in enumerate(zip(keys, fw_sigs)):
+            fc.append({"signing_key": i, "empty": s == bytes(64), "ok": s != bytes(64) and p256_verify(k, s, shown)})
+        info["root_signatures"] = rc
+        info["firmware_signatures"] = fc
+        # As the bootloader: every non-empty signature must verify, and at least M=2 do.
+        info["signatures_ok"] = (all(c["ok"] or c["empty"] for c in rc + fc)
+                                 and sum(c["ok"] for c in rc) >= 2 and sum(c["ok"] for c in fc) >= 2)
+    return info, bytes(code), code
+
+
 
 def transplant(elf, code, code_addr, segments=None, outside_ok=False):
     """Replace the contents of the loadable sections of a little-endian ELF32 file.
@@ -635,7 +780,7 @@ def transplant(elf, code, code_addr, segments=None, outside_ok=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("format", choices=["trezor-legacy", "trezor-core", "trezor-boot", "onekey-legacy",
-                                       "onekey-core", "keepkey", "trezor-secmon", "transplant"])
+                                       "onekey-core", "keepkey", "bitbox02", "trezor-secmon", "transplant"])
     ap.add_argument("image")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--out", required=True)
@@ -647,6 +792,7 @@ def main():
     ap.add_argument("--p1-len", type=lambda s: int(s, 16), help="onekey-core: length of the first piece (hex)")
     ap.add_argument("--p2-addr", type=lambda s: int(s, 16), help="onekey-core: load address of the rest (hex)")
     ap.add_argument("--pubkeys", help="keepkey: include/keepkey/board/pubkeys.h, to check the signatures")
+    ap.add_argument("--root-keys", help="bitbox02: src/bootloader/bootloader.c, to check the signatures")
     ap.add_argument("--committed", help="trezor-secmon: the signed secmon.bin committed in the tree")
     ap.add_argument("--rebuilt", help="trezor-secmon: the secmon.bin built from the tree")
     ap.add_argument("--outside-ok", action="store_true",
@@ -694,6 +840,8 @@ def main():
         if a.pubkeys:
             with open(a.pubkeys, "rb") as f:
                 info["pubkeys_file_sha256"] = hashlib.sha256(f.read()).hexdigest()
+    elif a.format == "bitbox02":
+        info, unsigned, code = bitbox02(img, a.code_addr, a.root_keys)
     elif a.format == "trezor-boot":
         info, unsigned, code = trezor_boot(img, a.header_addr, a.chunk_size, a.hash)
     else:

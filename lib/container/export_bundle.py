@@ -358,6 +358,59 @@ def archive_fallback(compiles, arc, member, sections):
     return cands
 
 
+# GCC's link-time optimisation temporaries, as a map names them.
+LTO_TEMP_RE = re.compile(r"/[^/]*\.(ltrans\d*\.ltrans|debug\.temp)\.o$")
+
+
+def elf_func_symbols(path):
+    """Names of the functions an ELF32 file (little-endian) defines, from its symbol table,
+    without GCC's clone suffixes (.lto_priv.N, .constprop.N, .isra.N, .part.N, ...)."""
+    import struct
+    try:
+        with open(path, "rb") as f:
+            b = f.read()
+    except OSError:
+        return set()
+    if b[:4] != b"\x7fELF" or b[4] != 1:
+        return set()
+    shoff, = struct.unpack_from("<I", b, 0x20)
+    shentsize, shnum, _ = struct.unpack_from("<HHH", b, 0x2E)
+    sh = [struct.unpack_from("<IIIIIIIIII", b, shoff + i * shentsize) for i in range(shnum)]
+    out = set()
+    for _n, typ, _fl, _ad, off, size, link, _inf, _al, ent in sh:
+        if typ != 2:  # SHT_SYMTAB
+            continue
+        stroff = sh[link][4]
+        for i in range(1, size // (ent or 16)):
+            name, _v, _s, info, _o, shndx = struct.unpack_from("<IIIBBH", b, off + i * (ent or 16))
+            if info & 0xF == 2 and shndx != 0:
+                n = b[stroff + name:b.index(b"\0", stroff + name)].decode("utf-8", "replace")
+                out.add(n.split(".", 1)[0])
+    return out
+
+
+def lto_units(link, compiles, archives, elf):
+    """The units of an -flto link: the objects on its command line and the members of the
+    archives on it (as archived), compiled with -flto, that define a function the ELF has (the
+    units are compiled with -ffat-lto-objects or not; their symbol table names their functions
+    either way). Units whose functions all went (inlined everywhere, or unused) are left out."""
+    have = elf_func_symbols(elf)
+    cands = []
+    for x in inputs_of(link):
+        p = os.path.realpath(absp(link["directory"], x))
+        if p in compiles:
+            cands.append(p)
+        elif p in archives:
+            cands += [o for o in archives[p].values() if o in compiles]
+    out = []
+    for o in cands:
+        if "-flto" not in compiles[o]["args"] or o in out:
+            continue
+        if elf_func_symbols(o) & have:
+            out.append(o)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log")
@@ -435,6 +488,15 @@ def main():
                         linked.append(obj)
                     else:
                         no_source.append(obj)
+        if link is not None and any(LTO_TEMP_RE.search(x) for x in no_source):
+            # A link-time optimised link (-flto): the map gives the bytes to GCC's ltrans
+            # temporaries, not to the units. Take the -flto units the link read whose
+            # functions are in the ELF (see lto_units).
+            lto = lto_units(link, compiles, archives, elf)
+            linked += [o for o in lto if o not in linked]
+            no_source = [x for x in no_source if not LTO_TEMP_RE.search(x)]
+            linkinfo["lto"] = True
+            linkinfo["lto_units"] = len(lto)
         linkinfo["inputs_without_source"] = sorted(set(no_source))
     elif link is not None:
         relinked = os.path.join(scratch, "relink.elf")

@@ -104,6 +104,10 @@ def origin_of(isect, path, sources, cwd="/"):
         # a map names inputs as the link command did: relative to the link's directory
         src = sources.get(os.path.normpath(os.path.join(cwd, obj)))
     if src is None:
+        if re.search(r"\.(ltrans\d*\.ltrans|debug\.temp)\.o$", obj):
+            # GCC's link-time optimisation output (-flto): C units optimised together, whose
+            # functions the map gives no unit (the bundle has the units, link.json "lto")
+            return "C, link-time optimised (-flto)"
         if not isect.startswith((".text", ".rodata", ".data")):
             return "embedded binary %s" % isect
         return "no source (%s)" % os.path.basename(obj)
