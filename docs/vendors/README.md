@@ -11,20 +11,32 @@ for a target in this repository.
 | [onekey-legacy.md](onekey-legacy.md) | OneKey devices on the Trezor One (legacy) code base | see the document |
 | [onekey-core.md](onekey-core.md) | OneKey devices on the Trezor core code base | see the document |
 | [keepkey.md](keepkey.md) | KeepKey | **Target written** (`keepkey/keepkey`, `keepkey/keepkey-btconly`): C only, Cortex-M3, Trezor One-derived; 7.14.2 and 7.14.3 reproduce, signatures checked, libopencm3 (prebuilt in the image) rebuilt into the bundle. Verify to run. |
-| [bitbox.md](bitbox.md) | BitBox02, BitBox02 Nova | **Target written** (`bitbox/bitbox02-multi`, `bitbox/bitbox02-btconly`): v9.30.0 reproduces byte for byte (both editions), GPG-signed assertion and tag, P-256 signature chain checked; built in the vendor's published container, rootless. About a quarter of the image is C (platform, drivers, secure-chip code, secp256k1-zkp), much of it link-time optimised; the rest is Rust. |
+| [bitbox.md](bitbox.md) | BitBox02, BitBox02 Nova | **Target written** (`bitbox/bitbox02-multi`, `bitbox/bitbox02-btconly`): v9.30.0 reproduces byte for byte (both editions), GPG-signed assertion and tag, P-256 signature chain checked; built in the vendor's published container, rootless. About a quarter of the image is C (platform, drivers, secure-chip code, secp256k1-zkp), much of it link-time optimised; the rest is Rust, in scope since cverif 0.2.2 (coin logic, keystore, API). |
 | [coldcard.md](coldcard.md) | Mk4, Mk5, Q | **Medium.** Bootloader (C only, published with its listing) is a good small target; the main firmware reproduces but its wallet logic is MicroPython bytecode, so only the VM and C libraries are in scope. |
-| [keystone.md](keystone.md) | Keystone 3 Pro | **Low.** Application extractable (QuickLZ-compressed update file, checked against the vendor's hash), but closed bootloader inside the release, mostly Rust, loosely pinned and heavy build. |
+| [keystone.md](keystone.md) | Keystone 3 Pro | **Low-medium.** Application extractable (QuickLZ-compressed update file, checked against the vendor's hash); its Rust wallet logic is now in scope (cverif ≥ 0.2.2), but the bootloader inside the release is closed, the MCU has closed parts, and the build is heavy, nightly-Rust and loosely pinned. |
 | [keycard-shell.md](keycard-shell.md) | Keycard Shell | **High.** C only, STM32H573 (Cortex-M33); the vendor's CI rebuilds each release and publishes the hash, which the signed image matches with its 64-byte signature skipped (checked for v1.5.3); bootloader image published (with a placeholder key). |
 | [cypherock.md](cypherock.md) | Cypherock X1 | **Target written** (`cypherock/x1`, `cypherock/x1-btc`): C only, STM32L486 (Cortex-M4F); the release asset is the raw build output; v0.6.3345 reproduces byte for byte (both editions) in the vendor's GCC 10.3 container; the image names its commit. Bootloader not published. |
 | [specter.md](specter.md) | Specter DIY, Specter Shield / Shield Lite | **Medium.** C bootloader (and start-up code) published inside the initial flash image, well-pinned Docker build; main firmware reproduces but its wallet logic is MicroPython. |
-| [passport.md](passport.md) | Passport Core, Passport Founder's Edition | **Medium-low.** 2048-byte header, published build hash (checked for v2.4.0); wallet logic MicroPython, native part partly Rust, compiler from Ubuntu's archive; bootloader not published. Passport Prime is Cortex-A (out of scope). |
+| [passport.md](passport.md) | Passport Core, Passport Founder's Edition | **Medium-low.** 2048-byte header, published build hash (checked for v2.4.0); wallet logic MicroPython (out of scope), native part C plus a small Rust library (in scope), compiler from Ubuntu's archive; bootloader not published. Passport Prime is Cortex-A (out of scope). |
+| [portal.md](portal.md) | Portal (TwentyTwo Devices) | **Low** (medium as a Rust test case). Rust plus libsecp256k1 (cross-language LTO, clang/LLVM) on STM32L476 (Cortex-M4F); the release publishes the image and the ELF with symbols; Nix-pinned build but no reproducibility claim or hash; one release (2025-02), device discontinued. |
 
-Suggested order (all candidates, 2026-12-19): KeepKey; Keycard Shell; BitBox02; Cypherock
-X1; Coldcard bootloader; Specter bootloader; Coldcard main firmware; Specter main firmware;
-Passport Core; Keystone. After these, only if there is time: BITHD (a Trezor One fork with
-signed images on GitHub, cheap with the existing legacy machinery, but the product is no
-longer sold) and BitBox01 (end of life). Bitkey, Prokey and Ledger apps are blocked (below)
-until images or a way to obtain them are published.
+Suggested order (all candidates, revised 2026-12-19 for cverif's Rust support, 0.2.2 and
+later): KeepKey and BitBox02 (targets written; BitBox02's Rust three quarters are now in
+scope, so it is the most valuable re-run); Keycard Shell; Cypherock X1 (target written);
+Coldcard bootloader; Specter bootloader; Keystone (its Rust wallet logic moves it up, but the
+build and closed bootloader keep it below the clean targets); Coldcard main firmware; Specter
+main firmware; Passport Core; Portal (small, all-Rust: a good test case for cverif's Rust
+support rather than for users). After these, only if there is time: BITHD (a Trezor One
+fork with signed images on GitHub, cheap with the existing legacy machinery, but the product
+is no longer sold) and BitBox01 (end of life). Bitkey, Prokey and Ledger apps are blocked
+(below) until images or a way to obtain them are published.
+
+The Rust parts of the existing Trezor core targets (`trezor/t2t1`, `t2b1`, `t3b1`, `t3t1`
+and the core bootloaders, whose UI is Rust) and of the OneKey core targets are now in scope
+as well: their results so far cover C only, and a re-run with the Rust sources (cverif
+`--cargo-messages`, `--cargo-metadata`) would extend coverage to the Rust UI and, in the
+firmware, the Rust protocol and layout code. MicroPython bytecode (Trezor core, Coldcard,
+Specter, Passport) stays out of scope.
 
 ## Not documented separately
 
@@ -68,7 +80,6 @@ Out of scope (not Arm Cortex-M, or not firmware cverif can read):
 - **Krux**: Kendryte K210 (RISC-V), MicroPython.
 - **SeedSigner**, **Pitrezor**: Raspberry Pi (Linux, Python).
 - **Passport Prime**: SAMA5D2 (Cortex-A5), KeyOS in Rust.
-- **Portal** (TwentyTwo Devices): STM32L476, but the firmware is Rust only.
 - **GridPlus Lattice1**: firmware not published (the repositories hold tools and release
   notes); Linux general-purpose side.
 - **SafePal S1**: incomplete source (<https://github.com/SafePalWallet/safepal-s1>, WalletScrutiny
