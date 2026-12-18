@@ -288,6 +288,7 @@ Results (cverif 0.2.3 test runs, not committed):
 | target | version | build | cverif |
 |---|---|---|---|
 | `coldcard/mk` | 5.6.3 | `check-repro`: bit-for-bit identical (header masked); element identical with timestamp, `pubkey_num` and signature zeroed | 2469 proved, 205 bounded, 144 inconclusive, 30 unsupported, 6 mismatch; 83.0% of code bytes; 10084 initialised objects compared, 2 issues (5400 s deadline, loaded machine) |
+| `coldcard/q1` | 1.5.3Q | the same | 2481 proved, 208 bounded, 145 inconclusive, 30 unsupported, 6 mismatch (the same six); 84.0% of code bytes; 2 initialised-data issues |
 
 The image being the build's byte for byte, a mismatch here is cverif's reading of the source,
 not a difference between the published code and its source. Not triaged in full yet:
