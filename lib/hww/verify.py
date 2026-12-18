@@ -61,6 +61,14 @@ def compdb_entry(e, root, toolchain):
 
     def rp(x):
         return root + x if x.startswith("/") else x
+
+    def define(x):
+        # -DNAME=/abs/file or -DNAME="/abs/file" naming a file the bundle has (LVGL's
+        # LV_CONF_PATH, #include'd through the macro): the bundle's copy
+        m = re.match(r'^([A-Za-z_]\w*=)("?)(/[^"]*)("?)$', x)
+        if m and m.group(2) == m.group(4) and os.path.isfile(root + m.group(3)):
+            return m.group(1) + m.group(2) + root + m.group(3) + m.group(4)
+        return x
     a = e["arguments"][1:]
     out = [e["arguments"][0], "-ffile-prefix-map=%s/=/" % root]
     given = None
@@ -70,6 +78,14 @@ def compdb_entry(e, root, toolchain):
         if x in PATH_OPTS and i + 1 < len(a):
             out += [x, rp(a[i + 1])]
             i += 2
+            continue
+        if x == "-D" and i + 1 < len(a):
+            out += [x, define(a[i + 1])]
+            i += 2
+            continue
+        if x.startswith("-D") and len(x) > 2:
+            out.append("-D" + define(x[2:]))
+            i += 1
             continue
         joined = next((o for o in ("-isystem", "-iquote", "-idirafter", "-I") if x.startswith(o) and len(x) > len(o)), None)
         if joined:
