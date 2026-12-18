@@ -313,17 +313,88 @@ set -e
 git config --global --add safe.directory /bb02
 cd /bb02
 make clean >/dev/null
-mkdir -p /hww/cclog /hww/ccwrap
+mkdir -p /hww/cclog /hww/ccwrap /hww/cargolog
 for t in arm-none-eabi-gcc arm-none-eabi-cc arm-none-eabi-gcc-ar arm-none-eabi-ar; do
     ln -s /hww-lib/ccwrap.sh /hww/ccwrap/\$t
 done
-export HWW_CCLOG=/hww/cclog PATH=/hww/ccwrap:\$PATH
+# cargo too (CMake's find_program finds the wrapper first on PATH): arguments and environment
+HWW_REAL_CARGO=\$(command -v cargo)
+cp /hww/.cargowrap.sh /hww/ccwrap/cargo
+chmod +x /hww/ccwrap/cargo
+export HWW_CCLOG=/hww/cclog HWW_CARGOLOG=/hww/cargolog HWW_REAL_CARGO PATH=/hww/ccwrap:\$PATH
 make firmware EDITION=$BB_MAKE_EDITION >/hww/build.log 2>&1
-unset HWW_CCLOG
+unset HWW_CCLOG HWW_CARGOLOG HWW_REAL_CARGO
 B=$BB_BUILD_DIR/bin
 cp \$B/$BB_FW.bin \$B/$BB_FW.elf \$B/$BB_FW.map /hww/
 python3 -I /hww/.members.py /hww/cclog $BB_BUILD_DIR >/hww/members.log
 python3 -I /hww-lib/export_bundle.py --log /hww/cclog --elf \$B/$BB_FW.elf --map \$B/$BB_FW.map --out /hww/bundle
+python3 -I /hww/.rust.py /hww/cargolog /hww/rust-in
+python3 -I /hww-lib/export_rust.py --messages /hww/rust-in/cargo-messages.json \\
+    --metadata /hww/rust-in/cargo-metadata.json --cfg /hww/rust-in/rust-cfg.txt \\
+    --crate bitbox02_rust_c --out /hww/bundle
+EOF
+    # Not a shell script: sh drops variables whose names are not identifiers from the
+    # environment it passes on, and the build sets CFLAGS_thumbv7em-none-eabi for the cc crate.
+    cat >"$RUN/build/.cargowrap.sh" <<'EOF'
+#!/usr/bin/python3 -I
+# cargo, logged: working directory and arguments (NUL-separated), and the environment.
+import os, sys, tempfile
+log = os.environ.get("HWW_CARGOLOG")
+if log:
+    fd, f = tempfile.mkstemp(prefix="c.", dir=log)
+    with os.fdopen(fd, "wb") as out:
+        out.write(b"".join(x.encode() + b"\0" for x in [os.getcwd()] + sys.argv[1:]))
+    with open(f + ".env", "wb") as out:
+        out.write(b"".join(k.encode() + b"=" + v.encode() + b"\0" for k, v in os.environ.items()))
+os.execv(os.environ["HWW_REAL_CARGO"], [os.environ["HWW_REAL_CARGO"]] + sys.argv[1:])
+EOF
+    # Cargo's view of the Rust library's build, for cverif: the logged `cargo rustc ...
+    # --crate-type=staticlib` run again as it ran (directory, environment) with
+    # --message-format=json (nothing is rebuilt: the library must be the same before and
+    # after); `cargo metadata` of its manifest; `rustc --print cfg` for its target with the
+    # build's RUSTFLAGS.
+    cat >"$RUN/build/.rust.py" <<'EOF'
+import glob, hashlib, json, os, subprocess, sys
+log, out = sys.argv[1:]
+os.makedirs(out, exist_ok=True)
+calls = []
+for f in sorted(glob.glob(os.path.join(log, "c.*"))):
+    if f.endswith(".env"):
+        continue
+    parts = open(f, "rb").read().split(b"\0")[:-1]
+    env = dict(x.decode().split("=", 1) for x in open(f + ".env", "rb").read().split(b"\0") if b"=" in x)
+    calls.append((parts[0].decode(), [x.decode() for x in parts[1:]], env))
+lib = [c for c in calls if "--crate-type=staticlib" in c[1]]
+if len(lib) != 1:
+    sys.exit("expected one cargo call building the static library, found %d" % len(lib))
+cwd, args, env = lib[0]
+env["PATH"] = ":".join(p for p in env["PATH"].split(":") if p != "/hww/ccwrap")
+for k in ("HWW_CARGOLOG", "HWW_CCLOG", "HWW_REAL_CARGO"):
+    env.pop(k, None)
+def opt(name):
+    for i, x in enumerate(args):
+        if x == name:
+            return args[i + 1]
+        if x.startswith(name + "="):
+            return x.split("=", 1)[1]
+tdir, target, manifest = opt("--target-dir"), opt("--target"), opt("--manifest-path")
+profile = "release" if "--release" in args else "debug"
+built = sorted(glob.glob(os.path.join(tdir, target, profile, "lib*.a")))
+def digest():
+    return {p: hashlib.sha256(open(p, "rb").read()).hexdigest() for p in built}
+before = digest()
+with open(os.path.join(out, "cargo-messages.json"), "w") as f:
+    subprocess.run(["cargo"] + args + ["--message-format=json"], cwd=cwd, env=env, stdout=f, check=True)
+if digest() != before:
+    sys.exit("running cargo again changed %s" % built)
+with open(os.path.join(out, "cargo-metadata.json"), "w") as f:
+    subprocess.run(["cargo", "metadata", "--format-version=1", "--offline", "--manifest-path", manifest],
+                   cwd=cwd, env=env, stdout=f, check=True)
+with open(os.path.join(out, "rust-cfg.txt"), "w") as f:
+    subprocess.run(["rustc", "--print", "cfg", "--target", target] + env.get("RUSTFLAGS", "").split(),
+                   cwd=cwd, env=env, stdout=f, check=True)
+json.dump({"directory": cwd, "arguments": args, "rustflags": env.get("RUSTFLAGS"), "library": before},
+          open(os.path.join(out, "cargo-call.json"), "w"), indent=1)
 EOF
     # The Rust static library (lib<fw>_rust_c.a, written by rustc) holds the objects of the
     # cc crate's archives (libsecp256k1.a, ...) under their member names: log one archiver

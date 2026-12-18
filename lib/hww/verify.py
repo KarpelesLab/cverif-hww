@@ -116,6 +116,44 @@ def groups_of(bundle):
     return out
 
 
+def rust_args(bundle, outdir, tag):
+    """cverif's Rust options for a bundle with Rust (BUNDLE/rust/rust.json, export_rust.py),
+    none otherwise or with HWW_RUST=0. The absolute paths in Cargo's messages and metadata
+    are moved under the bundle's root/ (written to OUTDIR/rust-TAG-*)."""
+    rj = os.path.join(bundle, "rust", "rust.json")
+    if os.environ.get("HWW_RUST", "1") == "0" or not os.path.exists(rj):
+        return []
+    with open(rj) as f:
+        info = json.load(f)
+    root = os.path.join(bundle, "root")
+
+    def moved(text):
+        for p in info.get("path_roots", []):
+            for lead in ('"', "=", "file://"):
+                text = text.replace(lead + p + "/", lead + root + p + "/")
+        return text
+    out = []
+    for key, opt in (("messages", "--cargo-messages"), ("metadata", "--cargo-metadata")):
+        if not info.get(key):
+            continue
+        with open(os.path.join(bundle, "rust", info[key])) as f:
+            text = moved(f.read())
+        dst = os.path.join(outdir, "rust-%s-%s" % (tag, info[key]))
+        with open(dst, "w") as f:
+            f.write(text)
+        out += [opt, dst]
+    if info.get("crate"):
+        out += ["--cargo-crate", info["crate"]]
+    if info.get("cfg"):
+        out += ["--rust-cfg", os.path.join(bundle, "rust", info["cfg"])]
+    return out
+
+
+# cverif refusing its Rust input (exit 2 with one of these in the message): the group is run
+# again without Rust, so that the C is still verified, and the refusal is reported.
+RUST_INPUT_ERROR = re.compile(r"^cverif: .*(Cargo|cargo|Rust|rust)", re.M)
+
+
 def limit_memory():
     """Cap cverif's memory (HWW_MEM_GB, default 96): a run that grows past it fails on its own
     instead of the kernel's out-of-memory killer taking it, or another run, at random."""
@@ -158,7 +196,7 @@ def run_group(i, g, a, image, outdir):
     compdb = os.path.join(outdir, "group%d.compdb.json" % i)
     with open(compdb, "w") as f:
         json.dump(g["entries"], f, indent=1)
-    cmd += a.extra + g["flags"] + ["--compile-commands", compdb]
+    cmd += a.extra + g["flags"] + g.get("rust", []) + ["--compile-commands", compdb]
     cmdf = os.path.join(outdir, "group%d.cmd" % i)
     if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
         # cverif's results don't depend on -j: a finished run of the same command is kept
@@ -361,9 +399,16 @@ def main():
     groups = []
     for p in img.get("parts") or [{"bundle": "bundle"}]:
         bundle = os.path.join(a.run, "build", p["bundle"])
-        for g in groups_of(bundle):
+        outdir = os.path.join(a.run, "verify")
+        os.makedirs(outdir, exist_ok=True)
+        for k, g in enumerate(groups_of(bundle)):
             if p.get("name"):
                 g.update(part=p["name"], bundle=bundle, elf=os.path.join(a.run, "extract", p["elf"]))
+            if k == 0:
+                # Rust (when the bundle has it) goes with the part's first group, as assembly
+                rust = rust_args(bundle, outdir, p["bundle"])
+                if rust:
+                    g["rust"] = rust
             groups.append(g)
     outdir = os.path.join(a.run, "verify")
     os.makedirs(outdir, exist_ok=True)
@@ -395,6 +440,15 @@ def main():
                 with open(os.path.join(outdir, "group%d.err" % i)) as f:
                     err = f.read()
                 bad = ctmarks.bad_mark(err)
+                rerr = RUST_INPUT_ERROR.search(err)
+                if not bad and g.get("rust") and rerr:
+                    # cverif refused the Rust input: verify the C without it, and say so
+                    line = err[rerr.start():].splitlines()[0]
+                    print("verify: group %d: cverif refused the Rust input (%s); running it without Rust"
+                          % (i, line), file=sys.stderr)
+                    g["rust_error"] = line
+                    g["rust_refused"] = g.pop("rust")
+                    continue
             if not bad or any(d["name"] == bad[0] and d.get("group") == i for d in drop):
                 break
             # A mark the source or image contradicts (a parameter the function doesn't have):
@@ -417,6 +471,10 @@ def main():
         json.dump(ctreport, f, indent=1)
     sel = [g for i, g in enumerate(groups) if not a.group or i in a.group]
     merged = merge(runs, sel, os.path.join(a.run, "build", "bundle"))
+    if any(g.get("rust") or g.get("rust_refused") for g in sel):
+        merged["rust"] = [{"group": groups.index(g), "verified": bool(g.get("rust")),
+                           "error": g.get("rust_error")}
+                          for g in sel if g.get("rust") or g.get("rust_refused")]
     # What ran, so a result says which cverif proved it (and stale results can be found).
     ver = subprocess.run([a.cverif, "--version"], capture_output=True, text=True).stdout.split()
     merged["cverif"] = {"version": ver[-1] if ver else None,
