@@ -138,7 +138,7 @@ cc_bl_fetch() {
         die "releases/$VERSION/bootloader.lss is not the one releases/$VERSION.txt gives"
     # The factory DFUs of the line, newest first: the first one whose bootloader element is
     # the committed binary is the published image.
-    local name path found= tried=0
+    local name path found='' tried=0
     while read -r name; do
         tried=$((tried + 1))
         [ $tried -le "${CC_BL_MAX_TRIES:-40}" ] || break

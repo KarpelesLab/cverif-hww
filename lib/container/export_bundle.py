@@ -384,6 +384,26 @@ def archive_fallback(compiles, arc, member, sections):
     return cands
 
 
+def defsyms(args):
+    """The (name, value) pairs of -Wa,--defsym,NAME=VALUE (or --defsym=NAME=VALUE) options."""
+    out = []
+    for x in args:
+        if not x.startswith("-Wa,"):
+            continue
+        parts = x[4:].split(",")
+        i = 0
+        while i < len(parts):
+            p = parts[i]
+            if p == "--defsym" and i + 1 < len(parts) and "=" in parts[i + 1]:
+                out.append(tuple(parts[i + 1].split("=", 1)))
+                i += 2
+                continue
+            if p.startswith("--defsym=") and "=" in p[9:]:
+                out.append(tuple(p[9:].split("=", 1)))
+            i += 1
+    return out
+
+
 def expand_partial(partials, compiles, obj, sections):
     """The objects a linked object stands for: itself, or when a logged partial link
     (gcc -r) made it, its inputs (recursively); with the input sections the map took from it,
@@ -629,6 +649,15 @@ def main():
                                    cwd=inv["directory"], stderr=subprocess.PIPE)
                 if r.returncode != 0:
                     raise SystemExit("preprocessing %s failed:\n%s" % (src, r.stderr.decode()))
+                # Symbols the assembler was given on its command line (-Wa,--defsym,X=V:
+                # Coldcard's bootloader) go first in the text, as `.set`, which is what
+                # --defsym does.
+                defs = defsyms(inv["args"])
+                if defs:
+                    with open(pp) as f:
+                        text = f.read()
+                    with open(pp, "w") as f:
+                        f.write("".join("\t.set %s, %s\n" % d for d in defs) + text)
                 entry["preprocessed"] = src + ".pp.s"
         mflags = [x for x in inv["args"] if x.startswith(("-mcpu", "-mfloat-abi", "-mfpu", "-mthumb", "-march"))]
         key = inv["tool"] + "\0" + " ".join(mflags)
