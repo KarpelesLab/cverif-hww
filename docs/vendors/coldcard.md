@@ -293,12 +293,15 @@ The image being the build's byte for byte, a mismatch here is cverif's reading o
 not a difference between the published code and its source. Not triaged in full yet:
 
 - `__kernel_tanf`, `log1pf` (MicroPython's libm): 1-ULP differences in the returned float.
-  MicroPython builds with `-fsingle-precision-constant`, which cverif may not model (double
-  constants read as double): to check.
+  The binary uses fused multiply-adds (`vfma`/`vfms`: 8 in `log1pf`, 18 in `__kernel_tanf`):
+  GCC's default for GNU C, `-ffp-contract=fast`, contracts across statements, where cverif
+  models contraction within one expression. Most likely a cverif false alarm.
 - `Reset_Handler`: two assembly files define it, the CMSIS `startup_stm32l4s5xx.s` (weak) and
   MicroPython's `resethandler.s` (the one the map links); cverif compared the CMSIS one.
-- `mp_stack_check`: "binary returns without calling nlr_jump" after `bl
-  mp_raise_recursion_depth` (declared `NORETURN`); `socket_setsockopt`: the target of an
+- `mp_stack_check`: "binary returns without calling nlr_jump": the binary's `bl
+  mp_raise_recursion_depth` (`NORETURN`; it ends in `nlr_jump`) happens to be followed by the
+  function's shared epilogue, which cverif follows as if the call returned. Most likely a
+  false alarm. `socket_setsockopt`: the target of an
   indirect call; `mp_vfs_lookup_path`: a return value; `mp_sys_implementation_obj`: one byte
   of a qstr-valued item. To triage.
 - Not read: `c-modules/aes256ctr/aes_256_ctr.s` (Coldcard's AES-CTR in assembly), whose
