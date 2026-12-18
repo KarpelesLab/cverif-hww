@@ -66,8 +66,8 @@ Older releases (until about 2023) also had `Cypherock-Initial.bin`, the factory 
   `-DDEV_SWITCH=OFF -DUNIT_TESTS_SWITCH=OFF -DBTC_ONLY=<ON|OFF> -DSIGN_BINARY=OFF
   -DVENDOR=Cypherock`; `VERIFY.md` still names `v0.0.0`. Use the workflow's command line.
 - Environment: the image's Dockerfile is public
-  (<https://github.com/Cypherock/x1_wallet_firmware_build_image>): `ubuntu:22.04`, CMake 3.15.3
-  and Ninja 1.11.1 built from source, **Arm GNU Toolchain 10.3-2021.10** from Arm's server (no
+  (<https://github.com/Cypherock/x1_wallet_firmware_build_image>): `ubuntu:22.04`, CMake and
+  Ninja 1.11.1 built from source (the `v1.0.0` image reports CMake 3.25.3), **Arm GNU Toolchain 10.3-2021.10** from Arm's server (no
   checksum), Python 3.10. The image is used by tag from Docker Hub, not by digest; rebuilding
   it from the Dockerfile gives the same compiler.
 - Flags: CMake `Release` defaults (`-O3 -DNDEBUG`; no override in the tree), `-ffunction-sections
@@ -78,7 +78,8 @@ Older releases (until about 2023) also had `Cypherock-Initial.bin`, the factory 
 - Reproducibility: claimed (`VERIFY.md`: "all our firmware builds are Reproducible build",
   since 0.4.773). WalletScrutiny (<https://walletscrutiny.com/hardware/cypherockx1/>, page
   dated 2026-10-30, version 0.6.3331) shows verdict `sourceavailable` and describes the
-  procedure, with no build result. Not rebuilt here.
+  procedure, with no build result. Rebuilt here: both images of v0.6.3345 reproduce
+  byte for byte (section 7).
 
 ## 5. Language split
 
@@ -121,3 +122,34 @@ Expected difficulties:
 **Priority: high.** Second among the new vendors, after Keycard Shell: all C, simple raw
 image, pinned toolchain; only the bootloader's absence and the server-side package keep it
 from first place.
+
+## 7. Status (2026-12-19)
+
+**Targets written: `cypherock/x1` (multi-coin, `Cypherock-Main.bin`) and `cypherock/x1-btc`
+(Bitcoin-only, `Cypherock-Main-BTC.bin`, published from v0.6.3328).** `targets/cypherock/`.
+
+- `fetch` checks the asset against the GitHub digest and the sha256 in the release body,
+  the release body's "Application version" and `version.txt` (major.minor.(patch×256+build))
+  against the version, and reads the tag and commit the image itself carries: version.c's
+  strings (`GIT_BRANCH` "HEAD", `GIT_TAG`, the 7-digit `GIT_REV`, with `+` for a modified
+  tree). `source` requires the tag's commit to start with that `GIT_REV`: the image, not
+  only the lightweight tag, names the source.
+- `build` runs the release workflow's `cmake -B build_Cypherock_<variant> ...` and `ninja` in
+  `cypherock/x1-firmware-builder:v1.0.0` (the tag the workflow names at the release; pulled
+  from Docker Hub by `lib/hww/oci.py`, manifest `sha256:cace9324…2ec2`, recorded in
+  `official.json`) under bwrap, as root in a user namespace, without network, with the
+  checkout at the CI job's path `/__w/x1_wallet_firmware/x1_wallet_firmware/x1_wallet_firmware`;
+  then the same with the compiler wrapped. The toolchain file takes the compiler's directory
+  from `which arm-none-eabi-gcc`; the post-build `objcopy` is called by name, so the wrappers
+  change nothing.
+- **v0.6.3345 reproduces:** both the multi-coin (`aafd23c0…f4c3`) and the Bitcoin-only
+  (`bd2ac393…e31f`) images are byte-identical to the build, and the instrumented rebuilds to
+  the official ones (569 and 408 units in the bundles).
+- `extract`: the file is the image (no header); the vector table is checked (SP
+  `0x20018000`, reset handler in the image). The ELF covers the whole file except
+  objcopy's zero fill between sections (56 bytes before the 64-aligned `.text`, 8 before
+  `.rodata`), which the extract step accepts. Composition (multi-coin): 93.6% C, 6.2% newlib
+  and libgcc, 0.1% assembly (start-up).
+- Not covered: the bootloader (unpublished) and the firewall-protected code
+  `firewall_func` calls (outside the image); the signed package cySync installs is not
+  public, so the link from the GitHub file to what a device runs is the vendor's statement.
