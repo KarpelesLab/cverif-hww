@@ -14,6 +14,68 @@ for a target in this repository.
 | [bitbox.md](bitbox.md) | BitBox02, BitBox02 Nova | **Medium-high.** Clean format (588-byte prefix), signed reproducibility assertions; but most logic is Rust, so cverif covers the C platform, drivers, secure-chip code and secp256k1-zkp. |
 | [coldcard.md](coldcard.md) | Mk4, Mk5, Q | **Medium.** Bootloader (C only, published with its listing) is a good small target; the main firmware reproduces but its wallet logic is MicroPython bytecode, so only the VM and C libraries are in scope. |
 | [keystone.md](keystone.md) | Keystone 3 Pro | **Low.** Application extractable (QuickLZ-compressed update file, checked against the vendor's hash), but closed bootloader inside the release, mostly Rust, loosely pinned and heavy build. |
+| [keycard-shell.md](keycard-shell.md) | Keycard Shell | **High.** C only, STM32H573 (Cortex-M33); the vendor's CI rebuilds each release and publishes the hash, which the signed image matches with its 64-byte signature skipped (checked for v1.5.3); bootloader image published (with a placeholder key). |
+| [cypherock.md](cypherock.md) | Cypherock X1 | **High** for the application: C only, STM32L486 (Cortex-M4F); the release asset is the raw build output, Docker build with GCC 10.3 pinned. Bootloader not published. |
+| [specter.md](specter.md) | Specter DIY, Specter Shield / Shield Lite | **Medium.** C bootloader (and start-up code) published inside the initial flash image, well-pinned Docker build; main firmware reproduces but its wallet logic is MicroPython. |
+| [passport.md](passport.md) | Passport Core, Passport Founder's Edition | **Medium-low.** 2048-byte header, published build hash (checked for v2.4.0); wallet logic MicroPython, native part partly Rust, compiler from Ubuntu's archive; bootloader not published. Passport Prime is Cortex-A (out of scope). |
 
-Suggested order among these four: KeepKey, BitBox02, Coldcard bootloader, Coldcard main
-firmware, Keystone.
+Suggested order (all candidates, 2026-12-19): KeepKey; Keycard Shell; BitBox02; Cypherock
+X1; Coldcard bootloader; Specter bootloader; Coldcard main firmware; Specter main firmware;
+Passport Core; Keystone. After these, only if there is time: BITHD (a Trezor One fork with
+signed images on GitHub, cheap with the existing legacy machinery, but the product is no
+longer sold) and BitBox01 (end of life). Bitkey, Prokey and Ledger apps are blocked (below)
+until images or a way to obtain them are published.
+
+## Not documented separately
+
+Checked on 2026-12-19 (repositories, release pages, WalletScrutiny's hardware pages at
+<https://gitlab.com/walletscrutiny/walletScrutinyCom> commit `ad6a8a25`); one line each.
+
+Blocked (in scope in principle, but no image to compare):
+
+- **Bitkey** (Block): firmware is C for Cortex-M33 (Silicon Labs EFR32MG24; the 2026 W3
+  device adds an STM32U585), source in <https://github.com/proto-at-block/bitkey>
+  (`firmware/`), but firmware images are delivered by Block's servers through the app and not
+  published, and the README says outside parties cannot build it (proprietary fingerprint
+  library). Source snapshots carry no firmware version tags (`source/<date>` tags only).
+- **Prokey Optimum**: Trezor One fork (STM32F205, C), <https://github.com/prokey-io/prokey-optimum-firmware>;
+  GitHub releases have no binaries (v1.10.5, 2023), images come only through the vendor's web
+  app; repository inactive since 2023.
+- **Ledger** (Nano S Plus, Nano X, Stax, Flex): the OS (BOLOS) is closed. Apps are open
+  source (C or Rust, built with clang as position-independent code), but app binaries are not
+  published: Ledger's manager API (`manager.api.live.ledger.com/api/v2/apps/by-target`) lists
+  each app's sha256 `hash`, size and a `sourceURL`, and the code is installed through Ledger's
+  HSM session, not downloadable. Some `sourceURL`s point to repositories that do not exist
+  publicly (the Bitcoin app's `LedgerHQ/app-bitcoin-dev`). A target would have to rebuild
+  an app and match Ledger's hash, which needs the exact hashing and builder image; not worth
+  it before the others.
+
+Possible but low value:
+
+- **BITHD Razor / Watch**: Trezor One fork, C, <https://github.com/bithd/bithd-mcu>; signed
+  images on GitHub releases (v4.2.0, 2022-12); WalletScrutiny reproduced 4.1.8; product no
+  longer sold.
+- **BitBox01** (Shift Crypto): C, Atmel SAM4S (Cortex-M4), <https://github.com/digitalbitbox/mcu>
+  (archived); `firmware.deterministic.7.1.0.bin` and signed file on GitHub (2020); end of life
+  (sending removed from the BitBoxApp in 2025).
+- **Cardware**: C on STM32H743 (<https://github.com/cardware-wallet/cardware-hardware>), but
+  the firmware is not upgradable and no image is published.
+
+Out of scope (not Arm Cortex-M, or not firmware cverif can read):
+
+- **Blockstream Jade / Jade Plus / Jade Core**: ESP32 / ESP32-S3 (Xtensa).
+- **Frostsnap**: ESP32-C3 (RISC-V), Rust.
+- **Krux**: Kendryte K210 (RISC-V), MicroPython.
+- **SeedSigner**, **Pitrezor**: Raspberry Pi (Linux, Python).
+- **Passport Prime**: SAMA5D2 (Cortex-A5), KeyOS in Rust.
+- **Portal** (TwentyTwo Devices): STM32L476, but the firmware is Rust only.
+- **GridPlus Lattice1**: firmware not published (the repositories hold tools and release
+  notes); Linux general-purpose side.
+- **SafePal S1**: incomplete source (<https://github.com/SafePalWallet/safepal-s1>, WalletScrutiny
+  `nosource`); runs U-Boot and Linux according to the Kraken review WalletScrutiny quotes.
+- **Satochip, Seedkeeper, Satodime, Keycard (card), GridPlus SafeCard**: JavaCard applets.
+- **Coinkite Tapsigner / Satscard**, **Tangem**, **Arculus**: closed smart-card firmware
+  (Coinkite publishes the protocol only).
+- **NGRAVE Zero, ELLIPAL Titan, D'CENT** (binaries-only repository), **SecuX**, **CoolWallet**,
+  **imKey**, **BC Vault**, **Archos Safe-T**: no firmware source (WalletScrutiny `nosource`).
+- **BitBox03**: not released (no tag at `BitBoxSwiss/bitbox02-firmware` as of 2026-12-19).
