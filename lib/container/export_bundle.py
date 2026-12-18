@@ -17,11 +17,13 @@ Writes, in OUT:
   manifest.tsv           sha256 and path of every file under root/
   root/                  the files themselves
 
-Usage: export_bundle.py --log DIR [--compdb FILE]... --elf FILE [--map FILE] --out DIR
+Usage: export_bundle.py --log DIR [--compdb FILE]... --elf FILE [--map FILE [--link-dir DIR]] --out DIR
 
 With --map (the map the build wrote with the ELF), the linked units are read from that
 map instead of a relink: for links that cannot be replayed (rustc links from temporary
-files). A unit is linked when it gives bytes to an output section.
+files). A unit is linked when it gives bytes to an output section. The map's relative paths
+are taken from the logged link's directory; when the link is not logged (a build that runs
+ld itself), from --link-dir, else from the map's own directory.
 """
 
 import argparse
@@ -382,6 +384,20 @@ def archive_fallback(compiles, arc, member, sections):
     return cands
 
 
+def expand_partial(partials, compiles, obj, sections):
+    """The objects a linked object stands for: itself, or when a logged partial link
+    (gcc -r) made it, its inputs (recursively); with the input sections the map took from it,
+    only the inputs that have one of them."""
+    if obj in compiles or obj not in partials:
+        return [obj]
+    out = []
+    for x in partials[obj]:
+        for y in expand_partial(partials, compiles, x, sections):
+            if sections is None or not os.path.isfile(y) or sections & elf_section_names(y):
+                out.append(y)
+    return out
+
+
 # GCC's link-time optimisation temporaries, as a map names them.
 LTO_TEMP_RE = re.compile(r"/[^/]*\.(ltrans\d*\.ltrans|debug\.temp)\.o$")
 
@@ -442,6 +458,8 @@ def main():
     ap.add_argument("--elf", required=True)
     ap.add_argument("--map", help="the link map the build itself wrote with the ELF; for links "
                     "that can't be replayed (driven by rustc, with temporary inputs)")
+    ap.add_argument("--link-dir", help="with --map and no logged link: the directory the link "
+                    "ran in (the map's relative paths are relative to it)")
     ap.add_argument("--out", required=True)
     o = ap.parse_args()
 
@@ -459,6 +477,7 @@ def main():
     compiles = {}
     archives = {}
     links = []
+    partials = {}
     for inv in invs:
         k = classify(inv)
         if k == "compile":
@@ -471,7 +490,12 @@ def main():
                 for m in a[2:]:
                     archives.setdefault(arc, {})[os.path.basename(m)] = os.path.realpath(absp(inv["directory"], m))
         elif k == "link":
-            links.append(inv)
+            if "-r" in inv["args"]:
+                # a partial link (gcc -r -o x.o a.o b.o): x.o stands for its input objects
+                partials[os.path.realpath(output_of(inv))] = [
+                    os.path.realpath(absp(inv["directory"], x)) for x in inputs_of(inv) if x.endswith(".o")]
+            else:
+                links.append(inv)
 
     link = None
     for inv in links:
@@ -486,20 +510,23 @@ def main():
                         os.path.realpath(absp(inv["directory"], x.split("=", 1)[1])) == want:
                     link = inv
     linkinfo = {"elf": elf}
+    if partials:
+        linkinfo["partial_links"] = partials
     linked = []
     if o.map:
         # The build's own map, written by the same link as the ELF: no relink.
         mapf = os.path.join(out, "link.map")
         shutil.copyfile(o.map, mapf)
-        cwd = link["directory"] if link else os.path.dirname(os.path.realpath(o.map))
+        cwd = link["directory"] if link else (os.path.realpath(o.link_dir) if o.link_dir
+                                              else os.path.dirname(os.path.realpath(o.map)))
         linkinfo.update({"map_from_build": os.path.realpath(o.map), "relink_identical": None,
-                         "directory": link["directory"] if link else None,
+                         "directory": link["directory"] if link else (os.path.realpath(o.link_dir) if o.link_dir else None),
                          "command": [link["tool"]] + link["args"] if link else None})
         no_source = []
         with open(mapf) as f:
             for kind, path, member, sects in parse_map_contributions(f.read(), cwd):
                 if kind == "object":
-                    objs = [os.path.realpath(path)]
+                    objs = expand_partial(partials, compiles, os.path.realpath(path), sects)
                 else:
                     arc = os.path.realpath(path)
                     objs = [archives[arc][member]] if member in archives.get(arc, {}) else \
@@ -556,16 +583,18 @@ def main():
             linked_inputs = parse_map(f.read(), link["directory"])
         for kind, path, member in linked_inputs:
             if kind == "object":
-                obj = os.path.realpath(path)
+                objs = expand_partial(partials, compiles, os.path.realpath(path), None)
             else:
                 obj = archives.get(os.path.realpath(path), {}).get(member)
                 if obj is None:
                     no_source.append("%s(%s)" % (path, member))
                     continue
-            if obj in compiles:
-                linked.append(obj)
-            else:
-                no_source.append(obj)
+                objs = [obj]
+            for obj in objs:
+                if obj in compiles:
+                    linked.append(obj)
+                else:
+                    no_source.append(obj)
         linkinfo["inputs_without_source"] = sorted(set(no_source))
     else:
         print("export_bundle: no logged link produced %s; taking every translation unit" % elf,

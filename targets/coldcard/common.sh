@@ -442,7 +442,9 @@ cc_fw_build() {
         echo "VERSION='$VERSION' HW='$CC_HW' MKFILE='$CC_MKFILE' BOARD='$CC_BOARD'"
         cat <<'EOF'
 mkdir -p /hww/cclog /hww/ccwrap
-for t in arm-none-eabi-gcc arm-none-eabi-ar; do ln -sf /hww-lib/ccwrap.sh /hww/ccwrap/$t; done
+# arm-none-eabi-as: MicroPython assembles its .s files (resethandler.s, gchelper_m3.s, the
+# AES-CTR module's aes_256_ctr.s) with the assembler itself.
+for t in arm-none-eabi-gcc arm-none-eabi-ar arm-none-eabi-as; do ln -sf /hww-lib/ccwrap.sh /hww/ccwrap/$t; done
 export PATH=/hww/ccwrap:$PATH HWW_CCLOG=/hww/cclog
 cd /work
 rc=0
@@ -452,10 +454,11 @@ unset HWW_CCLOG
 cd /tmp/checkout/firmware/stm32
 arm-none-eabi-gcc --version | head -1 >/hww/gcc-version.txt
 cp l-port/build-$BOARD/firmware.elf /hww/firmware.elf
-# MicroPython links with arm-none-eabi-ld (not logged), writing firmware.map: the linked units
-# are read from that map.
-B=$(cd l-port/build-$BOARD && pwd -P)
-python3 -I /hww-lib/export_bundle.py --log /hww/cclog --elf "$B/firmware.elf" --map "$B/firmware.map" --out /hww/bundle
+# MicroPython links with arm-none-eabi-ld (not logged) from ports/stm32, writing firmware.map:
+# the linked units are read from that map.
+P=$(cd l-port && pwd -P)
+python3 -I /hww-lib/export_bundle.py --log /hww/cclog --elf "$P/build-$BOARD/firmware.elf" \
+    --map "$P/build-$BOARD/firmware.map" --link-dir "$P" --out /hww/bundle
 EOF
     } >"$out/.build.sh"
     log "official build: make -f $CC_MKFILE repro, i.e. repro-build.sh $VERSION $CC_HW $CC_MKFILE (log: $out/repro-build.log)"

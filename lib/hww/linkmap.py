@@ -103,6 +103,10 @@ def origin_of(isect, path, sources, cwd="/"):
             return "Rust"
         # a map names inputs as the link command did: relative to the link's directory
         src = sources.get(os.path.normpath(os.path.join(cwd, obj)))
+        if src is None:
+            # an object a partial link (gcc -r) made: its inputs (export_bundle's link.json)
+            src = next((sources[i] for i in PARTIALS.get(os.path.normpath(os.path.join(cwd, obj)), [])
+                        if i in sources), None)
     if src is None:
         if re.search(r"\.(ltrans\d*\.ltrans|debug\.temp)\.o$", obj):
             # GCC's link-time optimisation output (-flto): C units optimised together, whose
@@ -113,9 +117,13 @@ def origin_of(isect, path, sources, cwd="/"):
         return "no source (%s)" % os.path.basename(obj)
     if src.endswith((".s", ".S")):
         return "assembly"
-    if os.path.basename(src).startswith("frozen_mpy"):
+    if os.path.basename(src).startswith(("frozen_mpy", "frozen_content")):
         return "MicroPython frozen bytecode (generated C)"
     return "C"
+
+
+# Output of a partial link (gcc -r) -> its input objects, from the bundle's link.json.
+PARTIALS = {}
 
 
 def kind_of(osect, isect):
@@ -174,7 +182,10 @@ def part_composition(run, part, claimed, shift=0):
         contribs = contributions(f.read())
     # map paths relative to the link's directory (a replayed gcc link) made absolute
     with open(os.path.join(bundle, "link.json")) as f:
-        ldir = json.load(f).get("directory") or "/"
+        lj = json.load(f)
+    ldir = lj.get("directory") or "/"
+    PARTIALS.clear()
+    PARTIALS.update(lj.get("partial_links") or {})
     contribs = [(o, i, a, n, os.path.normpath(os.path.join(ldir, p)) if p and not p.startswith("linker") else p)
                 for o, i, a, n, p in contribs]
     with open(os.path.join(bundle, "compile_commands.json")) as f:
