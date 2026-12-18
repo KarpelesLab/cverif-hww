@@ -3,7 +3,7 @@
 Repository: <https://github.com/BitBoxSwiss/bitbox02-firmware> (Apache-2.0). Facts below were
 checked against `master` at commit `20f799a8` (2026-12-03), tags `firmware/v9.27.1`
 (`391864cd`) and `firmware/v9.29.0` (`0e94aae3`), and the published release files.
-Research date: 2026-12-04.
+Research date: 2026-12-04. Targets written and run 2026-12-19 (section 6).
 
 **Verdict: feasible, with the best release metadata of the four, but only part of the
 image is C.** The image format is trivial (a 588-byte signature prefix on the build output),
@@ -116,7 +116,7 @@ From `releases/describe_signed_firmware.py` and `src/bootloader/`:
   `releases/`. WalletScrutiny (<https://old.walletscrutiny.com/hardware/bitBox2>) reports
   v9.21.0 Multi as reproducible; the current page (<https://walletscrutiny.com/hardware/bitBox2>,
   dated 2026-10-30, version 9.27.1) shows verdict `sourceavailable` with no newer build result.
-  Not rebuilt here.
+  Rebuilt here for v9.30.0 (section 6): both editions reproduce.
 
 ## 5. Language split
 
@@ -143,36 +143,77 @@ the C crypto (secp256k1-zkp: the signing primitive Rust calls); and **bootloader
 which is pure C (`src/bootloader/stage0/*.c`, `pukcc`, OLED driver; 8 KiB) and checks the
 stage1 signature. Stage1 links a Rust library too.
 
-## 6. Plan for `targets/bitbox/bitbox02-multi.sh` (and `-btconly`)
+## 6. Targets: `bitbox/bitbox02-multi` and `bitbox/bitbox02-btconly`
 
-| step | what to do |
+`targets/bitbox/common.sh` holds the steps; `bitbox02-multi.sh` and `bitbox02-btconly.sh` set
+the edition (`multi`/`btconly` in file names, `EDITION=multi`/`btc-only` for make, image
+`firmware`/`firmware-btc`). Releases whose Makefile takes `EDITION=` (v9.28.0 and later) are
+supported; older ones fail in `t_source` with a message. Run on 2026-12-19 on
+`firmware/v9.30.0` (commit `943f863a`), both editions: **both reproduce byte for byte.**
+
+| step | what it does |
 |---|---|
-| `t_releases` | GitHub releases with tag `firmware/v*` and a `firmware-bitbox02-<edition>.v*.signed.bin` asset (older naming for < v9.23.1; `firmware-btc-only/v*` tags for older BTC) |
-| `t_fetch` | download the BitBox02 signed file (the Nova file holds the same unsigned image; optionally fetch both and check that); record sha256, GitHub digest, and the assertion file's commit and unsigned hash when it exists |
-| `t_source` | clone the tag with submodules, fetch tags (the build needs them), check the GPG-signed tag against the assertion's commit |
-| `t_build` | `releases/build.sh` steps unmodified; then the instrumented rebuild in the same image. Wrap `arm-none-eabi-gcc` and `arm-none-eabi-ar` for CMake **and** for Cargo's `cc` crate (it calls `arm-none-eabi-gcc` by name for `thumbv7em-none-eabi` unless `CC_*` is set; check in the log) |
-| `t_extract` | new `fwimage.py bitbox02` parser: magic, versions, sighash recomputation; `code.bin` = file minus 588 bytes at `0x10000`, compared with the local `firmware.bin`; `cpu` = `cortex-m4` with FPv4 (softfp ABI) |
-| `t_verify`, `t_report` | as usual; report the share of bytes that come from Rust objects (from the link map) separately, so the coverage figure is read over C |
+| `t_releases` | GitHub releases with tag `firmware/v*` and the edition's `firmware-bitbox02-<edition>.v*.signed.bin` |
+| `t_fetch` | the BitBox02 and the Nova file of the edition, each checked against GitHub's digest; the startup hash of each recomputed and compared with the release body; from `master` (its commit recorded) `releases/firmware-vX.Y.Z/assertion-bitbox02-<edition>.txt`, its `.sig` files and `releases/pubkeys/`. Fails unless the assertion's tag is the release's, its unsigned sha256 is the one inside the published file, the Nova file holds the same unsigned binary, and every GPG signature on the assertion verifies (with `gpgv`, against the key of the signer the file name gives) |
+| `t_source` | `build.sh`'s checkout: the tag with submodules, then `git fetch --tags` (the build reads tags for pre-release metadata). The tag must resolve to the assertion's commit, and its GPG signature must verify with `releases/pubkeys` (`git verify-tag`) |
+| `t_build` | `make firmware EDITION=...` with the checkout at `/bb02`, as `build.sh` runs it, in the vendor's build container (below), without network (Cargo runs `--offline`); its `firmware*.bin` must equal the assertion's hash (`official.json`). Then `make clean` and the instrumented rebuild, which must be identical |
+| `t_extract` | `fwimage.py bitbox02`: magic, product, monotonic version, startup hash; the signing keys' certificate (2 of the 3 root keys of the tag's `src/bootloader/bootloader.c`) and the firmware signatures (2 of 3 signing keys), P-256, as the bootloader checks them; the code is the file after 588 bytes, at `0x10000` |
 
-Expected difficulties:
+**Build environment.** `releases/build.sh` builds the repository's `Dockerfile` (`docker build
+--no-cache`, an unpinned `apt-get upgrade` on `ubuntu:22.04`) and runs the make command in it.
+This machine has no running container engine, so the target uses the image the same
+Dockerfile gives in the vendor's CI: `shiftcrypto/firmware_v2:<.containerversion>` (the image
+`make dockerpull` fetches; CI refuses a changed Dockerfile without a new version). The new
+`lib/hww/oci.py` pulls it from Docker Hub (every blob checked against its digest; the manifest
+digest is recorded in `official.json`) and unpacks it into `work/env/`; the build runs in it
+with `bwrap` in a user namespace (uid 0 mapped to the user, a throw-away overlay over the
+image as with `docker run --rm`, the image's `Env`). For v9.30.0: `firmware_v2:60`, manifest
+`sha256:6193696c…a3b4e2a` (Arm GNU Toolchain 15.2.rel1, rustc 1.96.0, cmake 3.22.1, clang 22.1.8).
+The build in it reproduced both editions' asserted hashes, so the choice of image made no
+difference to the output.
 
-- **C objects inside the Rust static library.** The `cc`-built objects (secp256k1-zkp, fatfs)
-  end up in `lib*_rust_c.a`, which rustc writes itself, not through `ar`. The bundle
-  exporter traces archive members through logged `ar` calls, so it will not connect those
-  members to their compile calls without help (match by object name and content, or by the
-  `cc` crate's intermediate archives in Cargo's `target/` directory).
-- Rust code is LLVM-compiled and LTO'd and may inline into or call C in ways the symbol table
-  shows only at function granularity; Rust functions are simply unverified, but C functions
-  whose callers are Rust are still proved on their own (proofs are modular).
-- The unpinned Ubuntu base (`apt-get upgrade`) means an old release may no longer build
-  identically; then use `--discover` with the bundle.
-- New releases lack assertion files at first; the commit then rests on the signed tag alone.
-- Bootloader stage0 as a separate target: its binaries are committed
-  (`src/bootloader_upgrade/bin/bootloader-stage0-<product>-<edition>-production.v3.bin`) and
-  embedded in v9.27.2; it is built with `-flto` (cross-unit inlining, so function boundaries
-  differ from the sources more than usual), and no reproducibility claim exists for it.
-  Rebuild with `make` targets `bootloader-stage0-…` in the same image to get the bundle and
-  compare.
+**Instrumented rebuild.** Wrappers for `arm-none-eabi-{gcc,cc,gcc-ar,ar}` first on `PATH`
+catch CMake's calls (`arm.cmake` names `arm-none-eabi-gcc` and `arm-none-eabi-gcc-ar`) and the
+`cc` crate's in the Cargo build scripts (for `thumbv7em-none-eabi` it calls
+`arm-none-eabi-gcc`/`-ar`; `scripts/bootstrap-cargo-config` sets `CC_` only for the thumbv8m
+target). Two things needed help:
+
+- *C objects in the Rust static library.* rustc writes `lib<fw>_rust_c.a` itself, with the
+  objects of the `cc` crate's archives (secp256k1-zkp, its `precomputed_ecmult*`, fatfs,
+  ctaes, `secp256k1-sys`'s `lax_der_parsing`) under their own member names
+  (`c34c43d1bc2b2923-secp256k1.o`). The target logs one archiver call per such member that
+  names exactly one logged compile output (`.members.py`, `build/members.log`), so the
+  bundle exporter traces it.
+- *Link-time optimisation.* The firmware's own C and the secure-chip libraries
+  (`src/CMakeLists.txt`: `-flto -ffat-lto-objects`, linked with `-flto`) reach the image
+  through GCC's ltrans temporaries, which the map names instead of the units.
+  `export_bundle.py` now takes, when the map has ltrans inputs, the `-flto` units of the link
+  (objects on its command line and members of its archives) that define a function the ELF
+  has; `linkmap.py` counts those bytes as "C, link-time optimised". Cross-unit inlining
+  means a function's code may hold other units' functions; cverif reads all units in one run.
+
+Results of the run (cverif not yet: see below):
+
+| | v9.30.0 Multi | v9.30.0 Bitcoin-only |
+|---|---|---|
+| published sha256 | `f2516d28…e94a0a46` | `6a70af6c…d2bfffa4c` |
+| unsigned sha256 (= assertion = build) | `c9908014…a2a0e7a0` | `ff28d3eb…dfea6f697` |
+| startup hash (= release body) | `198ae29f…0fac80f8` | `28eae7b7…96c03465` |
+| assertion signatures | benma: good | benma: good |
+| monotonic version; signatures | 59; root keys 0, 1 and signing keys 1, 2 verify (the third of each empty) | same |
+| Nova file | same unsigned binary | same unsigned binary |
+| code length; transplant | 656820; 0 bytes differ, nothing uncovered | 512156; 0 bytes differ, nothing uncovered |
+| units in the bundle | 150 (111 of them `-flto`) | 146 (107 `-flto`) |
+| image by origin | Rust 74.4 %, C (LTO) 12.7 %, C 10.6 %, toolchain 1.4 %, QTouch blobs 0.7 % | Rust 68.7 %, C (LTO) 15.0 %, C 13.6 %, toolchain 1.7 %, QTouch blobs 0.9 % |
+
+The C share is about a quarter of the image: Rust holds the API, coin logic, keystore and
+most of the UI; the C covers the platform, drivers (ASF4), USB/U2F, screen primitives, memory
+and the secure-chip layers (ATECC608 via cryptoauthlib, Optiga Trust M), plus secp256k1-zkp,
+fatfs and ctaes compiled through Cargo. Not linked from source: the QTouch libraries (closed
+Microchip blobs), newlib/libgcc, and Rust's `compiler_builtins`.
+
+Not done: the bootloader (stage0 and stage1: no published image outside the intermediate
+firmware releases), releases before v9.28.0 (other make commands and build directory).
 
 **Priority: medium-high.** Second after KeepKey: clean format and metadata, but the
 verified share of the image will be well below Trezor One's, and the report must say that the
