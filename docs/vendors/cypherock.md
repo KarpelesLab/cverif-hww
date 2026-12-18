@@ -144,7 +144,19 @@ from first place.
   change nothing.
 - **v0.6.3345 reproduces:** both the multi-coin (`aafd23c0…f4c3`) and the Bitcoin-only
   (`bd2ac393…e31f`) images are byte-identical to the build, and the instrumented rebuilds to
-  the official ones (569 and 408 units in the bundles).
+  the official ones (569 and 408 units in the bundles). v0.6.3344 (multi-coin,
+  `31ad72a5…4931e`) reproduces too.
+- Verify (test run, cverif 0.2.3, 16 jobs on a loaded machine, stopped at the default
+  1800 s deadline; not the published result): multi-coin v0.6.3345: 893 proved, 306 bounded,
+  88 inconclusive, 337 unsupported, 53 mismatch, 8 constant-time violations; initialised data
+  1947 objects, 0 differ. The mismatches are untriaged; the visible groups are cverif
+  limitations: `#pragma pack(push, 1)` is not applied to struct layouts (EVM transaction
+  structs: `evm_*`, `eth_get_to_address`, the `*_sign_transaction` functions; a struct
+  declared `__attribute__((packed))` is read correctly), an extern function inlined by `-O3`
+  while its out-of-line copy is kept (every `<app>_send_error` calling `<app>_send_result`),
+  and `printf` of a constant string ending in a newline compiled to `puts`. The rest
+  (trezor-crypto `bn_mult_k`, `bn_fast_mod`, `bn_addmod`; LVGL style bit-fields;
+  proof-of-work nonce arguments) is to be looked at once a full run exists.
 - `extract`: the file is the image (no header); the vector table is checked (SP
   `0x20018000`, reset handler in the image). The ELF covers the whole file except
   objcopy's zero fill between sections (56 bytes before the 64-aligned `.text`, 8 before
