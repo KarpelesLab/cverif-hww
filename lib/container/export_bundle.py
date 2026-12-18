@@ -226,6 +226,30 @@ def deps_of(inv, scratch):
             # real directories, where a reader resolves `..` lexically; copy the file there.
             LEXICAL_SOURCE[lex] = real
         out.append(lex)
+    # A header reached through a symlink (`x.h -> ../x.h`) is listed by GCC under the name it
+    # resolves to: the symlink's own name, which the source includes, would then be missing
+    # from the bundle. Add the symlinks of the directories the compiler searched (the unit's,
+    # the -I ones and the headers' own) that point to a listed file.
+    reals = {os.path.realpath(p) for p in out}
+    dirs = {inv["directory"], os.path.dirname(absp(inv["directory"], compile_source(inv)))}
+    dirs |= {os.path.dirname(p) for p in out}
+    a = inv["args"]
+    for i, x in enumerate(a):
+        if x in ("-I", "-iquote", "-isystem", "-idirafter") and i + 1 < len(a):
+            dirs.add(absp(inv["directory"], a[i + 1]))
+        elif x.startswith(("-I", "-iquote")) and len(x) > 2:
+            dirs.add(absp(inv["directory"], x[2:] if x.startswith("-I") else x[7:]))
+    known = set(out)
+    for d in sorted(dirs):
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for n in names:
+            p = os.path.join(d, n)
+            if p not in known and os.path.islink(p) and os.path.isfile(p) and os.path.realpath(p) in reals:
+                out.append(p)
+                known.add(p)
     return out
 
 

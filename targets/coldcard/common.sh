@@ -93,7 +93,8 @@ cc_bwrap() {
 #   CC_BL_DIR         stm32/<dir> of its source and committed releases (mk4-bootloader,
 #                     q1-bootloader)
 #   CC_BL_TAG_PREFIX  the vendor's tag of a release, <prefix><version> (Makefile `capture`)
-#   CC_HW             the firmware line whose factory DFU carries it (mk, q1)
+#   CC_HW             the firmware lines whose factory DFUs carry it, as the file names give
+#                     them ("mk mk4": the Mk4 line was named mk4 up to 5.4.5; "q1")
 # and sources this file. VERSION is the bootloader's version.
 #
 # What is published: stm32/<dir>/releases/<version>/bootloader.{bin,dfu,lss} in the
@@ -148,9 +149,10 @@ cc_bl_fetch() {
             found=$name
             break
         fi
-    done < <(awk -F'\t' -v hw="-$CC_HW-coldcard-factory.dfu" 'substr($2, length($2) - length(hw) + 1) == hw {print $2}' \
-        "$dir/signed-list.tsv")
-    [ -n "$found" ] || die "no factory DFU of the $CC_HW line (of the newest ${CC_BL_MAX_TRIES:-40}) carries bootloader $VERSION"
+    done < <(awk -F'\t' -v lines="$CC_HW" 'BEGIN {n = split(lines, l, " ")}
+        {for (i = 1; i <= n; i++) {s = "-" l[i] "-coldcard-factory.dfu"
+            if (substr($2, length($2) - length(s) + 1) == s) {print $2; break}}}' "$dir/signed-list.tsv")
+    [ -n "$found" ] || die "no factory DFU of the $CC_HW line(s) (of the newest ${CC_BL_MAX_TRIES:-40}) carries bootloader $VERSION"
     cp "$dir/dfu/08000000.bin" "$dir/bootloader-$VERSION.bin"
     ln -sf "bootloader-$VERSION.bin" "$dir/image.bin"
     local vline
@@ -286,6 +288,222 @@ cc_bl_extract() {
     [ "$(jq '[.outside[] | select(.code)] | length' "$ex/firmware.elf.json")" = 0 ] ||
         die "a code section is outside the published image"
     [ "$(jq '[.uncovered[] | select(.all_ff | not)] | length' "$ex/firmware.elf.json")" = 0 ] ||
+        die "a range of the published image is in no section of the ELF"
+    jq --slurpfile t "$ex/firmware.elf.json" '. + {elf: "firmware.elf", transplant: $t[0]}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    log "transplanted: $(jq '[.sections[].bytes_changed] | add' "$ex/firmware.elf.json") bytes differ from the build"
+    hwwpy linkmap --run "$RUN" >"$ex/composition.txt" || warn "linkmap failed"
+}
+
+# ---- main firmware ---------------------------------------------------------------------
+# A firmware target's script sets
+#   CC_HW         the hardware line: mk (Mk4, Mk5) or q1 (Q); files <ts>-v<ver>-<hw>-coldcard.dfu
+#   CC_MKFILE     its parent Makefile in stm32/ (MK-Makefile, Q1-Makefile)
+#   CC_BOARD      its MicroPython board (COLDCARD_MK4, COLDCARD_Q1)
+#   CC_HW_COMPAT  the header's hw_compat (sigheader.h: MK_4_OK|MK_5_OK = 0x28, MK_Q1_OK = 0x10)
+# VERSION is the version as the file name gives it (5.6.3, 1.5.3Q, 6.6.2X). The source tag is
+# the file name's prefix up to the version (2026-09-30T2026-v5.6.3): no metadata names a commit.
+#
+# The image: one DfuSe element at 0x08020000: MicroPython's vectors (firmware0.bin, padded with
+# 0xff to 0x3f80), the 128-byte signed header at 0x08023f80, the body (firmware1.bin) from
+# 0x08024000, padded with 0xff to a multiple of 4096. cverif verifies the C under MicroPython
+# (the VM and runtime, libngu, Coldcard's C modules, the ST HAL); the wallet logic is Python,
+# frozen into the image as bytecode (data to cverif).
+
+CC_ALPINE_MINIROOTFS=https://dl-cdn.alpinelinux.org/alpine/v3.16/releases/x86_64/alpine-minirootfs-3.16.0-x86_64.tar.gz
+CC_ALPINE_SHA256=49cb0d0702a8bde1f7aa1620f53e97cea514ce53540100812c1119b6128a4134
+CC_FW_ADDR=08020000
+
+cc_fw_releases() {
+    local dir=$HWW_WORK/cache/coldcard-releases
+    RUN=$dir cc_signed_list >/dev/null 2>&1 || RUN=$dir cc_signed_list
+    sed -n "s/^[0-9a-f]*\t\(.*\)-v\(.*\)-$CC_HW-coldcard\.dfu\$/\2 \1-v\2/p" "$dir/published/signed-list.tsv"
+}
+
+cc_fw_name() {
+    awk -F'\t' -v s="-v$VERSION-$CC_HW-coldcard.dfu" \
+        'substr($2, length($2) - length(s) + 1) == s && $2 ~ /^20[0-9-]+T[0-9]+-v/ {print $2; exit}' \
+        "$RUN/published/signed-list.tsv"
+}
+
+cc_fw_fetch() {
+    local dir=$RUN/published name path
+    cc_signed_list
+    name=$(cc_fw_name)
+    [ -n "$name" ] || die "no *-v$VERSION-$CC_HW-coldcard.dfu in releases/signatures.txt"
+    path=$(cc_download "$name")
+    cp "$path" "$dir/$name"
+    ln -sf "$name" "$dir/image.bin"
+    rm -rf "$dir/dfu"
+    hwwpy coldcard dfu "$dir/$name" --out "$dir/dfu" || die "$name: bad DFU file"
+    [ "$(jq '.elements | length' "$dir/dfu/dfu.json")" = 1 ] && [ -f "$dir/dfu/$CC_FW_ADDR.bin" ] ||
+        die "$name: expected one element at 0x$CC_FW_ADDR"
+    jq -n --arg url "$CC_DOWNLOADS/$name" --arg file "$name" --arg sha "$(sha256 "$dir/$name")" \
+        --arg tag "${name%-"$CC_HW"-coldcard.dfu}" --arg pgp "$CC_PGP_FPR" \
+        '{url: $url, file: $file, sha256: $sha, signed_list: "releases/signatures.txt", signed_list_key: $pgp,
+          tag: $tag, source_commit: null,
+          note: "no release metadata names a commit; the tag is the file name up to the version"}' \
+        >"$dir/published.json"
+    log "published image $name sha256 $(sha256 "$dir/$name") (as releases/signatures.txt says)"
+}
+
+cc_fw_source() {
+    local tag src rev
+    tag=$(jq -r .tag "$RUN/published/published.json")
+    src=$(cc_src)
+    rev=$(git_checkout "$CC_REPO" "$tag" "$src")
+    local mk
+    mk=$(sed -n 's/^VERSION_STRING *= *//p' "$src/stm32/$CC_MKFILE")
+    [ "$mk" = "$VERSION" ] || die "stm32/$CC_MKFILE at $tag gives VERSION_STRING $mk, not $VERSION"
+    git -C "$src" ls-tree HEAD external/ | awk '$2 == "commit" {print $3, $4}' >"$RUN/submodules.txt"
+    jq -n --arg repo "$CC_REPO" --arg tag "$tag" --arg commit "$rev" \
+        --arg tagobj "$(git -C "$src" rev-parse "refs/tags/$tag" 2>/dev/null || true)" \
+        --rawfile subs "$RUN/submodules.txt" \
+        '{repo: $repo, tag: $tag, commit: $commit, tag_object: $tagobj,
+          submodules: ($subs | split("\n") | map(select(length > 0)))}' >"$RUN/source.json"
+    log "source $tag at $rev"
+}
+
+# The build environment of `make repro` (stm32/shared.mk): `docker build` of
+# stm32/dockerfile.build, which starts FROM alpine:3.16.0 and installs packages with apk. Made
+# here without a container engine: Alpine's 3.16.0 minirootfs (what the alpine:3.16.0 image
+# holds), and the Dockerfile's RUN commands run in it, in a user namespace mapped to root
+# (bubblewrap), with the network. Kept under work/cache, one per Dockerfile content. The
+# toolchain is whatever the repositories serve: the installed packages are recorded in
+# env.json. (gcc-arm-none-eabi is no longer in edge/testing, so apk takes it from v3.16's
+# community repository: gcc 11.2.0, newlib 4.2.0, binutils 2.38, a frozen set.)
+cc_fw_env() {
+    local df root
+    df=$(cc_src)/stm32/dockerfile.build
+    root=$HWW_WORK/cache/coldcard-build-env/$(sha256 "$df" | cut -c1-16)
+    if [ -f "$root/env.json" ]; then
+        echo "$root"
+        return
+    fi
+    grep -qx 'FROM alpine:3.16.0' "$df" || die "stm32/dockerfile.build is not FROM alpine:3.16.0; update cc_fw_env"
+    local tar=$HWW_WORK/cache/alpine-minirootfs-3.16.0-x86_64.tar.gz
+    fetch "$CC_ALPINE_MINIROOTFS" "$tar" "$CC_ALPINE_SHA256" >&2
+    rm -rf "$root"
+    mkdir -p "$root/rootfs"
+    tar -xzf "$tar" -C "$root/rootfs" || die "cannot unpack $tar"
+    cp -L /etc/resolv.conf "$root/rootfs/etc/resolv.conf"
+    mkdir -p "$root/rootfs/work"   # the Dockerfile's WORKDIR
+    # The RUN commands, continuation lines joined, in order.
+    python3 -I -c 'import re, sys
+text = re.sub(r"\\\n", " ", open(sys.argv[1]).read())
+for line in text.splitlines():
+    if line.startswith("RUN "):
+        print(line[4:].strip())' "$df" >"$root/run.txt"
+    local cmd
+    while IFS= read -r cmd; do
+        log "environment: RUN $cmd" >&2
+        bwrap --bind "$root/rootfs" / --dev /dev --proc /proc --tmpfs /tmp --unshare-all --share-net \
+            --uid 0 --gid 0 --die-with-parent --clearenv \
+            --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --setenv HOME /root \
+            --chdir /work /bin/sh -c "$cmd" >>"$root/env.log" 2>&1 ||
+            die "environment: RUN $cmd failed, see $root/env.log"
+    done <"$root/run.txt"
+    # The installed packages, name-version, from apk's database.
+    awk '/^P:/ {p = substr($0, 3)} /^V:/ {print p "-" substr($0, 3)}' "$root/rootfs/lib/apk/db/installed" |
+        sort >"$root/packages.txt"
+    jq -n --arg df "$(sha256 "$df")" --arg url "$CC_ALPINE_MINIROOTFS" --arg sha "$CC_ALPINE_SHA256" \
+        --rawfile pk "$root/packages.txt" --rawfile run "$root/run.txt" \
+        --arg made "$(date -u +%FT%TZ)" \
+        '{dockerfile_sha256: $df, base: $url, base_sha256: $sha, made: $made,
+          run: ($run | split("\n") | map(select(length > 0))),
+          packages: ($pk | split("\n") | map(select(length > 0)))}' >"$root/env.json"
+    echo "$root"
+}
+
+# The vendor's reproducible build, `make -f <line>-Makefile repro`, as its recipe runs it: in
+# the environment above, the checkout read-only at /work/src, the output at /work/built, as
+# the invoking user, `sh src/stm32/repro-build.sh <version> <hw> <Makefile>` from /work. The
+# script clones the checkout into /tmp/checkout, fetches the submodules and Python packages
+# (network), builds (make setup; make DEBUG_BUILD=0 all), signs with the test key 0 and
+# compares with the published DFU (check-repro). The compiler and archiver calls are
+# recorded on the way (ccwrap: the same calls, the same outputs) and the bundle is exported
+# from the same tree before the namespace ends.
+cc_fw_build() {
+    if [ -f "$RUN/build/bundle/manifest.tsv" ]; then
+        log "build already done"
+        return
+    fi
+    local env src out=$RUN/build
+    env=$(cc_fw_env)
+    src=$(cc_src)
+    log "build environment: $env ($(jq -r '.packages[] | select(startswith("gcc-arm-none-eabi"))' "$env/env.json"))"
+    # repro-build.sh uses the published DFU from releases/ when it is there.
+    cp "$RUN/published/$(jq -r .file "$RUN/published/published.json")" "$src/releases/"
+    rm -rf "$out"
+    mkdir -p "$out/built"
+    cp "$env/env.json" "$out/env.json"
+    {
+        echo "set -e"
+        echo "VERSION='$VERSION' HW='$CC_HW' MKFILE='$CC_MKFILE' BOARD='$CC_BOARD'"
+        cat <<'EOF'
+mkdir -p /hww/cclog /hww/ccwrap
+for t in arm-none-eabi-gcc arm-none-eabi-ar; do ln -sf /hww-lib/ccwrap.sh /hww/ccwrap/$t; done
+export PATH=/hww/ccwrap:$PATH HWW_CCLOG=/hww/cclog
+cd /work
+rc=0
+sh src/stm32/repro-build.sh "$VERSION" "$HW" "$MKFILE" >/hww/repro-build.log 2>&1 || rc=$?
+echo "$rc" >/hww/repro-build.exit
+unset HWW_CCLOG
+cd /tmp/checkout/firmware/stm32
+arm-none-eabi-gcc --version | head -1 >/hww/gcc-version.txt
+cp l-port/build-$BOARD/firmware.elf /hww/firmware.elf
+# MicroPython links with arm-none-eabi-ld (not logged), writing firmware.map: the linked units
+# are read from that map.
+B=$(cd l-port/build-$BOARD && pwd -P)
+python3 -I /hww-lib/export_bundle.py --log /hww/cclog --elf "$B/firmware.elf" --map "$B/firmware.map" --out /hww/bundle
+EOF
+    } >"$out/.build.sh"
+    log "official build: make -f $CC_MKFILE repro, i.e. repro-build.sh $VERSION $CC_HW $CC_MKFILE (log: $out/repro-build.log)"
+    bwrap --bind "$env/rootfs" / --dev /dev --proc /proc --tmpfs /tmp --unshare-all --share-net \
+        --die-with-parent --clearenv \
+        --setenv PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin --setenv HOME / \
+        --ro-bind "$src" /work/src --bind "$out/built" /work/built \
+        --ro-bind "$HWW_ROOT/lib/container" /hww-lib --bind "$out" /hww \
+        --chdir /work /bin/sh /hww/.build.sh >"$out/bwrap.log" 2>&1 ||
+        die "build failed, see $out/repro-build.log and $out/bwrap.log"
+    [ -s "$out/built/firmware-signed.bin" ] || die "the build left no firmware-signed.bin, see $out/repro-build.log"
+    if grep -q "You have built a bit-for-bit identical copy" "$out/repro-build.log"; then
+        log "check-repro: \"You have built a bit-for-bit identical copy\" (header masked)"
+    else
+        warn "check-repro did not report an identical copy, see $out/repro-build.log"
+    fi
+    log "built with $(cat "$out/gcc-version.txt"); bundle: $(jq length "$out/bundle/compile_commands.json") units"
+}
+
+cc_fw_extract() {
+    local ex=$RUN/extract src built=$RUN/build/built/firmware-signed.bin same=false
+    src=$(cc_src)
+    rm -rf "$ex"
+    hwwpy coldcard firmware "$RUN/published/dfu/$CC_FW_ADDR.bin" --out "$ex" --addr "$CC_FW_ADDR" \
+        --pubkeys "$src/stm32/keys" --hw-compat "$CC_HW_COMPAT" ||
+        die "the published image's header does not check out (magic, length, hw_compat, signature)"
+    [ "$(jq -r .version "$ex/image.json")" = "$VERSION" ] || die "the header's version is not $VERSION"
+    hwwpy coldcard same "$ex/code.bin" "$built" && same=true
+    jq --argjson same "$same" --arg built "$(sha256 "$built")" --arg cpu "$CVERIF_CPU" \
+        --arg gcc "$(cat "$RUN/build/gcc-version.txt")" \
+        '. + {rebuild_identical: $same, rebuild_compared: "header timestamp, pubkey_num and signature zeroed on both sides",
+              rebuild_sha256: $built, rebuild_compiler: $gcc, cpu: $cpu}' \
+        "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"
+    log "header: version $(jq -r .version "$ex/image.json"), $(jq -r .timestamp "$ex/image.json"), key $(jq -r .pubkey_num "$ex/image.json"), hw_compat $(jq -r '.hw_compat_names | join("|")' "$ex/image.json"); signature verifies against stm32/keys"
+    if $same; then
+        log "published image (timestamp, key number and signature zeroed) is byte-identical to the reproducible build"
+    else
+        warn "published image differs from the reproducible build ($(cmp -l "$ex/unsigned.bin" "$built" 2>/dev/null | wc -l) bytes)"
+    fi
+    hwwpy fwimage transplant "$RUN/build/bundle/firmware.elf" "$ex/code.bin" --code-addr "$CC_FW_ADDR" \
+        --outside-ok --out "$ex/firmware.elf"
+    [ "$(jq '[.outside[] | select(.code)] | length' "$ex/firmware.elf.json")" = 0 ] ||
+        die "a code section is outside the published image"
+    # Not in any section: erased flash, and the signed header (written by signit, not the
+    # linker), checked above.
+    local hdr=$((0x$CC_FW_ADDR + 0x3f80))
+    [ "$(jq --argjson h "$hdr" '[.uncovered[] | select((.all_ff or (.addr <= $h and $h + 128 <= .addr + .size and
+            .size <= 128 + 16384)) | not)] | length' "$ex/firmware.elf.json")" = 0 ] ||
         die "a range of the published image is in no section of the ELF"
     jq --slurpfile t "$ex/firmware.elf.json" '. + {elf: "firmware.elf", transplant: $t[0]}' \
         "$ex/image.json" >"$ex/image.json.new" && mv "$ex/image.json.new" "$ex/image.json"

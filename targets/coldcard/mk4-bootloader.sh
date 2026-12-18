@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 CC_BL_DIR=mk4-bootloader
 CC_BL_TAG_PREFIX=mk4-bootloader-
-CC_HW=mk
+CC_HW="mk mk4"
 
 # shellcheck source=common.sh
 . "$HWW_ROOT/targets/coldcard/common.sh"
