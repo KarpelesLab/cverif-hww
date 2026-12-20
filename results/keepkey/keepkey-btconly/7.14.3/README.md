@@ -15,16 +15,16 @@ Verified on 2026-12-21 with cverif 0.2.4.
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 8 untriaged.
+Verdicts: 8 cverif-false-alarm.
 
-- `u2fhid_init_cmd` at 0x806d0a4: memory at return: 4-byte value stored at (mem0.32[0x2000d4ac] + 7616): source gives 0xad38, binary gives 0xad3c for r0=0x2001f7ee mem[0x20009714]=0x00 mem[0x2000d4ac]=0x38 mem[0x2000d4ad]=0xda mem[0x2000d4ae]=0x01 mem[0x2000d4af]=0x20 mem[0x20018814]=0x00 mem[0x2001f7f2]=0x00 mem[0x2001f7f3]=0xad (**untriaged**)
-- `confirm` at 0x8070d94: binary calls __stack_chk_fail where the source is executing `svc 4` (**untriaged**)
-- `confirm_with_custom_layout` at 0x8070ff8: binary calls __stack_chk_fail where the source is executing `svc 4` (**untriaged**)
-- `confirm_address_with_custom_layout` at 0x807108c: binary calls __stack_chk_fail where the source is executing `svc 4` (**untriaged**)
-- `review` at 0x8071194: binary calls __stack_chk_fail where the source is executing `svc 4` (**untriaged**)
-- `review_immediate` at 0x807129c: binary calls __stack_chk_fail where the source is executing `svc 4` (**untriaged**)
-- `ripemd160_Final` at 0x807d020: binary calls __stack_chk_fail where the source is calling memcpy (**untriaged**)
-- `strrchr` at 0x808d4dc: return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x1000 mem[0x0]=0x00 mem[0x1]=0x10 mem[0x2]=0x00 mem[0x3]=0x01 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x28 mem[0xffffffff]=0x00 (**untriaged**)
+- `u2fhid_init_cmd` at 0x806d0a4: memory at return: 4-byte value stored at (mem0.32[0x2000d4ac] + 7616): source gives 0xad38, binary gives 0xad3c for r0=0x2001f7ee mem[0x20009714]=0x00 mem[0x2000d4ac]=0x38 mem[0x2000d4ad]=0xda mem[0x2000d4ae]=0x01 mem[0x2000d4af]=0x20 mem[0x20018814]=0x00 mem[0x2001f7f2]=0x00 mem[0x2001f7f3]=0xad (**cverif-false-alarm**, stack-guard-fill)
+- `confirm` at 0x8070d94: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `confirm_with_custom_layout` at 0x8070ff8: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `confirm_address_with_custom_layout` at 0x807108c: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `review` at 0x8071194: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `review_immediate` at 0x807129c: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `ripemd160_Final` at 0x807d020: binary calls __stack_chk_fail where the source is calling memcpy (**cverif-false-alarm**, stack-guard-fill)
+- `strrchr` at 0x808d4dc: return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x1000 mem[0x0]=0x00 mem[0x1]=0x10 mem[0x2]=0x00 mem[0x3]=0x01 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x28 mem[0xffffffff]=0x00 (**cverif-false-alarm**, strrchr-wrap)
 
 ## Constant time
 
@@ -49,7 +49,7 @@ Claims: 15 bounded, 12 inconclusive, 44 proved, 46 violation.
 - `ed25519_sign`: not constant time (**timing-leak**, ct-umull)
 - `curve25519_scalarmult_basepoint`: not constant time (**timing-leak**, ct-umull)
 - `reset_rng`: not constant time (**declassified-by-design**, ct-random-z)
-- `aes_encrypt_key256`: the address of a 4-byte load depends on secrets (**untriaged**)
+- `aes_encrypt_key256`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-aes-flash-tables)
 - `aes_encrypt`: the condition of the branch `beq 0x8087280` depends on secrets (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_decrypt`: the condition of the branch `beq 0x8087fb4` depends on secrets (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_cbc_encrypt`: not constant time (**spec-too-broad**, ct-aes-cbc-status)
