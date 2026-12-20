@@ -335,7 +335,11 @@ onekey_pro_transplant() {
 }
 
 t_verify() {
-    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS"
+    # -DLV_CONF_INCLUDE_SIMPLE: what GCC's `#ifdef __has_include` / `__has_include("lv_conf.h")`
+    # in LVGL's lv_conf_internal.h sets; cverif >= 0.2.2 reads `#ifdef __has_include` both ways
+    # and its false branch's `#include "../../lv_conf.h"` does not exist, leaving every LVGL unit
+    # unread (KarpelesLab/cverif#207). With the macro both ways include the same lv_conf.h.
+    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" --extra=-DLV_CONF_INCLUDE_SIMPLE
 }
 
 t_report() {
