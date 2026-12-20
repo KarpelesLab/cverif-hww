@@ -1,0 +1,24 @@
+# Constant-time marks for the secure-element PIN paths of Trezor core (core/embed/sec/optiga,
+# core/embed/sec/tropic): the PIN, stretched in the MCU and then by the Optiga (HMAC/CMAC/ECDH
+# slots) or the Tropic (MAC-and-destroy slots), and the keys derived from it. PIN indexes, slot
+# numbers, counters and UI callbacks are public; whether a PIN is correct is revealed on purpose.
+# Marked from 2026-12 (cverif 0.2.4): its precise propagation no longer reaches the PIN's
+# secure-element helpers (hash_to_curve_optiga -> bn_legendre, ...) from the storage marks
+# alone. Positions from 0; * = memory. See ct/trezor-crypto.ct for the format.
+
+# --- Optiga Trust M (optiga.c) ---
+optiga_pin_stretch_common     ct=*1      # input: the stretched PIN fed to the Optiga's HMAC/ECDH steps
+optiga_pin_stretch_cmac_ecdh  ct=*1      # stretched_pin (in/out)
+optiga_pin_stretch_hmac       ct=*0      # stretched_pin (in/out; legacy versions)
+optiga_pin_stretch_hmac_offline ct=*0,*1 # hmac_stretching_secret, stretched_pin (in/out)
+optiga_pin_set                ct=*1,*2   # stretched_pins, hmac_reset_key
+optiga_pin_verify             ct=*2      # stretched_pin
+optiga_pin_reset_hmac_counter ct=*1      # hmac_reset_key
+hash_to_curve_optiga          ct=*0      # input: the stretched PIN mapped to a P-256 point (SSWU)
+
+# --- Tropic01 (tropic.c) ---
+tropic_pin_stretch            ct=*2      # stretched_pin (in/out)
+tropic_pin_reset_slots        ct=*2      # reset_key
+tropic_pin_set                ct=*1,*2   # stretched_pins, reset_key
+tropic_pin_set_kek_masks      ct=*1,*2   # kek, stretched_pins
+tropic_pin_unmask_kek         ct=*2      # stretched_pin (kek, *3, is the output)

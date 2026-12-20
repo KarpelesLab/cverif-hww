@@ -59,6 +59,18 @@ aes_decrypt                  ct=*2      # cx: key schedule
 aes_encrypt_key128           ct=*0      # key
 aes_encrypt_key256           ct=*0      # key
 aes_decrypt_key256           ct=*0      # key
+aes_encrypt_key              ct=*0      # key (any length; also reached through aes_encrypt_key128/192/256)
+aes_encrypt_key192           ct=*0      # key
+aes_decrypt_key              ct=*0      # key
+aes_decrypt_key128           ct=*0      # key
+aes_decrypt_key192           ct=*0      # key
+gcm_init_and_key             ct=*0      # key: AES-GCM; the GHASH key H = AES_k(0) is secret too
+gcm_encrypt                  ct=*0,*2   # data, ctx: plaintext and the keyed context (H, counter block)
+gcm_decrypt                  ct=*2      # ctx: the keyed context (the ciphertext is public)
+gcm_auth_header              ct=*2      # ctx
+gcm_compute_tag              ct=*2      # ctx
+gcm_encrypt_message          ct=*4,*8   # msg, ctx
+gcm_decrypt_message          ct=*8      # ctx (the tag comparison is checked as part of it)
 aes_cbc_encrypt              ct=*0,*4   # ibuf, ctx
 aes_cbc_decrypt              ct=*4      # ctx
 
