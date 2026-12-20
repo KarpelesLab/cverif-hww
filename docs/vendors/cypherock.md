@@ -123,7 +123,7 @@ Expected difficulties:
 image, pinned toolchain; only the bootloader's absence and the server-side package keep it
 from first place.
 
-## 7. Status (2026-12-19)
+## 7. Status (2026-12-21)
 
 **Targets written: `cypherock/x1` (multi-coin, `Cypherock-Main.bin`) and `cypherock/x1-btc`
 (Bitcoin-only, `Cypherock-Main-BTC.bin`, published from v0.6.3328).** `targets/cypherock/`.
@@ -146,8 +146,8 @@ from first place.
   (`bd2ac393…e31f`) images are byte-identical to the build, and the instrumented rebuilds to
   the official ones (569 and 408 units in the bundles). v0.6.3344 (multi-coin,
   `31ad72a5…4931e`) reproduces too.
-- Verify (test run, cverif 0.2.3, 16 jobs on a loaded machine, stopped at the default
-  1800 s deadline; not the published result): multi-coin v0.6.3345: 893 proved, 306 bounded,
+- Verify, earlier test run (cverif 0.2.3, 16 jobs on a loaded machine, stopped at the default
+  1800 s deadline; not committed): multi-coin v0.6.3345: 893 proved, 306 bounded,
   88 inconclusive, 337 unsupported, 53 mismatch, 8 constant-time violations; initialised data
   1947 objects, 0 differ. The mismatches are untriaged; the visible groups are cverif
   limitations: `#pragma pack(push, 1)` is not applied to struct layouts (EVM transaction
@@ -157,6 +157,26 @@ from first place.
   and `printf` of a constant string ending in a newline compiled to `puts`. The rest
   (trezor-crypto `bn_mult_k`, `bn_fast_mod`, `bn_addmod`; LVGL style bit-fields;
   proof-of-work nonce arguments) is to be looked at once a full run exists.
+- Committed results (cverif 0.2.4, the pinned release; one run per image, 30 minutes per
+  function, 3-hour deadline; triage in each `findings.json`):
+
+  | target | version | cverif | mismatches | constant time |
+  |---|---|---|---|---|
+  | [`cypherock/x1`](../../results/cypherock/x1/0.6.3345/) | 0.6.3345 | 947 proved, 261 bounded, 76 inconclusive, 330 unsupported; 38.2% of code bytes, 52.1% of statements and branches; 1953 initialised objects, none differs | 44, all cverif false alarms or behaviour C leaves open | 26 violations: false alarms, design (the zero-scalar case), spec too broad (the AES round count), and low-severity leaks through the STM32L4's flash data cache (AES tables, the precomputed point table of `scalar_multiply`) |
+  | [`cypherock/x1-btc`](../../results/cypherock/x1-btc/0.6.3345/) | 0.6.3345 | 744 proved, 163 bounded, 43 inconclusive, 306 unsupported; 37.8% of code bytes, 53.9% of statements and branches; 912 initialised objects, none differs | 18, the same families | 27, the same as `x1` |
+
+  What limits coverage: 310 (Bitcoin-only: 288) functions are `UNSUPPORTED` because the
+  `ASSERT` macro reads the program counter with `mov %0, pc` (KarpelesLab/cverif#208, fixed
+  after 0.2.4), and the same inline assembly makes every `<app>_send_error` a false mismatch
+  once GCC inlines `<app>_send_result` into it. The units have no `-g`, so cverif does not
+  apply GCC's strict-aliasing rule to them: trezor-crypto's `bn_mult_k`, `bn_fast_mod`,
+  `bn_addmod` are false mismatches for partially overlapping bignums (#224). The other
+  families, each reduced to a small reproduction: a 2-D VLA parameter's stride (Shamir
+  recovery, #216), `malloc`'s result overlapping an argument (#217), `malloc`+`memset` as
+  `calloc` (#218), a static reached through an argument (#219), a struct returned through a
+  temporary (#220), `strcat` folded (#221), an inline `memcmp` (#222), LVGL's heap pointer
+  wrapping to `NULL` (#223); LVGL's 1-bit colour union and `_read`'s call to an undefined weak
+  function are behaviour C leaves open.
 - `extract`: the file is the image (no header); the vector table is checked (SP
   `0x20018000`, reset handler in the image). The ELF covers the whole file except
   objcopy's zero fill between sections (56 bytes before the 64-aligned `.text`, 8 before
