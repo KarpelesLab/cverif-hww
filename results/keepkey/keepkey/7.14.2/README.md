@@ -1,90 +1,45 @@
 # keepkey/keepkey 7.14.2
 
-Verified on 2026-12-08 with cverif 0.1.10.
+Verified on 2026-12-21 with cverif 0.2.4.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 959 proved, 151 bounded, 5 mismatch, 7 inconclusive, 4 unsupported |
-| code bytes proved | 473527 of 588654 (80.4%) |
-| source statements and branches proved | 16808 of 23892 (70.3%) |
+| functions | 951 proved, 126 bounded, 10 mismatch, 123 inconclusive, 6 unsupported |
+| code bytes proved | 484186 of 588734 (82.2%) |
+| source statements and branches proved | 17494 of 23885 (73.2%) |
 | initialised data | 1230 objects compared, 0 differ |
-| source files cverif could not read | 2 (their functions are not verified; listed below) |
-
-### Source files not read
-
-- `/root/keepkey-firmware/deps/sca-hardening/SecAESSTM32/src/aes/affine_aes.S.pp.s`: line 253: `ldr_struct_field_addr r3, 0, (((((((((((8) + (16*16)) + (16*16)) + (16)) + (16)) + (16)) + (4)) + (4)) + (4)) + (4)) + (4))`: `(` in macro arguments is not supported; its routines are not verified
-- `/root/keepkey-firmware/tools/bootloader/isr.s.pp.s`: line 231: `teq r3, svc_firmware_unpriv`: `svc_firmware_unpriv` is not a constant; its routines are not verified
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 4 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 9 cverif-false-alarm, 1 unspecified-behaviour.
 
-- `solana_inspectTx` at 0x807195c: binary calls __stack_chk_fail, which the source does not call at this point (**cverif-false-alarm**, stack-guard-fill)
+- `u2fhid_init_cmd` at 0x8077d08: memory at return: 4-byte value stored at (mem0.32[0x2000e25c] + 7616): source gives 0xfd38, binary gives 0xfd30 for r0=0x2001f7ee mem[0x20009d60]=0x00 mem[0x2000e25c]=0x38 mem[0x2000e25d]=0xda mem[0x2000e25e]=0x01 mem[0x2000e25f]=0x20 mem[0x2000edfc]=0x00 mem[0x2001f7f2]=0x00 mem[0x2001f7f3]=0xfd (**cverif-false-alarm**, stack-guard-fill)
+- `confirm` at 0x8082744: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `confirm_with_custom_layout` at 0x80829a4: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `confirm_address_with_custom_layout` at 0x8082a38: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `confirm_with_icon` at 0x8082b40: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `review` at 0x8082bd8: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
+- `review_immediate` at 0x8082ce0: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
 - `memcheck` at 0x8084b90: return value: source gives 0xd, binary gives 0x1 for r0=0x6ffe9beb mem[0x20009d60]=0x00 mem[0x2000edfc]=0x00 (**unspecified-behaviour**, memcheck-local-address)
-- `pb_dec_fixed_length_bytes` at 0x8087b64: binary calls __stack_chk_fail, which the source does not call at this point (**cverif-false-alarm**, stack-guard-fill)
-- `qrcodegen_makeNumeric` at 0x809e338: binary calls __stack_chk_fail, which the source does not call at this point (**cverif-false-alarm**, stack-guard-fill)
-- `qrcodegen_makeAlphanumeric` at 0x809e3d4: binary calls __stack_chk_fail, which the source does not call at this point (**cverif-false-alarm**, stack-guard-fill)
+- `ripemd160_Final` at 0x8091340: binary calls __stack_chk_fail where the source is calling memcpy (**cverif-false-alarm**, stack-guard-fill)
+- `strrchr` at 0x80a1a24: return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x1000 mem[0x0]=0x00 mem[0x1]=0x10 mem[0x2]=0x00 mem[0x3]=0x01 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x28 mem[0xffffffff]=0x00 (**cverif-false-alarm**, strrchr-wrap)
 
 ## Constant time
 
-Functions marked constant time by the specs `ct/trezor-crypto.ct` (27 marks placed; 21 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+Functions marked constant time by the specs `ct/trezor-crypto.ct` (27 marks placed; 33 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 11 bounded, 1 inconclusive, 33 proved, 77 violation.
+Claims: 9 bounded, 24 inconclusive, 28 proved, 21 violation.
 
-- `sha256_Init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `sha256_Update`: the condition of the branch `beq 0x8089c48` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `sha256_Final`: the address of a 1-byte store depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `sha256_Raw`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `sha512_Init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `sha512_Update`: the condition of the branch `beq 0x808a388` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `sha512_Final`: the address of a 1-byte store depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `sha512_Raw`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `bn_cnegate`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `bn_lshift`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-table-index)
-- `bn_rshift`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-table-index)
-- `bn_mult_k`: not constant time (**timing-leak**, ct-umull)
-- `bn_mod`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `bn_multiply`: not constant time (**timing-leak**, ct-table-index)
-- `bn_fast_mod`: `umull r5, r8, r7, r5` gets an operand that depends on secrets; on the Cortex-M3 it takes 3 to 7 cycles: operands below 64K in magnitude finish early (**timing-leak**, ct-umull)
-- `bn_add`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-table-index)
-- `bn_addmod`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `bn_subtract`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-table-index)
-- `bn_inverse`: not constant time (**timing-leak**, ct-table-index)
-- `sha3_512_Init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `sha3_Update`: the condition of the branch `blt 0x8097d2c` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `keccak_Final`: the condition of the branch `blt 0x8097e14` depends on secrets (**cverif-false-alarm**, ct-coarse-memory)
-- `keccak_512`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `point_add`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `point_double`: the condition of the branch `cbz r0, 0x80984ce` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:97) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_multiply`: the condition of the branch `bne 0x8098e10` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:442) (**declassified-by-design**, ct-key-validity)
-- `point_is_infinity`: the condition of the branch `cbz r0, 0x8098452` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:144) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_equal`: the condition of the branch `cbz r0, 0x8098640` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:149) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_negative_of`: the condition of the branch `cbnz r0, 0x8098686` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:156) (**cverif-false-alarm**, ct-coarse-memory)
-- `scalar_multiply`: not constant time (**declassified-by-design**, ct-key-validity)
-- `ecdsa_sign_digest`: the condition of the branch `bne 0x8099106` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:685) (**declassified-by-design**, ct-nonce-retry)
-- `ecdsa_get_public_key33`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `ecdsa_get_public_key65`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `ed25519_sign`: not constant time (**timing-leak**, ct-umull)
-- `reset_rng`: not constant time (**declassified-by-design**, ct-random-z)
+- `aes_encrypt_key256`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-aes-flash-tables)
 - `aes_encrypt`: the condition of the branch `beq 0x809b86c` depends on secrets (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_decrypt`: the condition of the branch `beq 0x809c5a0` depends on secrets (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_cbc_encrypt`: not constant time (**spec-too-broad**, ct-aes-cbc-status)
 - `aes_cbc_decrypt`: not constant time (**spec-too-broad**, ct-aes-cbc-status)
-- `hmac_sha256_Init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `hmac_sha256_Final`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `hmac_sha256`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `hmac_sha512_Final`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `hmac_sha512`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `memzero`: argument 1 (a pointer) of the call to explicit_bzero depends on secrets (**cverif-false-alarm**, ct-explicit-bzero)
-- `random32`: the condition of the branch `beq 0x809fa0c` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/lib/rand/rng.c:79) (**declassified-by-design**, ct-random-z)
-- `hmac_drbg_init`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `hmac_drbg_reseed`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `hmac_drbg_generate`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `update_k`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `curve25519_mul`: `umull r1, r4, r2, r4` gets an operand that depends on secrets; on the Cortex-M3 it takes 3 to 7 cycles: operands below 64K in magnitude finish early (**timing-leak**, ct-umull)
 - `curve25519_square`: `umull r2, r1, r3, r2` gets an operand that depends on secrets; on the Cortex-M3 it takes 3 to 7 cycles: operands below 64K in magnitude finish early (**timing-leak**, ct-umull)
 - `curve25519_recip`: `umull r2, r1, r3, r9` gets an operand that depends on secrets; on the Cortex-M3 it takes 3 to 7 cycles: operands below 64K in magnitude finish early (**timing-leak**, ct-umull)
@@ -99,19 +54,7 @@ Claims: 11 bounded, 1 inconclusive, 33 proved, 77 violation.
 - `ge25519_nielsadd2`: not constant time (**timing-leak**, ct-umull)
 - `ge25519_pack`: not constant time (**timing-leak**, ct-umull)
 - `ge25519_scalarmult_base_niels`: not constant time (**timing-leak**, ct-umull)
-- `bn_multiply_long`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-umull)
-- `bn_multiply_reduce_step`: `umull r3, r10, r4, r3` gets an operand that depends on secrets; on the Cortex-M3 it takes 3 to 7 cycles: operands below 64K in magnitude finish early (**timing-leak**, ct-umull)
-- `bn_multiply_reduce`: not constant time (**timing-leak**, ct-umull)
 - `ed25519_sign_keccak`: not constant time (**timing-leak**, ct-umull)
-- `sha3_process_block`: the address of a 4-byte load depends on secrets (**cverif-false-alarm**, ct-explicit-bzero)
-- `init_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `generate_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `generate_k_rfc6979`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `generate_k_random`: the condition of the branch `bne 0x8098378` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:181) (**declassified-by-design**, ct-random-z)
-- `curve_to_jacobian`: not constant time (**declassified-by-design**, ct-random-z)
-- `jacobian_to_curve`: not constant time (**timing-leak**, ct-table-index)
-- `point_jacobian_add`: the condition of the branch `beq 0x8098a1a` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey/7.14.2/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c:266) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_jacobian_double`: not constant time (**timing-leak**, ct-umull)
 
 ## Chain of evidence
 
