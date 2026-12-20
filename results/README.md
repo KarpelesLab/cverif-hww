@@ -1,24 +1,24 @@
 # Results
 
-`bin/hww stale` lists the results verified with a cverif other than the pinned one (0.1.10).
+`bin/hww stale` lists the results verified with a cverif other than the pinned one (0.2.4).
 
 One directory per target and published version. Mismatches are listed as cverif reports them; each result's `findings.json` holds their triage (docs/findings.md).
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
-| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 737 / 943 | 73.3% | 3 | 0 | 0.1.10 | 2026-12-08 |
-| [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 959 / 1203 | 80.4% | 5 | 0 | 0.1.10 | 2026-12-08 |
-| [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1870 / 2405 | 85.8% | 1 | 0 | 0.1.10 | 2026-12-09 |
-| [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 888 / 1059 | 77.9% | 1 | 0 | 0.1.10 | 2026-12-09 |
-| [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4684 / 5451 | 73.2% | 18 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 971 / 1272 | 71.6% | 2 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t2b1](trezor/t2b1/2.13.1/) | 2.13.1 | yes | yes | 1912 / 2361 | 46.7% | 9 | 0 | **0.1.8** (pin 0.1.10: rerun) | 2026-12-08 |
-| [trezor/t2b1boot](trezor/t2b1boot/2.1.18/) | 2.1.18 | yes | yes | 506 / 581 | 54.6% | 0 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t2t1](trezor/t2t1/2.13.1/) | 2.13.1 | yes | yes | 2003 / 2434 | 43.0% | 6 | 0 | **0.1.8** (pin 0.1.10: rerun) | 2026-12-08 |
-| [trezor/t2t1boot](trezor/t2t1boot/2.1.16/) | 2.1.16 | yes | yes | 545 / 621 | 49.3% | 0 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t3b1](trezor/t3b1/2.13.1/) | 2.13.1 | yes | yes | 1910 / 2444 | 71.9% | 8 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t3b1boot](trezor/t3b1boot/2.1.18/) | 2.1.18 | yes | yes | 557 / 640 | 54.6% | 0 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t3t1](trezor/t3t1/2.13.1/) | 2.13.1 | yes | yes | 2140 / 2705 | 65.9% | 7 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t3t1boot](trezor/t3t1boot/2.1.16/) | 2.1.16 | yes | yes | 606 / 689 | 50.2% | 0 | 0 | 0.1.10 | 2026-12-08 |
-| [trezor/t3w1](trezor/t3w1/2.13.1/) | 2.13.1 | yes | yes | 2846 / 3657 | 49.6% | 8 | 0 | 0.1.10 | 2026-12-09 |
-| [trezor/t3w1boot](trezor/t3w1boot/2.1.16/) | 2.1.16 | yes | n/a | 933 / 1055 | 49.5% | 1 | 0 | 0.1.10 | 2026-12-09 |
+| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 737 / 943 | 73.3% | 3 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-08 |
+| [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 959 / 1203 | 80.4% | 5 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-08 |
+| [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1870 / 2405 | 85.8% | 1 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 888 / 1059 | 77.9% | 1 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4684 / 5451 | 73.2% | 18 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 971 / 1272 | 71.6% | 2 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t2b1](trezor/t2b1/2.13.1/) | 2.13.1 | yes | yes | 1912 / 2361 | 46.7% | 9 | 0 | **0.1.8** (pin 0.2.4: rerun) | 2026-12-08 |
+| [trezor/t2b1boot](trezor/t2b1boot/2.1.18/) | 2.1.18 | yes | yes | 506 / 581 | 54.6% | 0 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t2t1](trezor/t2t1/2.13.1/) | 2.13.1 | yes | yes | 2146 / 2467 | 46.2% | 2 | 0 | 0.2.4 | 2026-12-20 |
+| [trezor/t2t1boot](trezor/t2t1boot/2.1.16/) | 2.1.16 | yes | yes | 545 / 621 | 49.3% | 0 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t3b1](trezor/t3b1/2.13.1/) | 2.13.1 | yes | yes | 1910 / 2444 | 71.9% | 8 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t3b1boot](trezor/t3b1boot/2.1.18/) | 2.1.18 | yes | yes | 557 / 640 | 54.6% | 0 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t3t1](trezor/t3t1/2.13.1/) | 2.13.1 | yes | yes | 2140 / 2705 | 65.9% | 7 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t3t1boot](trezor/t3t1boot/2.1.16/) | 2.1.16 | yes | yes | 606 / 689 | 50.2% | 0 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-08 |
+| [trezor/t3w1](trezor/t3w1/2.13.1/) | 2.13.1 | yes | yes | 2846 / 3657 | 49.6% | 8 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
+| [trezor/t3w1boot](trezor/t3w1boot/2.1.16/) | 2.1.16 | yes | n/a | 933 / 1055 | 49.5% | 1 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
