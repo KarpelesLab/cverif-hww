@@ -495,9 +495,10 @@ t_extract() {
 }
 
 t_verify() {
-    # cverif holds each unit's reading (the SAMD51 device headers make it ~1.3 GB a unit
-    # with 0.2.3) until it verifies: all 150 units in one run do not fit in 96 GB. 32 a run.
-    export HWW_MAX_UNITS=${HWW_MAX_UNITS:-32}
+    # All units in one run (cross-unit inlining under LTO needs them together). cverif 0.2.3/0.2.4
+    # held each unit's reading (~1.3 GB with the SAMD51 headers) and ran out of 96 GB
+    # (KarpelesLab/cverif#199, fixed in 0.2.5); HWW_MAX_UNITS=32 splits the run if needed.
+    export HWW_MAX_UNITS=${HWW_MAX_UNITS:-0}
     # shellcheck disable=SC2086
     hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" ${HWW_VERIFY_ARGS:-}
 }

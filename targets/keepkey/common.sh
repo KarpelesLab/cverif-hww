@@ -334,12 +334,8 @@ t_extract() {
 }
 
 t_verify() {
-    # -D'__has_extension(x)=0': what newlib's sys/cdefs.h falls back to under GCC 10, which has no
-    # __has_feature; cverif 0.2.4 answers __has_extension(cxx_static_assert) as not_sure and the
-    # other branch (`static_assert`, not C99) leaves fsm.c and 160 functions unread
-    # (KarpelesLab/cverif#214).
     # shellcheck disable=SC2086
-    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" '--extra=-D__has_extension(x)=0' ${HWW_VERIFY_ARGS:-}
+    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" ${HWW_VERIFY_ARGS:-}
 }
 
 t_report() {
