@@ -339,6 +339,9 @@ t_verify() {
     # in LVGL's lv_conf_internal.h sets; cverif >= 0.2.2 reads `#ifdef __has_include` both ways
     # and its false branch's `#include "../../lv_conf.h"` does not exist, leaving every LVGL unit
     # unread (KarpelesLab/cverif#207). With the macro both ways include the same lv_conf.h.
+    # 529 units in one run: cverif 0.2.4 needs more than the default 3 hours (at 3 h, 98 functions
+    # were cut off and the constant-time checks left unsettled), so twice the deadline.
+    HWW_TIMEOUT=$(( ${HWW_TIMEOUT:-10800} * 2 )) \
     hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" --extra=-DLV_CONF_INCLUDE_SIMPLE
 }
 
