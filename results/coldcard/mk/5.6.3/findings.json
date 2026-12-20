@@ -1,0 +1,74 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "coldcard/mk",
+ "version": "5.6.3",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published firmware reproduces",
+   "summary": "`make -f MK-Makefile repro` (the vendor's `repro-build.sh 5.6.3`, run as its Dockerfile describes: Alpine 3.16.0 with `stm32/dockerfile.build`'s packages, arm-none-eabi-gcc 11.2.0) at the tag `2026-09-30T2026-v5.6.3` (commit `3e32e32a`, signed tag; no release metadata names a commit, the tag is the file name up to the version) gives the published DFU's firmware element byte for byte once the header's timestamp, `pubkey_num` and signature are zeroed (the vendor's own `check-repro`, which masks the whole header, agrees). The DFU's sha256 is the one in the PGP-signed `releases/signatures.txt` (key `4589779A…5A2A5B10`). The instrumented rebuild (compiler calls logged) is identical."
+  },
+  {
+   "id": "header",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The firmware signature verifies",
+   "summary": "The 128-byte header at `0x08023f80` (magic, `firmware_length` = the element's size, `hw_compat`, the version) is consistent with the image, and its secp256k1 signature over the double SHA-256 of the image verifies against the key `pubkey_num` names in the tag's `stm32/keys/`."
+  },
+  {
+   "id": "composition",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Half of the image is frozen MicroPython bytecode",
+   "summary": "From the link map: about half of the image is MicroPython frozen bytecode (`frozen_content.c`: the wallet logic in Python, data to cverif, whose meaning is out of its scope), the rest C (MicroPython's VM and runtime, its stm32 port, the ST HAL, libngu's secp256k1, cifra, bech32 and base58, Coldcard's C modules and board files), a little assembly and libgcc. What cverif proves is that the C and assembly do what their source says, and that the bytecode is the bytes the source's `frozen_content.c` holds (initialised data)."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "One run, 3-hour deadline",
+   "summary": "cverif 0.2.4 (2026-12-21) verified the image in one run (282 units) with a 3-hour deadline, the core given as Cortex-M4F: 2516 functions proved, 178 `BOUNDED`, 132 `INCONCLUSIVE`, 27 `UNSUPPORTED`, 3 mismatches; 84.0% of the counted code bytes, 78.6% of the C source's statements and branches; 10084 initialised-data objects compared. `UNSUPPORTED`: inline assembly (`blx` to a computed address in the board's call gate), clones whose interface cverif cannot determine (`.isra`/`.constprop`), and `half`, an object it cannot locate. The toolchain libraries (libgcc, 6 linked inputs) have no source here. The six mismatches of the cverif 0.2.3 test runs (not committed: `log1pf` and `__kernel_tanf`, contraction across statements, KarpelesLab/cverif#195; `Reset_Handler`, a weak assembly definition, #196; `mp_stack_check`, #197; `socket_setsockopt`, `mp_vfs_lookup_path`) are proved or bounded with 0.2.4. No constant-time marks are applied yet (libngu bundles libsecp256k1, which `ct/secp256k1-zkp.ct` could cover)."
+  },
+  {
+   "id": "asm-uxtb-ror",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "AES-CTR assembly: a rotated uxtb compared unequal to itself",
+   "summary": "Coldcard's AES-256-CTR is in assembly (`c-modules/aes256ctr/aes_256_ctr.s`, from Ko- and al.'s aes-armcortexm), read by cverif since 0.2.4 (its first line is a `#` comment, KarpelesLab/cverif#192). `AES_256_keyschedule` and `AES_256_encrypt_ctr` are reported at their first `uxtb` with a rotation: `line 91: uxtb r10, r9, ror #8: the binary has uxtb r10, r9, ror #8`, the same instruction. Reproduced on a 13-line example; KarpelesLab/cverif#204.",
+   "functions": [
+    "AES_256_keyschedule",
+    "AES_256_encrypt_ctr"
+   ],
+   "cverif_issue": 204
+  },
+  {
+   "id": "dead-escaped-slot",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "mp_uos_dupterm_tx_strn: a stack slot shared by two locals of disjoint blocks",
+   "summary": "`mp_uos_dupterm_tx_strn` (`extmod/uos_dupterm.c:150-172`) has, in each iteration of its loop, either the block with `int errcode` (passed to the stream's `write`) or the `nlr_buf_t nlr` pushed with `nlr_push` and popped before the iteration ends. GCC gives both the same stack slot, which is valid: the two are never alive at once. cverif reports `argument 4 of call #2 to <indirect call>: binary places local errcode over another local visible to the callee`: `nlr`'s address went into the global exception chain (`nlr_push`, an assembly routine cverif does not model) and cverif does not see that it left it. A small example with the same slot sharing and a C push/pop is proved, so the trigger is `nlr_push`'s modelling; not reduced further, not filed. The 0.2.3 test run did not report it.",
+   "functions": [
+    "mp_uos_dupterm_tx_strn"
+   ]
+  },
+  {
+   "id": "data-arm-fp",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "One initialised object reported as differing: sys.implementation's .mpy architecture, read with the wrong __ARM_FP",
+   "summary": "`mp_sys_implementation_obj` (`py/modsys.c`) holds `MPY_FILE_HEADER_INT`, whose architecture field comes from `#if defined(__ARM_FP) && (__ARM_FP & 4) == 4` (`py/persistentcode.h`). The unit is built with `-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard`, so GCC defines `__ARM_FP` as 4 and the image holds `MP_NATIVE_ARCH_ARMV7EMSP` (byte 0x3c at offset 17); cverif 0.2.4 takes `__ARM_FP` as not sure and compares the object under the other alternative (`ARMV7EM`, 0x34), reporting it as differing. The image is what the source and its options give. Reproduced on a small example; KarpelesLab/cverif#212.",
+   "cverif_issue": 212
+  }
+ ]
+}

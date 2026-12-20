@@ -6,6 +6,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
+| [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2516 / 2856 | 84.0% | 3 | 0 | 0.2.4 | 2026-12-21 |
 | [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 737 / 943 | 73.3% | 3 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-08 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 959 / 1203 | 80.4% | 5 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-08 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1870 / 2405 | 85.8% | 1 | 0 | **0.1.10** (pin 0.2.4: rerun) | 2026-12-09 |
