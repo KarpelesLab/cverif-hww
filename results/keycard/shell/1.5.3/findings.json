@@ -1,0 +1,174 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "keycard/shell",
+ "version": "1.5.3",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published firmware reproduces",
+   "summary": "The README's and the release CI's procedure (`.github/workflows/build.yml`: `uv sync`, throw-away keys in `deployment/`, `cmake --preset=release`, `cmake --build --preset=release`), run without a container as the vendor does, at the CI's checkout path, with the Arm GNU Toolchain 15.2.rel1 that `tools/download-toolchain.sh` fetches (pinned here by Arm's published sha256), at tag `v1.5.3` (commit `8b2d0562`, the head commit of the successful `build.yml` run the release body links; the tag is lightweight), gives the published multi-coin image `shellos-20261112-1.5.3.bin` (274320 bytes, sha256 `773558fe…cec4`) byte for byte once the 64 signature bytes at offset 588 are zeroed on both sides. The vendor's firmware hash of the published file (`tools/firmware-hash.py`: sha256 of the image padded to 608 KiB without the signature) is `bb53a45e…6177`, the line for `shellos-20261112-1.5.3.bin` in the CI's `shellos-v1.5.3-sha256.txt`, so the hand-uploaded signed image is the CI's build plus a signature. The instrumented rebuild (172 units) is identical, and the relink with a map gives the build's ELF."
+  },
+  {
+   "id": "header",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "64-byte signature in the image; the only data cverif reports as differing",
+   "summary": "The image starts with the 588-byte Cortex-M33 vector table, followed by `.header` (`FW_SIGNATURE`, `app/main.c:35`, a `const uint8_t[64]` in section `.fw_signature`): the production secp256k1 signature, compact form, over the firmware hash above, which the bootloader checks with the key in its own image. The source leaves `FW_SIGNATURE` zero and the vendor's `firmware-sign.py` fills it after the link; the published bytes are transplanted into the ELF, so cverif reports it as the one initialised object of 222 whose value differs (\"source has 0x00\"). It is data, not code. The production public key is not published (the published bootloader carries a random key, see `keycard/shell-bootloader`), so the signature itself is not checked here; the link from this file to the source rests on the CI's hash file. Apart from 18 bytes of 0xFF alignment fill, every published byte is in a section of the ELF."
+  },
+  {
+   "id": "composition",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Almost all C",
+   "summary": "From the link map: 98.1% C (code and read-only data), 1.5% newlib-nano and libgcc, 0.2% assembly (the start-up file and its vector table), plus 148 bytes of linker fill and libgcc's `crtbegin.o`/`crtfastmath.o`. The C is the STM32H5 HAL, FreeRTOS, zcbor, the vendor's application (QR scanning and UR decoding, PSBT, Ethereum and EIP-712, the Keycard protocol, UI) and its trezor-crypto-derived `app/crypto`; SHA-256 runs on the STM32 hash peripheral (`stm32/Core/Src/stm32_crypto.c`), point multiplication on the PKA (`hal_ec_point_multiply`)."
+  },
+  {
+   "id": "scope-keycard",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The keys live on the Keycard, another chip",
+   "summary": "Seeds and private keys are on the removable Keycard smart card (a JavaCard applet), which signs; the Shell's firmware parses and shows what is signed, takes the PIN and drives the card protocol. The applet is not part of this image and out of scope. The bootloader is verified as `keycard/shell-bootloader`."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "One run; units without debug information; GCC's clones",
+   "summary": "cverif 0.2.4 (2026-12-21) verified the image in one run (172 units, `--compile-commands`, core given as Cortex-M33, the FPv5-SP FPU from the ELF), 30-minute limit per function, 3-hour deadline: 934 functions proved, 170 `BOUNDED`, 15 `INCONCLUSIVE`, 14 `UNSUPPORTED`, 9 mismatches, all triaged below; 61.4% of the counted code bytes, 69.4% of the C source's statements and branches; 222 initialised-data objects compared, one differs (`header`). The vendor builds with `-O2 -fno-strict-aliasing -ffast-math` and no `-g`, so cverif has no record of each unit's compiler and assumes the one `.comment` names (GCC 15.2.1). `UNSUPPORTED`: FreeRTOS's naked `ulSetInterruptMask` and `PendSV_Handler` (\"operand of an asm statement in a naked function that is not a constant\"), and GCC's `.isra`/`.constprop` clones whose interface cverif could not determine (`read_bit`, `timing_scan`, `perspective_unmap`, `ec_uncompress_point`, `dialog_pager_internal`, `input_render_secret`, `core_openpgp_review_append_field`, `dialog_address`, the EIP-712 helpers `eip712_update_text`, `eip712_is_hex_string`, `eip712_bits_of`, `eip712_collect_references`). `INCONCLUSIVE`: mostly \"prover gave up\" (the HAL's clock getters, `xoshiro256_next_*`, `rs1024_polymod`, `jsmn_parse`, `bn_multiply_reduce_step`, `ripemd160_process`), and `perspective_setup`/`perspective_map`, float code under `-ffast-math` (`fm-reciprocal`). `memzero`'s `__has_feature(memory_sanitizer)` guard, open under GCC 15, is answered 0 by 0.2.4 and `memzero` is proved. Constant-time marks: `ct/trezor-crypto.ct`, 11 placed; 11 violations, triaged below."
+  },
+  {
+   "id": "unsequenced-postincrement",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "`*p++ = x` where x is a byte of p itself: C leaves the order open",
+   "summary": "zcbor's `value_encode_len` (`zcbor/zcbor_encode.c:80`, `*(state->payload_mut++) = u8_result[result_len - 1]`) and `psbt_write_record` (`app/bitcoin/psbt.c:73`, `*tx->write_pos++ = rec->type`) are reported only where the byte read on the right is part of the pointer being incremented: `u8_result` inside `payload_mut` (`r2 = r0 + 3` in the Bitcoin-only image, `r0 + 2` in the multi-coin one), `rec` at `tx + 8` (`r1 = r0 + 8`, `rec->type` is the low byte of `write_pos`). The increment of the pointer and the read of the right operand are unsequenced (C11 6.5p2-3: the order is unspecified, and a side effect unsequenced with a read of the same object is undefined); GCC stores the incremented pointer first (`value_encode_len`: `str r2, [r0]` at `value_encode_len+0x3c` before `ldrb.w ip, [r3, #-1]!`), cverif reads first. Every caller passes a value in its own local (the integer zcbor encodes, the PSBT record), never the state's or the transaction's own pointer.",
+   "functions": [
+    "value_encode_len",
+    "psbt_write_record"
+   ]
+  },
+  {
+   "id": "i18n-incompatible-declaration",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "The string table declared as an array in i18n.h, defined as a pointer in i18n.c",
+   "summary": "`app/ui/i18n.h` declares `extern const char** const i18n_strings[];` with `#define LSTR(__ID__) (*i18n_strings)[__ID__]`, `app/ui/i18n.c` defines `const char* const* i18n_strings;` (set by `i18n_set_strings`). The two types are not compatible, which C leaves undefined (C11 6.2.7p2). Machine-wise both read the pointer stored at `&i18n_strings` and index it by 4 bytes, and GCC does just that (`dialog_btc_amount`: `ldr r5, [r5]; ldr.w r8, [r5, #264]`, `TX_SATOSHI`). In `dialog_btc_amount` (`app/ui/dialog.c:470`) cverif reads `*i18n_strings` as 0, the `.bss` initial value of what the header calls an array of `const` elements (\"source: `*(u32 *)264`, binary: `*(u32 *)(i18n_strings + 264)`\"). With the header corrected to `extern const char* const* i18n_strings;` / `i18n_strings[__ID__]` (same machine code), `dialog_btc_amount` is no longer a mismatch (BOUNDED). The binary does what the vendor means; the header is wrong. Reduced (a 3-function program: cverif reads the expression with the definition's type); KarpelesLab/cverif#231. Most of the other `LSTR` users are proved.",
+   "functions": [
+    "dialog_btc_amount"
+   ],
+   "cverif_issue": 231
+  },
+  {
+   "id": "i18n-const-cached",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "updater_usb_db_upgrade: the string table's pointer, const in i18n.h, kept across a call",
+   "summary": "The same incompatible declaration as `i18n-incompatible-declaration`. `updater_usb_db_upgrade` (`app/core/updater.c:309`) uses `LSTR` before and after `ui_update_progress`; GCC loads `*i18n_strings` once (`ldr r3, [r2]; mov r7, r3` at `updater_usb_db_upgrade+0x3e`) and reuses it after the call (`updater.c:353`, `ui_info`'s argument), which the header's `const` element type allows. The counterexample places the APDU so that the function's `memcpy` and its callees rewrite `i18n_strings`, and cverif again reads the header's `const` object as its initial value. With the header corrected (as above), the function is still a mismatch, now only for that reuse: \"source: `*(i18n_strings{after call #2} + 684)`\", the binary uses the value loaded before the `memcpy` (\"argument 2 of call #3 to ui_info\"). Nothing changes `i18n_strings` during an update (it is set at start-up and changed only around two menus), so the binary shows the intended strings.",
+   "functions": [
+    "updater_usb_db_upgrade"
+   ],
+   "cverif_issue": 231
+  },
+  {
+   "id": "asm-align-nop-fill",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "FreeRTOS port assembly: GNU as's NOP fill for .align taken as non-padding",
+   "summary": "`vRestoreContextOfFirstTask` and `SVC_Handler` (FreeRTOS `portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c`, naked functions) end their inline assembly with `.align 4` and a literal (`pxCurrentTCBConst2: .word pxCurrentTCB`, `svchandler_address_const: .word vPortSVCHandler_C`). In Thumb code GNU as fills the alignment with NOPs (`bf00`, `f3af 8000`), which cverif does not accept as padding (\"the binary has something other than padding at ..., where the source aligns\"); every other instruction is the source's. Reproduced on a 3-instruction naked function (MISMATCH; `.p2align 4,0`, zero fill: PROVED); KarpelesLab/cverif#229.",
+   "functions": [
+    "vRestoreContextOfFirstTask",
+    "SVC_Handler"
+   ],
+   "cverif_issue": 229
+  },
+  {
+   "id": "fm-reciprocal",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "-ffast-math: a division by a loop-invariant sum computed as a reciprocal",
+   "summary": "`random_sampler_init` (`app/ur/sampler.c:39`, the alias table of the UR fountain decoder) computes `P[i] = (RANDOM_SAMPLER_PROBS[i] * (double)len) / sum`. Every unit is built with `-ffast-math`, whose `-freciprocal-math` lets GCC compute `1.0 / sum` once (`__aeabi_ddiv` at `random_sampler_init+0x60`) and multiply (`__aeabi_dmul`), which may differ in the last bit: \"source gives 0xa2e8ba2f, binary gives 0xa2e8ba30\" (the low word of a double). cverif applies ISO C's floating-point semantics although the unit allows the transformation. Reproduced on a 3-line loop; KarpelesLab/cverif#232. (The probabilities only steer which fountain parts the decoder combines; a last-bit difference is what the vendor's flags ask for.) The float `perspective_setup`/`perspective_map` are `INCONCLUSIVE` the same way.",
+   "functions": [
+    "random_sampler_init"
+   ],
+   "cverif_issue": 232
+  },
+  {
+   "id": "static-array-param-alias",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "HAL_DCMI_FrameEventCallback: the handle placed behind an out-of-bounds element of a static array",
+   "summary": "`HAL_DCMI_FrameEventCallback` (`stm32/Core/Src/stm32_camera.c:27`, the application's strong definition, at 0x803b2a8) clears `hdcmi->Instance->CR`'s capture bit, then sets `g_dcmi_bufs[g_acquiring].status`. GCC stores the status before loading `hdcmi->Instance` (`strb.w r4, [r2, lr, lsl #3]`, then `ldr.w r4, [ip]`), as `hdcmi` cannot point into the static `g_dcmi_bufs`, which is only ever indexed. The counterexample (Bitcoin-only image) has `g_acquiring = 67` and `hdcmi = 0x2009cc00 = &g_dcmi_bufs[67]` (a 2-element array at `0x2009c9e8`), so the store rewrites `hdcmi->Instance`: an out-of-bounds subscript (undefined, C11 6.5.6p8). `g_acquiring` is -1 or an index set by `_hal_acquire`. Reproduced (with GCC's load moved after the store, as in the firmware; there cverif picks `h = &bufs[1]`); KarpelesLab/cverif#230.",
+   "functions": [
+    "HAL_DCMI_FrameEventCallback"
+   ],
+   "cverif_issue": 230
+  },
+  {
+   "id": "inlined-first-call",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "eip712_find_field: the loop's first next_child inlined and strlen skipped on the early exit",
+   "summary": "`eip712_find_field` (`app/ethereum/eip712.c:1236`) wraps its key with `strlen` and walks the object's members with `for (key = eip712_next_child(ctx, object, -1); key != -1; key = eip712_next_child(ctx, object, key))` (`:677`). GCC inlines the first `eip712_next_child` and calls the out-of-line one (PROVED) for the rest; when the object has no member (`parent + 1 >= ctx->token_count`, `0x801f6e4`) the binary returns -1 at once, without the `strlen` whose result is unused there, as the source returns -1. cverif reports \"binary returns without calling eip712_next_child\". Reproduced with the same machine code: MISMATCH with newlib's `strlen`, BOUNDED with no difference with a `strlen` written in C; KarpelesLab/cverif#233.",
+   "functions": [
+    "eip712_find_field"
+   ],
+   "cverif_issue": 233
+  },
+  {
+   "id": "ct-hal-hash-handle",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "SHA-256 on the hash peripheral: the HAL handle taken as secret",
+   "summary": "This firmware's `sha256_Init`/`_Update`/`_Final` are the STM32 hash peripheral's `hal_sha256_init`/`_update`/`_finish` (`stm32/Core/Src/stm32_crypto.c`), which write the message to `hhash.Instance->DIN`, so the marks on `hmac_sha256`, `hmac_sha256_Init` and `pbkdf2_hmac_sha256` reach them. cverif 0.2.4 takes the global `hhash` (`HASH_HandleTypeDef`, its first word `Instance`, written only with the peripheral's base address by `MX_HASH_Init`) as secret when the callers have only put the key into their own locals: `hal_sha256_init`'s register access is \"the address of a 4-byte load depends on secrets ... secret *(u32 *)0x2009c7cc\" (`&hhash`), and with the register stores through that pointer landing anywhere, `hal_sha256_update` (`:61`) and `hal_sha256_finish` (`:118`) branch on a \"secret\" `ctx->len & 3`, the count of bytes hashed (public). The rest inherit it (\"gives secrets to hal_sha256_*\"). With `--public hhash` (`--only` the chain) none of these remains a violation: `hal_sha256_init`/`_finish` proved, the others bounded by `hal_sha256_update`'s loop bound. The code itself branches only on lengths, and its loads and stores are at addresses given by the buffers and the peripheral. Reproduced on a 2-function program; KarpelesLab/cverif#228.",
+   "functions": [
+    "hal_sha256_init",
+    "hal_sha256_update",
+    "hal_sha256_finish",
+    "sha256_Raw",
+    "hmac_sha256_Init",
+    "hmac_sha256_Final",
+    "hmac_sha256",
+    "hmac_sha256_prepare",
+    "pbkdf2_hmac_sha256_Init"
+   ],
+   "cverif_issue": 228
+  },
+  {
+   "id": "ct-coarse-memory",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "PBKDF2's first flag taken as secret",
+   "summary": "`pbkdf2_hmac_sha256_Update` (`app/crypto/pbkdf2.c:61`) starts its loop at `pctx->first` (witness \"secret *(u8 *)0x300\" with `pctx = 0x260`: offset 160 of `PBKDF2_HMAC_SHA256_CTX`, after `odig`, `idig`, `f` and `g`), which `pbkdf2_hmac_sha256_Init` sets to the constant 1 after hashing the password; `pbkdf2_hmac_sha256` inherits it. The iteration count and the flag are public. It remains with `--public hhash`. The same report (with KarpelesLab/cverif#74's coarse view of a context the callee shares with secrets) is triaged on the Trezor images (`results/trezor/t3b1/2.13.1`, `ct-coarse-memory`, 0.2.4). Confidence medium: not reduced.",
+   "functions": [
+    "pbkdf2_hmac_sha256_Update",
+    "pbkdf2_hmac_sha256"
+   ],
+   "cverif_issue": 74
+  }
+ ]
+}

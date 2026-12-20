@@ -5,8 +5,10 @@ against `master` at commit `5190082e` (2026-12-01), tag `v1.5.3` (lightweight, c
 `8b2d0562`), and the published files of release v1.5.3 (2026-11-12). Research date:
 2026-12-19.
 
-**Status (2026-12-19): targets written** (`keycard/shell`, `keycard/shell-btc`,
-`keycard/shell-bootloader`); v1.5.3 reproduces, all three images; see section 6.
+**Status (2026-12-21): results committed** for `keycard/shell` and `keycard/shell-btc` 1.5.3
+(cverif 0.2.4, all mismatches and constant-time violations triaged: no real difference, no
+timing leak); `keycard/shell-bootloader` queued. v1.5.3 reproduces, all three images; see
+section 6.
 
 **Verdict: high feasibility, the best new candidate.** The firmware is C only (STM32 HAL,
 FreeRTOS, zcbor and the vendor's own code, including a trezor-crypto-style crypto
@@ -138,41 +140,42 @@ Ethereum/EIP-712, UR/CBOR, QR decoding, UI, Keycard protocol, storage), `stm32/`
 - cverif runs with `cortex-m33` (the ELF gives the FPU); constant-time spec `trezor-crypto`
   (`app/crypto` is of that lineage).
 
-Test verification of v1.5.3 with cverif 0.2.3 (16 jobs, the default 1800 s deadline, on a
-loaded host; not committed under `results/`, which come from the full re-run on the pinned
-cverif):
+Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per image, 64 jobs,
+30-minute limit per function, 3-hour deadline):
 
-| target | units | proved | bounded | inconclusive | mismatch | ct-violation | unsupported | binary coverage |
+| target | units | proved | bounded | inconclusive | unsupported | mismatch | ct-violation | code bytes proved |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keycard/shell` | 172 | 774 | 173 | 168 | 7 | 11 | 16 | 47.2% |
-| `keycard/shell-bootloader` | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
-| `keycard/shell-btc` | 167 | 715 | 157 | 135 | 6 | 11 | 12 | 46.5% |
+| `keycard/shell` | 172 | 934 | 170 | 15 | 14 | 9 | 11 | 61.4% |
+| `keycard/shell-btc` | 167 | 845 | 154 | 12 | 10 | 8 | 11 | 61.5% |
+| `keycard/shell-bootloader` | | | | | | | | queued |
 
-What holds the counts down (not triaged in detail yet):
+Every mismatch and constant-time violation is triaged in the `findings.json` of each result;
+none is a real difference and none is a timing leak:
 
-- Both firmware runs reached the deadline (about 1850 s); the bounded and inconclusive counts
-  will move with the queue's longer, wider runs.
-- **`__has_feature(memory_sanitizer)`** in `app/crypto/memzero.c`: GCC 14 and later define
-  `__has_feature`, so the `#if defined(__has_feature)` guard that keeps it away from older
-  GCC (the Trezor builds) is open here. cverif treats the feature as unknown and verifies
-  both ways; the "nonzero" variant was not started by the deadline, so `memzero` and its
-  callers end INCONCLUSIVE ("not_sure: proved where __has_feature(memory_sanitizer) is 0",
-  151 of the 168 in the multi-coin image). For GCC, `__has_feature(memory_sanitizer)` is 0.
-- **`-ffast-math`** (all units): `random_sampler_init` (double) and `perspective_setup`
-  (float) are mismatches by one ULP; fast-math lets GCC reassociate and use reciprocals,
-  which cverif does not model. `fast_fabsf`/`fast_roundf` (`app/util/fmath.[ch]`) use VFP
-  inline assembly with `=t` constraints, not modelled (UNSUPPORTED, with their callers).
-- FreeRTOS `portasm.c` naked functions: `vRestoreContextOfFirstTask`, `SVC_Handler`
-  (mismatch: "something other than padding where the source aligns", the literal pool after
-  `.align`), `PendSV_Handler`, `ulSetInterruptMask` (unsupported).
-- Other mismatches, untriaged: `eip712_find_field` ("binary returns without
-  calling eip712_next_child"), `updater_usb_db_upgrade`,
-  `HAL_DCMI_FrameEventCallback` (the HAL's weak definition and the application's
-  `stm32/Core/Src/stm32_camera.c` share the name).
-- Constant-time: the `trezor-crypto` spec's marks on `hmac_sha256*`/`pbkdf2_hmac_sha256*`
-  reach `hal_sha256_*` (`stm32/Core/Src/stm32_crypto.c`, the STM32 hash peripheral that
-  replaces trezor-crypto's software SHA-256 here); its branches and loads on context fields
-  are reported. The spec needs adapting to this tree before these are read as findings.
+- **Unspecified behaviour** (4): `value_encode_len` (zcbor) and `psbt_write_record`, only where
+  the byte read in `*p++ = x` is part of `p` itself (unsequenced); `dialog_btc_amount` and
+  `updater_usb_db_upgrade`, from `app/ui/i18n.h` declaring `i18n_strings` as an array of `const`
+  pointers while `i18n.c` defines a pointer (incompatible declarations; GCC reads the pointer,
+  and keeps it across a call since the header calls it `const`; with the header corrected,
+  `dialog_btc_amount` is no longer a mismatch). KarpelesLab/cverif#231.
+- **cverif false alarms**: FreeRTOS's `portasm.c` (`vRestoreContextOfFirstTask`,
+  `SVC_Handler`), GNU as's NOP fill of `.align` in Thumb code (#229); `random_sampler_init`,
+  `-ffast-math`'s reciprocal (#232); `HAL_DCMI_FrameEventCallback`, the handle placed behind an
+  out-of-bounds element of a static array that is only indexed (#230); multi-coin
+  `eip712_find_field`, the loop's first call inlined (#233).
+- **Constant time**: the 11 violations are the same in both images. 9 come from the SHA-256 on
+  the hash peripheral (`hal_sha256_*` in `stm32/Core/Src/stm32_crypto.c`, reached from the
+  `hmac_sha256`/`pbkdf2_hmac_sha256` marks): cverif takes the HAL handle `hhash` as secret
+  once a caller holds the key in a local (#228); with `--public hhash` none remains. The
+  other 2 are PBKDF2's `first` flag (`pbkdf2_hmac_sha256_Update`, as on the Trezor images,
+  #74). The spec is right as it is (the marks are trezor-crypto's entry points with the key
+  and message secret); the code under them branches only on lengths.
+- The one initialised object that differs is `FW_SIGNATURE`, the signature the vendor fills in
+  after the link (data).
+- Coverage: the vendor builds with `-O2 -fno-strict-aliasing -ffast-math` and without `-g`;
+  `UNSUPPORTED` are FreeRTOS's naked `ulSetInterruptMask`/`PendSV_Handler` (non-constant asm
+  operands) and GCC `.isra`/`.constprop` clones cverif could not match; `memzero`'s
+  `__has_feature(memory_sanitizer)` is answered 0 by 0.2.4 and it is proved.
 
 The plan as researched, for reference:
 
