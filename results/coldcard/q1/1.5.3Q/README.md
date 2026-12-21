@@ -1,24 +1,15 @@
 # coldcard/q1 1.5.3Q
 
-Verified on 2026-12-21 with cverif 0.2.4.
+Verified on 2026-12-21 with cverif 0.2.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2521 proved, 188 bounded, 2 mismatch, 132 inconclusive, 29 unsupported |
-| code bytes proved | 995944 of 1169818 (85.1%) |
-| source statements and branches proved | 33809 of 43230 (78.2%) |
-| initialised data | 10903 objects compared, 2 differ |
-
-### Mismatches
-
-Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
-
-Verdicts: 2 cverif-false-alarm.
-
-- `AES_256_keyschedule` at 0x807750c: line 91: `uxtb r10, r9, ror #8`: the binary has `uxtb r10, r9, ror #8` at 0x8077518 (**cverif-false-alarm**, asm-uxtb-ror)
-- `AES_256_encrypt_ctr` at 0x80778cc: line 464: `uxtb r0, r5, ror #8`: the binary has `uxtb r0, r5, ror #8` at 0x807791c (**cverif-false-alarm**, asm-uxtb-ror)
+| functions | 2532 proved, 182 bounded, 130 inconclusive, 28 unsupported |
+| code bytes proved | 990008 of 1169818 (84.6%) |
+| source statements and branches proved | 33718 of 43230 (78.0%) |
+| initialised data | 10903 objects compared, 0 differ |
 
 ## Chain of evidence
 
