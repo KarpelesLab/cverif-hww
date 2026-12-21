@@ -1,25 +1,23 @@
 # coldcard/mk 5.6.3
 
-Verified on 2026-12-21 with cverif 0.2.4.
+Verified on 2026-12-21 with cverif 0.2.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2516 proved, 178 bounded, 3 mismatch, 132 inconclusive, 27 unsupported |
-| code bytes proved | 927010 of 1103584 (84.0%) |
-| source statements and branches proved | 33782 of 42970 (78.6%) |
-| initialised data | 10084 objects compared, 2 differ |
+| functions | 2516 proved, 179 bounded, 1 mismatch, 131 inconclusive, 29 unsupported |
+| code bytes proved | 924546 of 1103619 (83.8%) |
+| source statements and branches proved | 33388 of 42970 (77.7%) |
+| initialised data | 10084 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 3 cverif-false-alarm.
+Verdicts: 1 cverif-false-alarm.
 
 - `mp_uos_dupterm_tx_strn` at 0x8045240: argument 4 of call #2 to <indirect call>: binary places local mp_uos_dupterm_tx_strn.errcode#3@1 over another local visible to the callee (**cverif-false-alarm**, dead-escaped-slot)
-- `AES_256_keyschedule` at 0x8076c80: line 91: `uxtb r10, r9, ror #8`: the binary has `uxtb r10, r9, ror #8` at 0x8076c8c (**cverif-false-alarm**, asm-uxtb-ror)
-- `AES_256_encrypt_ctr` at 0x8077040: line 464: `uxtb r0, r5, ror #8`: the binary has `uxtb r0, r5, ror #8` at 0x8077090 (**cverif-false-alarm**, asm-uxtb-ror)
 
 ## Chain of evidence
 

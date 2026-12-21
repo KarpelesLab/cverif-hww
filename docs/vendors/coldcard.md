@@ -283,11 +283,11 @@ assembly, 0.2% libgcc. The bundle has 282 units (Q 1.5.3Q: 283): MicroPython's V
 runtime, its stm32 port, the ST HAL, libngu (secp256k1, cifra, bech32, base58, ...),
 Coldcard's C modules and board files.
 
-Committed results (cverif 0.2.4, the pinned release):
+Committed results:
 
 | target | version | cverif | mismatches |
 |---|---|---|---|
-| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2516 proved, 178 bounded, 132 inconclusive, 27 unsupported; 84.0% of code bytes, 78.6% of statements and branches | 3, all cverif false alarms: the AES-CTR assembly's rotated `uxtb` (KarpelesLab/cverif#204), a stack slot shared across `nlr_push` (not reduced); one initialised object read with the wrong `__ARM_FP` (#212) |
+| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2516 proved, 179 bounded, 131 inconclusive, 29 unsupported; 83.8% of code bytes, 77.7% of statements and branches (cverif 0.2.5) | 1, a cverif false alarm: a stack slot shared across `nlr_push` (not reduced); the AES-CTR `uxtb` (#204) and the `__ARM_FP` data report (#212) are fixed in 0.2.5 |
 | [`coldcard/q1`](../../results/coldcard/q1/1.5.3Q/) | 1.5.3Q | 2521 proved, 188 bounded, 132 inconclusive, 29 unsupported; 85.1% of code bytes, 78.2% of statements and branches | 2: the same AES-CTR `uxtb` (#204); the same `__ARM_FP` data report (#212) |
 
 Earlier results (cverif 0.2.3 test runs, not committed):
