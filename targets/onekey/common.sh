@@ -308,7 +308,9 @@ t_extract() {
 }
 
 t_verify() {
+    # VERIFY_TIMEOUT_FACTOR (a target's): its deadline is that many times HWW_TIMEOUT.
     # shellcheck disable=SC2086
+    HWW_TIMEOUT=$(( ${HWW_TIMEOUT:-10800} * ${VERIFY_TIMEOUT_FACTOR:-1} )) \
     hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" ${HWW_VERIFY_ARGS:-}
 }
 
