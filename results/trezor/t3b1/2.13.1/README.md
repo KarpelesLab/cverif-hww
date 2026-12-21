@@ -1,30 +1,29 @@
 # trezor/t3b1 2.13.1
 
-Verified on 2026-12-20 with cverif 0.2.4.
+Verified on 2026-12-21 with cverif 0.2.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2018 proved, 155 bounded, 2 mismatch, 48 inconclusive, 11 unsupported |
-| code bytes proved | 1006005 of 1381364 (72.8%) |
-| source statements and branches proved | 31031 of 39150 (79.3%) |
+| functions | 2035 proved, 157 bounded, 1 mismatch, 51 inconclusive, 13 unsupported |
+| code bytes proved | 1004585 of 1381344 (72.7%) |
+| source statements and branches proved | 30898 of 39150 (78.9%) |
 | initialised data | 7798 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 cverif-false-alarm, 1 real-difference.
+Verdicts: 1 real-difference.
 
 - `init_linker_sections` at 0xc064374: binary reads 4 byte(s) of the volatile object at 0x30034ad0 (instruction at 0xc06437c) where the source does not (**real-difference**, init-linker-canary)
-- `b58enc` at 0xc09fabc: binary calls explicit_bzero where the source is calling memset (**cverif-false-alarm**, vla-autoinit-memzero)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct`, `ct/trezor-se.ct` (69 marks placed; 30 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
+Claims: 10 bounded, 49 inconclusive, 123 proved, 207 violation.
 
 - `mpu_reconfig`: the condition of the branch `beq 0xc064988` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/mpu/stm32u5/mpu.c:449) (**cverif-false-alarm**, ct-global-store)
 - `mpu_restore`: not constant time (**cverif-false-alarm**, ct-global-store)
@@ -126,6 +125,7 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `systimer_set`: the condition of the branch `cbz r0, 0xc066b0c` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/time/stm32/systimer.c:83) (**cverif-false-alarm**, ct-global-store)
 - `systimer_unset`: the condition of the branch `cbz r0, 0xc066b0c` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/time/stm32/systimer.c:83) (**cverif-false-alarm**, ct-global-store)
 - `poly1305_update`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
+- `poly1305_finish`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `chacha20poly1305_encrypt`: not constant time (**spec-too-broad**, ct-chacha-counter)
 - `secure_aes_unpriv_encrypt`: the condition of the branch `beq 0xc059e6a` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sec/secure_aes/stm32u5/secure_aes_unpriv.c:127) (**cverif-false-alarm**, ct-coarse-memory)
 - `norcow_wipe`: the condition of the branch `cbnz r3, 0xc05a660` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:292) (**cverif-false-alarm**, ct-coarse-memory)
@@ -137,7 +137,7 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `norcow_ptr`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `find_item`: `ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175) (**cverif-false-alarm**, ct-coarse-memory)
 - `read_item`: the condition of the branch `bhi 0xc05a0e6` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow_blockwise.h:138) (**cverif-false-alarm**, ct-coarse-memory)
-- `norcow_delete_item`: the condition of the branch `bcc 0xc05a40a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow_blockwise.h:191) (**cverif-false-alarm**, ct-coarse-memory)
+- `norcow_delete_item`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `find_start_offset`: the condition of the branch `bne 0xc05a01e` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:140) (**cverif-false-alarm**, ct-coarse-memory)
 - `find_free_offset`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `rfc7539_auth`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
@@ -145,12 +145,11 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `pbkdf2_hmac_sha256_Init`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-explicit-bzero)
 - `pbkdf2_hmac_sha256_Update`: the condition of the branch `bcc 0xc06f746` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/pbkdf2.c:60) (**cverif-false-alarm**, ct-coarse-memory)
 - `__handle_fault`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `storage_set_encrypted`: the condition of the branch `beq 0xc05b168` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c:277) (**cverif-false-alarm**, ct-coarse-memory)
+- `storage_set_encrypted`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-coarse-memory)
 - `pin_get_fails`: the condition of the branch `beq 0xc05b61a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/pinlogs_blockwise.h:17) (**cverif-false-alarm**, ct-coarse-memory)
 - `pin_logs_init`: the condition of the branch `cbnz r4, 0xc05921c` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c:90) (**cverif-false-alarm**, ct-coarse-memory)
 - `pin_fails_increase`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `auth_update`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `is_not_wipe_code`: the condition of the branch `beq 0xc05bd46` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c:451) (**declassified-by-design**, ct-pin-verdict)
 - `set_pin_time`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `unlock_time`: the condition of the branch `cbnz r4, 0xc05921c` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c:90) (**declassified-by-design**, ct-randomness)
 - `ui_progress_init`: the condition of the branch `cbz r0, 0xc05b9d2` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c:484) (**cverif-false-alarm**, ct-coarse-memory)
@@ -160,7 +159,6 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `derive_kek_unlock`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-explicit-bzero)
 - `set_pin`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-explicit-bzero)
 - `CRYP_GCMCCM_SetHeaderPhase`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `CRYP_AESGCM_Process`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c:3712) (**cverif-false-alarm**, ct-coarse-memory)
 - `CRYP_AES_ProcessData`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c:3391) (**cverif-false-alarm**, ct-coarse-memory)
 - `CRYP_WaitOnCCFlag`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c:5646) (**cverif-false-alarm**, ct-coarse-memory)
 - `FLASH_Program_QuadWord`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_flash.c:702) (**cverif-false-alarm**, ct-global-store)
@@ -178,21 +176,6 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `poly1305_blocks`: `umull r3, r12, r7, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha20poly1305/poly1305-donna-32.h:107) (**cverif-false-alarm**, ct-umull-m33)
 - `secp256k1_ec_pubkey_serialize`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `secp256k1_ec_pubkey_create`: not constant time (**cverif-false-alarm**, ct-field-asm)
-- `bn_cmov`: the condition of the branch `beq 0xc0a001c` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308) (**timing-leak**, ct-assert-branch)
-- `bn_cnegate`: the condition of the branch `beq 0xc0a07b0` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:328) (**timing-leak**, ct-assert-branch)
-- `bn_mult_k`: not constant time (**cverif-false-alarm**, ct-umull-m33)
-- `bn_mod`: not constant time (**timing-leak**, ct-assert-branch)
-- `bn_multiply`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570) (**timing-leak**, ct-table-index)
-- `bn_reduce`: not constant time (**cverif-false-alarm**, ct-umull-m33)
-- `bn_fast_mod`: `umull r5, r8, r7, r5` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:787) (**cverif-false-alarm**, ct-umull-m33)
-- `bn_addmod`: not constant time (**cverif-false-alarm**, ct-umull-m33)
-- `point_add`: not constant time (**cverif-false-alarm**, ct-umull-m33)
-- `point_double`: the condition of the branch `cbz r0, 0xc0a4842` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:100) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_multiply`: the condition of the branch `beq 0xc0a51f2` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:416) (**declassified-by-design**, ct-key-validity)
-- `point_is_infinity`: the condition of the branch `cbz r0, 0xc0a47c6` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:147) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_equal`: the condition of the branch `cbz r0, 0xc0a49b4` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:152) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_negative_of`: the condition of the branch `cbnz r0, 0xc0a49fa` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:159) (**cverif-false-alarm**, ct-coarse-memory)
-- `scalar_multiply`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdh_multiply`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdsa_sign_digest`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdsa_get_public_key33`: not constant time (**declassified-by-design**, ct-key-validity)
@@ -211,18 +194,12 @@ Claims: 11 bounded, 45 inconclusive, 137 proved, 229 violation.
 - `aes_decrypt`: the condition of the branch `beq 0xc09eba4` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aescrypt.c:239) (**spec-too-broad**, ct-aes-encrypt-length)
 - `aes_cbc_encrypt`: argument 3 of the call to aes_encrypt points to secret memory, and aes_encrypt is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aes_modes.c:336) (**spec-too-broad**, ct-aes-encrypt-length)
 - `aes_cbc_decrypt`: argument 3 of the call to aes_decrypt points to secret memory, and aes_decrypt is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aes_modes.c:432) (**spec-too-broad**, ct-aes-encrypt-length)
-- `bn_multiply_reduce_step`: `umull r3, r9, r0, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:650) (**cverif-false-alarm**, ct-umull-m33)
 - `ed25519_sign_keccak`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `zkp_ecdsa_get_public_key33`: the condition of the branch `bne 0xc0b8f36` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:85) (**declassified-by-design**, ct-key-validity)
 - `zkp_ecdsa_get_public_key65`: the condition of the branch `bne 0xc0b9000` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:142) (**declassified-by-design**, ct-key-validity)
 - `zkp_ecdsa_sign_digest`: not constant time (**cverif-false-alarm**, ct-indirect-callback)
 - `zkp_ecdh_multiply`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `generate_k_random`: the condition of the branch `bne 0xc0a46d8` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:184) (**declassified-by-design**, ct-randomness)
-- `curve_to_jacobian`: not constant time (**timing-leak**, ct-table-index)
-- `point_jacobian_add`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `point_jacobian_double`: not constant time (**cverif-false-alarm**, ct-umull-m33)
 - `tc_ecdh_multiply`: the condition of the branch `cbz r0, 0xc0a5ace` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:647) (**declassified-by-design**, ct-key-validity)
-- `tc_ecdsa_sign_digest`: the condition of the branch `bne 0xc0a5546` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:698) (**declassified-by-design**, ct-key-validity)
 - `tc_ecdsa_get_public_key33`: the condition of the branch `cbz r0, 0xc0a55b6` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:796) (**declassified-by-design**, ct-key-validity)
 - `tc_ecdsa_get_public_key65`: the condition of the branch `cbz r0, 0xc0a566e` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:822) (**declassified-by-design**, ct-key-validity)
 - `curve25519_mul`: `umull r1, r4, r2, r10` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.c:192) (**cverif-false-alarm**, ct-umull-m33)
