@@ -1,44 +1,32 @@
 # trezor/t2t1 2.13.1
 
-Verified on 2026-12-20 with cverif 0.2.4.
+Verified on 2026-12-21 with cverif 0.2.5.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2146 proved, 195 bounded, 2 mismatch, 57 inconclusive, 7 unsupported |
-| code bytes proved | 314292 of 680910 (46.2%) |
-| source statements and branches proved | 31809 of 39364 (80.8%) |
+| functions | 2164 proved, 191 bounded, 1 mismatch, 62 inconclusive, 8 unsupported |
+| code bytes proved | 311222 of 680892 (45.7%) |
+| source statements and branches proved | 31412 of 39364 (79.8%) |
 | initialised data | 8254 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 cverif-false-alarm, 1 real-difference.
+Verdicts: 1 real-difference.
 
 - `init_linker_sections` at 0x8053030: binary reads 4 byte(s) of the volatile object at 0x1000dc70 (instruction at 0x8053036) where the source does not (**real-difference**, init-linker-canary)
-- `b58enc` at 0x8093de4: binary calls explicit_bzero where the source is calling memset (**cverif-false-alarm**, vla-autoinit-memzero)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct`, `ct/trezor-se.ct` (60 marks placed; 37 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 16 bounded, 60 inconclusive, 85 proved, 60 violation.
+Claims: 8 bounded, 67 inconclusive, 70 proved, 41 violation.
 
 - `secp256k1_ec_pubkey_serialize`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `secp256k1_ec_pubkey_create`: not constant time (**cverif-false-alarm**, ct-byte-helpers)
-- `bn_cmov`: the condition of the branch `beq 0x809434c` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308) (**timing-leak**, ct-assert-branch)
-- `bn_cnegate`: the condition of the branch `beq 0x8094adc` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:328) (**timing-leak**, ct-assert-branch)
-- `bn_mod`: not constant time (**timing-leak**, ct-assert-branch)
-- `bn_multiply`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570) (**timing-leak**, ct-table-index)
-- `point_add`: not constant time (**timing-leak**, ct-table-index)
-- `point_double`: the condition of the branch `cbz r0, 0x8098df6` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:100) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_multiply`: the condition of the branch `beq 0x80997a6` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:416) (**declassified-by-design**, ct-key-validity)
-- `point_is_infinity`: the condition of the branch `cbz r0, 0x8098d7a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:147) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_equal`: the condition of the branch `cbz r0, 0x8098f68` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:152) (**cverif-false-alarm**, ct-coarse-memory)
-- `point_is_negative_of`: the condition of the branch `cbnz r0, 0x8098fae` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:159) (**cverif-false-alarm**, ct-coarse-memory)
-- `scalar_multiply`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdh_multiply`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdsa_sign_digest`: not constant time (**declassified-by-design**, ct-key-validity)
 - `ecdsa_get_public_key33`: not constant time (**declassified-by-design**, ct-key-validity)
@@ -58,12 +46,7 @@ Claims: 16 bounded, 60 inconclusive, 85 proved, 60 violation.
 - `zkp_ecdsa_get_public_key65`: the condition of the branch `bne 0x80ad7f4` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:142) (**cverif-false-alarm**, ct-explicit-bzero)
 - `zkp_ecdsa_sign_digest`: not constant time (**cverif-false-alarm**, ct-indirect-callback)
 - `zkp_ecdh_multiply`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `generate_k_random`: the condition of the branch `bne 0x8098c8c` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:184) (**declassified-by-design**, ct-randomness)
-- `curve_to_jacobian`: not constant time (**timing-leak**, ct-table-index)
-- `point_jacobian_add`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `point_jacobian_double`: not constant time (**timing-leak**, ct-table-index)
 - `tc_ecdh_multiply`: the condition of the branch `cbz r0, 0x809a082` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:647) (**declassified-by-design**, ct-key-validity)
-- `tc_ecdsa_sign_digest`: the condition of the branch `bne 0x8099afa` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:698) (**declassified-by-design**, ct-key-validity)
 - `tc_ecdsa_get_public_key33`: the condition of the branch `cbz r0, 0x8099b6a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:796) (**declassified-by-design**, ct-key-validity)
 - `tc_ecdsa_get_public_key65`: the condition of the branch `cbz r0, 0x8099c22` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:822) (**declassified-by-design**, ct-key-validity)
 - `secp256k1_fe_impl_normalize_var`: the condition of the branch `beq 0x80a5d4a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:155) (**declassified-by-design**, ct-libsecp-by-design)
@@ -77,15 +60,12 @@ Claims: 16 bounded, 60 inconclusive, 85 proved, 60 violation.
 - `secp256k1_xonly_pubkey_serialize`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `secp256k1_xonly_pubkey_from_pubkey`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `secp256k1_keypair_create`: not constant time (**cverif-false-alarm**, ct-byte-helpers)
-- `secp256k1_keypair_xonly_pub`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_keypair_xonly_tweak_add`: the condition of the branch `beq 0x80ad29c` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:277) (**cverif-false-alarm**, ct-explicit-bzero)
 - `secp256k1_extrakeys_ge_even_y`: the condition of the branch `beq 0x80aa6f2` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:92) (**declassified-by-design**, ct-libsecp-by-design)
 - `secp256k1_keypair_load`: the condition of the branch `cbnz r0, 0x80a9c86` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:169) (**declassified-by-design**, ct-libsecp-by-design)
 - `secp256k1_schnorrsig_sign32`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `secp256k1_schnorrsig_sign_internal`: the condition of the branch `bpl 0x80ac25a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:161) (**cverif-false-alarm**, ct-coarse-memory)
+- `secp256k1_schnorrsig_sign_internal`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `zkp_bip340_get_public_key`: the condition of the branch `cbnz r4, 0x80addd8` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:79) (**cverif-false-alarm**, ct-explicit-bzero)
 - `zkp_bip340_sign_digest`: the condition of the branch `beq 0x80ade4e` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:126) (**cverif-false-alarm**, ct-explicit-bzero)
-- `zkp_bip340_tweak_private_key`: the condition of the branch `bne 0x80ae23a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:312) (**cverif-false-alarm**, ct-explicit-bzero)
 
 ## Chain of evidence
 
