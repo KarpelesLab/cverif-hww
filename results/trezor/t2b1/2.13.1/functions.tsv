@@ -78,7 +78,7 @@ address	size	name	status	group	detail	ct
 0x8042380	72	display_set_orientation	bounded	0	time limit; path limit; 3 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins body-too-large	
 0x80423c8	52	display_get_orientation	proved	0		
 0x80423fc	80	display_get_frame_buffer	proved	0		
-0x804244c	88	display_refresh	bounded	0	time limit; path limit; 1 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair	
+0x804244c	88	display_refresh	bounded	0	time limit; 1 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
 0x80424a4	116	display_fill	proved	0		
 0x8042518	136	display_copy_mono1p	proved	0		
 0x80425a0	84	gfx_color16_lum	proved	0		
@@ -369,10 +369,10 @@ address	size	name	status	group	detail	ct
 0x804b450	144	unlock_time	bounded	0	work limit; 23 paths proved; induction budget: work limit before any attempt; joins no-cut-pair; calls compared first: local unlock_time.fail_ctr#4@1 (offset 0) at call #1 to pin_get_fails: source gives 0x0, binary gives 0x1	
 0x804b4e0	116	ui_progress_init	proved	0		
 0x804b6bc	208	storage_get_pin_rem	bounded	0	work limit; 13 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (23 call stacks): the others have no cut point; budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: local storage_get_pin_rem.ctr_mcu#2@1 (offset 0) at call #2 to pin_get_fails: source gives 0x0, binary gives 0x1	
-0x804b78c	324	is_not_wipe_code	bounded	0	time limit; 0 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit while looking for a path through the loop; joins no-join; calls compared first: binary calls hmac_sha256, which the source does not call at this point	inconclusive
+0x804b78c	324	is_not_wipe_code	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x804b8d0	156	storage_change_pin	proved	0		
 0x804b96c	100	storage_has_wipe_code	proved	0		
-0x804b9d0	692	storage_get_encrypted	bounded	0	path limit; 392 paths proved; induction budget: call depth limit (step, cut at 0x804ba54 0x804ba9c); joins no-cut-pair; calls compared first: binary calls norcow_get_next where the source is calling __handle_fault	
+0x804b9d0	692	storage_get_encrypted	bounded	0	time limit; 2 paths proved; induction budget: call depth limit (step, cut at 0x804ba54 0x804ba9c); joins no-join; calls compared first: binary calls norcow_get_next where the source is calling __handle_fault	
 0x804bc84	168	storage_get	proved	0		
 0x804bd2c	56	storage_has	proved	0		
 0x804bd64	420	storage_init	bounded	0	path limit; 275 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x804bdc6 0x804beb0 0x804b5f2); joins body-too-large; calls compared first: local pin_logs_init.guard_mask#2@4 (offset 0) at call #15 to expand_guard_key: source gives 0x0, binary gives 0x1	
@@ -676,9 +676,9 @@ address	size	name	status	group	detail	ct
 0x8054958	164	bn_read_be_512	proved	0		proved
 0x80549fc	96	bn_mult_half	proved	0		
 0x8054a5c	152	bn_multiply_long	proved	0		
-0x8054af4	136	bn_multiply_reduce_step	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	bounded
-0x8054b7c	60	bn_reduce	bounded	0	equivalence proved, timing depends on bounded callees	bounded
-0x8054bb8	92	bn_multiply	bounded	0	equivalence proved, timing depends on bounded callees	bounded
+0x8054af4	136	bn_multiply_reduce_step	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
+0x8054b7c	60	bn_reduce	inconclusive	0	constant time not established: it rests on bn_multiply_reduce_step: inconclusive	inconclusive
+0x8054bb8	92	bn_multiply	inconclusive	0	constant time not established: it rests on bn_reduce: inconclusive	inconclusive
 0x8054c14	116	bn_fast_mod	inconclusive	0	memory at return: 4-byte value stored at (r0 + 8): prover gave up	inconclusive
 0x8054c88	84	bn_mult_k	inconclusive	0	constant time not established: it rests on bn_fast_mod: inconclusive	inconclusive
 0x8054cdc	136	bn_power_mod	ct-violation	0	the condition of the branch `bpl 0x8054d26` depends on secrets at 0x8054d1a <bn_power_mod+0x3e> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:854): true with secret *(u32 *)0x80000004 = 0x0; false with secret *(u32 *)0x80000004 = 0x1 (public: e = 0x80000004)	violation
@@ -693,7 +693,7 @@ address	size	name	status	group	detail	ct
 0x8055030	92	bn_mod	ct-violation	0	gives secrets to bn_cmov, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x8054880` depends on secrets at 0x8054872 <bn_cmov+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308): false with secret cond = 0x0; true with secret cond = 0x1	violation
 0x805508c	132	bn_sqrt	ct-violation	0	gives secrets to bn_power_mod, which is not constant time for the secrets its callers give it: the condition of the branch `bpl 0x8054d26` depends on secrets at 0x8054d1a <bn_power_mod+0x3e> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:854): true with secret *(u32 *)0x80000004 = 0x0; false with secret *(u32 *)0x80000004 = 0x1 (public: e = 0x80000004)	violation
 0x8055110	124	bn_legendre	ct-violation	0	the condition of the branch `cbnz r0, 0x805517e` depends on secrets at 0x805515c <bn_legendre+0x4c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:1644): true with secret ret3:bn_is_one = 0x80000000; false with secret ret3:bn_is_one = 0x0	violation
-0x805518c	544	bn_inverse	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join; calls compared first: local bn_inverse_fast.s#5@2 (offset 0) at call #3 to bn_one: source gives 0x0, binary gives 0x1	inconclusive
+0x805518c	544	bn_inverse	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x80553ac	3776	blake2s_compress	proved	0		
 0x8056310	168	blake2s_init_param	proved	0		
 0x80563b8	148	blake2s_Init	proved	0		
@@ -788,8 +788,8 @@ address	size	name	status	group	detail	ct
 0x805ac10	352	expand_message_xmd_sha256	ct-violation	0	gives secrets to sha256_Final, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x805bd0e` depends on secrets at 0x805bc82 <sha256_Final+0x12> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:913): true with secret digest = 0x0; false with secret digest = 0x1	violation
 0x805b08c	120	simple_swu	bounded	0	time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join; calls compared first: argument 1 of call #2 to bn_is_zero: source gives 0x1100a, binary gives 0x805ef64	
 0x805b104	568	hash_to_curve	unsupported	0	the binary has this function as hash_to_curve.constprop.0, a clone whose interface could not be determined (the time limit was reached during the analysis)	
-0x805b33c	52	hash_to_curve_p256	ct-violation	0	the condition of the branch `cbnz r0, 0x805b0e6` depends on secrets at 0x805b0a8 <simple_swu.constprop.0+0x1c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/hash_to_curve.c:94): true with secret ret16:bn_is_zero = 0x1; false with secret ret16:bn_is_zero = 0x0	violation
-0x805b370	152	hash_to_curve_optiga	ct-violation	0	gives secrets to hash_to_curve_p256, which is not constant time for the secrets its callers give it: the condition of the branch `cbnz r0, 0x805b0e6` depends on secrets at 0x805b0a8 <simple_swu.constprop.0+0x1c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/hash_to_curve.c:94): true with secret ret16:bn_is_zero = 0x1; false with secret ret16:bn_is_zero = 0x0	violation
+0x805b33c	52	hash_to_curve_p256	ct-violation	0	the condition of the branch `cbnz r0, 0x805b0e6` depends on secrets at 0x805b0a8 <simple_swu.constprop.0+0x1c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/hash_to_curve.c:94): true with secret ret18:bn_is_zero = 0x1; false with secret ret18:bn_is_zero = 0x0	violation
+0x805b370	152	hash_to_curve_optiga	ct-violation	0	gives secrets to hash_to_curve_p256, which is not constant time for the secrets its callers give it: the condition of the branch `cbnz r0, 0x805b0e6` depends on secrets at 0x805b0a8 <simple_swu.constprop.0+0x1c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/hash_to_curve.c:94): true with secret ret18:bn_is_zero = 0x1; false with secret ret18:bn_is_zero = 0x0	violation
 0x805b408	148	hmac_sha256_Init	ct-violation	0	gives secrets to sha256_Update, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x805bc1a` depends on secrets at 0x805bb76 <sha256_Update+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:854): true with secret len = 0x0; false with secret len = 0x1	violation
 0x805b49c	48	hmac_sha256_Update	ct-violation	0	gives secrets to sha256_Update, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x805bc1a` depends on secrets at 0x805bb76 <sha256_Update+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:854): true with secret len = 0x0; false with secret len = 0x1	violation
 0x805b4cc	96	hmac_sha256_Final	ct-violation	0	gives secrets to sha256_Final, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x805bd0e` depends on secrets at 0x805bc82 <sha256_Final+0x12> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:913): true with secret digest = 0x0; false with secret digest = 0x1	violation
@@ -802,12 +802,12 @@ address	size	name	status	group	detail	ct
 0x805b814	76	random_uniform	proved	0		
 0x805b8f4	64	sha256_Init	proved	0		proved
 0x805b934	68	sha256_Init_ex	proved	0		
-0x805b978	488	sha256_Transform	bounded	0	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x805b978	488	sha256_Transform	bounded	0	time limit; work limit; 0 paths proved; induction not-attempted: work limit reached first	inconclusive
 0x805bb60	272	sha256_Update	ct-violation	0	the condition of the branch `beq 0x805bc1a` depends on secrets at 0x805bb76 <sha256_Update+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:854): true with secret len = 0x0; false with secret len = 0x1	violation
 0x805bc70	196	sha256_Final	ct-violation	0	the condition of the branch `beq 0x805bd0e` depends on secrets at 0x805bc82 <sha256_Final+0x12> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:913): true with secret digest = 0x0; false with secret digest = 0x1	violation
 0x805bd34	80	sha256_Raw	ct-violation	0	gives secrets to sha256_Final, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x805bd0e` depends on secrets at 0x805bc82 <sha256_Final+0x12> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c:913): true with secret digest = 0x0; false with secret digest = 0x1	violation
 0x805bd84	64	sha512_Init	proved	0		
-0x805bdc4	1244	sha512_Transform	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	bounded
+0x805bdc4	1244	sha512_Transform	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first	inconclusive
 0x805c2a0	380	sha512_Update	bounded	0	work limit; 89 paths proved; induction step-failed: binary calls sha512_Transform, which the source does not call at this point (step, cut at 0x805c312 0x805c3c8); joins step-failed	
 0x805c41c	220	sha512_Final	proved	0		
 0x805c4f8	416	tls_prf_sha256	proved	0		
@@ -837,7 +837,7 @@ address	size	name	status	group	detail	ct
 0x8087d58	240	rsod_gui	proved	1		
 0x8087e48	8	syscall_invoke0	proved	1		
 0x8087e50	8	syscall_invoke1	proved	1		
-0x8087e58	8	syscall_invoke2	proved	1		proved
+0x8087e58	8	syscall_invoke2	proved	1		
 0x8087e60	20	storage_callback_wrapper	proved	1		
 0x8087e74	10	system_exit	proved	1		
 0x8087e7e	10	system_exit_error_ex	proved	1		
@@ -891,7 +891,7 @@ address	size	name	status	group	detail	ct
 0x8088082	6	translations_read	proved	1		
 0x8088088	6	translations_erase	proved	1		
 0x808808e	6	translations_area_bytesize	proved	1		
-0x8088094	6	rng_fill_buffer	proved	1		proved
+0x8088094	6	rng_fill_buffer	proved	1		
 0x808809a	6	rng_fill_buffer_strong	proved	1		
 0x80880a0	6	firmware_get_vendor	proved	1		
 0x80880a6	6	firmware_hash_start	proved	1		
@@ -906,7 +906,7 @@ address	size	name	status	group	detail	ct
 0x8088488	192	check_firmware_header	proved	1		
 0x8088548	64	unit_properties	proved	1		
 0x8088588	96	init_linker_sections	proved	1		
-0x80885e8	4	random_buffer	proved	1		proved
+0x80885e8	4	random_buffer	proved	1		
 0x80885ec	16	clear_unused_stack	proved	1		
 0x8088600	160	system_fault_message	proved	1		
 0x80886a0	120	systick_delay_us	proved	1		
@@ -921,7 +921,7 @@ address	size	name	status	group	detail	ct
 0x8088924	88	cstr_append	proved	1		
 0x808897c	120	cstr_append_int32	proved	1		
 0x80889f4	76	cstr_append_uint32_hex	proved	1		
-0x8088a40	144	tinf_build_tree	bounded	1	work limit; 7 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8088a60 0x8088a72); joins no-cut-pair	
+0x8088a40	144	tinf_build_tree	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	
 0x8088ad0	88	uzlib_get_byte	proved	1		
 0x8088b28	104	tinf_read_bits	proved	1		
 0x8088b90	128	tinf_decode_symbol	proved	1		
@@ -959,50 +959,50 @@ address	size	name	status	group	detail	ct
 0x808aff0	128	base32_encode	proved	1		
 0x808b070	60	base32_decoded_length	proved	1		
 0x808b0ac	88	base32_decode	proved	1		
-0x808b104	292	b58enc	mismatch	1	binary calls explicit_bzero where the source is calling memset	
+0x808b104	292	b58enc	bounded	1	time limit; 0 paths proved; induction dynamic-object: an object of dynamic size has another size at the loop head (step, cut at 0x808b120 0x808b164 0x808b1ae 0x808b16a 0x808b20a); joins no-join	
 0x808b228	164	base58_encode_check	proved	1		
-0x808b2cc	56	bn_copy_lower	proved	1		proved
+0x808b2cc	56	bn_copy_lower	proved	1		
 0x808b304	84	bn_read_be	proved	1		proved
 0x808b358	88	bn_write_be	proved	1		proved
 0x808b3b0	80	bn_read_le	proved	1		
 0x808b400	88	bn_write_le	proved	1		
 0x808b458	72	bn_bitcount	proved	1		
-0x808b4a0	56	bn_zero	proved	1		proved
+0x808b4a0	56	bn_zero	proved	1		
 0x808b4d8	64	bn_one	proved	1		
 0x808b518	68	bn_is_zero	proved	1		proved
 0x808b55c	72	bn_is_one	proved	1		
 0x808b5a4	92	bn_is_less	proved	1		proved
-0x808b600	72	bn_is_equal	proved	1		proved
-0x808b648	100	bn_cmov	ct-violation	1	the condition of the branch `beq 0x808b66c` depends on secrets at 0x808b65e <bn_cmov+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308): false with secret cond = 0x0; true with secret cond = 0x1	violation
-0x808b6ac	76	bn_lshift	proved	1		proved
+0x808b600	72	bn_is_equal	proved	1		
+0x808b648	100	bn_cmov	proved	1		
+0x808b6ac	76	bn_lshift	proved	1		
 0x808b6f8	76	bn_rshift	proved	1		
-0x808b744	96	bn_mult_half	proved	1		proved
+0x808b744	96	bn_mult_half	proved	1		
 0x808b7a4	152	bn_multiply_long	proved	1		
-0x808b83c	136	bn_multiply_reduce_step	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
-0x808b8c4	60	bn_reduce	inconclusive	1	constant time not established: it rests on bn_multiply_reduce_step: inconclusive	inconclusive
-0x808b900	92	bn_multiply	ct-violation	1	the address of a 4-byte load depends on secrets at 0x808b7c4 <bn_multiply_long+0x20> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570): 0x4030 with secret k = 0x4030; 0x0 with secret k = 0x0	violation
-0x808b95c	116	bn_fast_mod	inconclusive	1	memory at return: 4-byte value stored at (r0 + 8): prover gave up	inconclusive
-0x808b9d0	84	bn_mult_k	inconclusive	1	constant time not established: it rests on bn_fast_mod: inconclusive	inconclusive
+0x808b83c	136	bn_multiply_reduce_step	inconclusive	1	memory at return: 4-byte value stored at (r0 + 4*r2 + 4): prover gave up	
+0x808b8c4	60	bn_reduce	proved	1		
+0x808b900	92	bn_multiply	proved	1		
+0x808b95c	116	bn_fast_mod	inconclusive	1	memory at return: 4-byte value stored at (r0 + 8): prover gave up	
+0x808b9d0	84	bn_mult_k	proved	1		
 0x808ba24	136	bn_power_mod	proved	1		
 0x808baac	88	inverse_mod_power_two	inconclusive	1	return value: prover gave up	
 0x808bb04	160	bn_divide_base	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
-0x808bba4	72	bn_add	proved	1		proved
-0x808bbec	72	bn_addmod	inconclusive	1	constant time not established: it rests on bn_fast_mod: inconclusive	inconclusive
+0x808bba4	72	bn_add	proved	1		
+0x808bbec	72	bn_addmod	proved	1		
 0x808bc34	64	bn_addi	proved	1		
-0x808bc74	92	bn_subi	proved	1		proved
-0x808bcd0	88	bn_subtractmod	proved	1		proved
-0x808bd28	80	bn_subtract	proved	1		proved
-0x808bd78	92	bn_mod	ct-violation	1	gives secrets to bn_cmov, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x808b66c` depends on secrets at 0x808b65e <bn_cmov+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308): false with secret cond = 0x0; true with secret cond = 0x1	violation
-0x808bdd4	156	bn_cnegate	ct-violation	1	the condition of the branch `beq 0x808bdfc` depends on secrets at 0x808bdee <bn_cnegate+0x1a> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:328): false with secret cond = 0x0; true with secret cond = 0x1	violation
+0x808bc74	92	bn_subi	proved	1		
+0x808bcd0	88	bn_subtractmod	proved	1		
+0x808bd28	80	bn_subtract	proved	1		
+0x808bd78	92	bn_mod	proved	1		
+0x808bdd4	156	bn_cnegate	proved	1		
 0x808be70	132	bn_sqrt	proved	1		
-0x808bef4	544	bn_inverse	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x808bef4	544	bn_inverse	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; calls compared first: local bn_inverse_fast.s#5@2 (offset 0) at call #3 to bn_one: source gives 0x0, binary gives 0x10000	
 0x808c114	204	hdnode_serialize	proved	1		
 0x808c1e0	108	hdnode_validate_private_key	proved	1		
 0x808c24c	104	hdnode_validate_public_key	proved	1		
 0x808c2b4	240	hdnode_public_ckd	proved	1		
 0x808c3a4	204	hdnode_fill_public_key	proved	1		
 0x808c470	92	hdnode_fingerprint	proved	1		
-0x808c4cc	460	hdnode_private_ckd_bip32	bounded	1	time limit; 403 paths proved; induction step-failed: local hdnode_private_ckd_bip32.data#2@1 (offset 0) at call #11 to memzero: source gives 0x80000, binary gives 0x42048300 for r0=0x911200e4 ret1:bn_is_less~1=0x2000000 ret4:bn_is_zero~1=0x0 mem[0x5008]=0x28 mem[0x5009]=0x89 mem[0x500a]=0x00 mem[0x500b]=0x50 mem[0x40008610]=0x04 mem[0x40008611]=0x88 mem[0x40008612]=0x00 mem[0x40008613]=0x40 (step, cut at 0x808c5a6); joins no-join	
+0x808c4cc	460	hdnode_private_ckd_bip32	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	
 0x808c698	80	hdnode_private_ckd	proved	1		
 0x808c6e8	88	hdnode_get_address	proved	1		
 0x808c740	128	hdnode_get_ethereum_pubkeyhash	proved	1		
@@ -1048,21 +1048,21 @@ address	size	name	status	group	detail	ct
 0x808fc20	88	rfc7539_auth	proved	1		
 0x808fc78	160	rfc7539_finish	proved	1		
 0x808fd18	92	consteq	proved	1		proved
-0x808fd74	120	generate_k_random	ct-violation	1	the condition of the branch `bne 0x808fd8c` depends on secrets at 0x808fdc0 <generate_k_random+0x4c> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:184): false with secret ret9:bn_is_zero = 0x0; true with secret ret9:bn_is_zero = 0x1	violation
-0x808fdec	52	point_copy	proved	1		proved
-0x808fe20	56	point_set_infinity	proved	1		proved
-0x808fe58	60	point_is_infinity	ct-violation	1	the condition of the branch `cbz r0, 0x808fe7a` depends on secrets at 0x808fe6a <point_is_infinity+0x12> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:147): false with secret ret0:bn_is_zero = 0x1; true with secret ret0:bn_is_zero = 0x0	violation
-0x808fe94	428	point_double	ct-violation	1	the condition of the branch `cbz r0, 0x808fef6` depends on secrets at 0x808feda <point_double+0x46> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:100): false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0	violation
-0x8090040	68	point_is_equal	ct-violation	1	the condition of the branch `cbz r0, 0x8090068` depends on secrets at 0x8090054 <point_is_equal+0x14> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:152): false with secret ret0:bn_is_equal = 0x1; true with secret ret0:bn_is_equal = 0x0	violation
-0x8090084	80	point_is_negative_of	ct-violation	1	the condition of the branch `cbnz r0, 0x80900ae` depends on secrets at 0x8090098 <point_is_negative_of+0x14> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:159): false with secret ret0:bn_is_equal = 0x0; true with secret ret0:bn_is_equal = 0x1	violation
-0x80900d4	396	point_add	ct-violation	1	gives secrets to bn_multiply, which is not constant time for the secrets its callers give it: the address of a 4-byte load depends on secrets at 0x808b7c4 <bn_multiply_long+0x20> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570): 0x4030 with secret k = 0x4030; 0x0 with secret k = 0x0	violation
-0x8090260	140	curve_to_jacobian	ct-violation	1	gives secrets to bn_multiply, which is not constant time for the secrets its callers give it: the address of a 4-byte load depends on secrets at 0x808b7c4 <bn_multiply_long+0x20> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570): 0x4030 with secret k = 0x4030; 0x0 with secret k = 0x0	violation
+0x808fd74	120	generate_k_random	proved	1		
+0x808fdec	52	point_copy	proved	1		
+0x808fe20	56	point_set_infinity	proved	1		
+0x808fe58	60	point_is_infinity	proved	1		
+0x808fe94	428	point_double	proved	1		
+0x8090040	68	point_is_equal	proved	1		
+0x8090084	80	point_is_negative_of	proved	1		
+0x80900d4	396	point_add	proved	1		
+0x8090260	140	curve_to_jacobian	proved	1		
 0x80902ec	156	jacobian_to_curve	proved	1		
-0x8090388	636	point_jacobian_add	ct-violation	1	gives secrets to bn_cmov, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x808b66c` depends on secrets at 0x808b65e <bn_cmov+0x16> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308): false with secret cond = 0x0; true with secret cond = 0x1	violation
-0x8090604	480	point_jacobian_double	ct-violation	1	gives secrets to bn_multiply, which is not constant time for the secrets its callers give it: the address of a 4-byte load depends on secrets at 0x808b7c4 <bn_multiply_long+0x20> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:570): 0x4030 with secret k = 0x4030; 0x0 with secret k = 0x0	violation
-0x80907e4	516	point_multiply	ct-violation	1	the condition of the branch `beq 0x80908a6` depends on secrets at 0x809080a <point_multiply+0x26> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:416): true with secret ret0:bn_is_less = 0x0; false with secret ret0:bn_is_less = 0x1	violation
-0x80909e8	52	scalar_multiply	ct-violation	1	gives secrets to point_multiply, which is not constant time for the secrets its callers give it: the condition of the branch `beq 0x80908a6` depends on secrets at 0x809080a <point_multiply+0x26> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:416): true with secret ret0:bn_is_less = 0x0; false with secret ret0:bn_is_less = 0x1	violation
-0x8090a1c	496	tc_ecdsa_sign_digest	ct-violation	1	the condition of the branch `bne 0x8090bfa` depends on secrets at 0x8090a92 <tc_ecdsa_sign_digest+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:698): true with secret ret2:bn_is_zero = 0x1; false with secret ret2:bn_is_zero = 0x0	violation
+0x8090388	636	point_jacobian_add	proved	1		
+0x8090604	480	point_jacobian_double	proved	1		
+0x80907e4	516	point_multiply	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
+0x80909e8	52	scalar_multiply	inconclusive	1	constant time not established: it rests on point_multiply: inconclusive	inconclusive
+0x8090a1c	496	tc_ecdsa_sign_digest	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x8090c0c	184	tc_ecdsa_get_public_key33	ct-violation	1	the condition of the branch `cbz r0, 0x8090c6a` depends on secrets at 0x8090c42 <tc_ecdsa_get_public_key33+0x36> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:796): false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0	violation
 0x8090cc4	188	tc_ecdsa_get_public_key65	ct-violation	1	the condition of the branch `cbz r0, 0x8090d22` depends on secrets at 0x8090cfa <tc_ecdsa_get_public_key65+0x36> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:822): false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0	violation
 0x8090d80	108	ecdsa_get_pubkeyhash	proved	1		
@@ -1077,7 +1077,7 @@ address	size	name	status	group	detail	ct
 0x80914bc	208	tc_ecdsa_tweak_pubkey	proved	1		
 0x809158c	76	ecdsa_get_public_key33	ct-violation	1	gives secrets to tc_ecdsa_get_public_key33, which is not constant time for the secrets its callers give it: the condition of the branch `cbz r0, 0x8090c6a` depends on secrets at 0x8090c42 <tc_ecdsa_get_public_key33+0x36> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:796): false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0	violation
 0x80915d8	76	ecdsa_get_public_key65	ct-violation	1	gives secrets to tc_ecdsa_get_public_key65, which is not constant time for the secrets its callers give it: the condition of the branch `cbz r0, 0x8090d22` depends on secrets at 0x8090cfa <tc_ecdsa_get_public_key65+0x36> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:822): false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0	violation
-0x8091624	88	ecdsa_sign_digest	ct-violation	1	gives secrets to tc_ecdsa_sign_digest, which is not constant time for the secrets its callers give it: the condition of the branch `bne 0x8090bfa` depends on secrets at 0x8090a92 <tc_ecdsa_sign_digest+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:698): true with secret ret2:bn_is_zero = 0x1; false with secret ret2:bn_is_zero = 0x0	violation
+0x8091624	88	ecdsa_sign_digest	ct-violation	1	gives secrets to zkp_ecdsa_sign_digest, which is not constant time for the secrets its callers give it: gives secrets to secp256k1_ecdsa_sign_recoverable, which is not constant time for the secrets its callers give it: gives secrets to secp256k1_ecdsa_sign_inner, which is not constant time for the secrets its callers give it: argument 3 of the call to <indirect call> points to secret memory, and <indirect call> is not known to be constant time at 0x80a2e0c <secp256k1_ecdsa_sign_inner+0x80> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:540): any input	violation
 0x809167c	76	ecdsa_verify_digest	proved	1		
 0x80916c8	84	ecdsa_recover_pub_from_sig	proved	1		
 0x809171c	76	ecdh_multiply	ct-violation	1	gives secrets to tc_ecdh_multiply, which is not constant time for the secrets its callers give it: the condition of the branch `cbz r0, 0x8091182` depends on secrets at 0x8091164 <tc_ecdh_multiply+0x48> (source /reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:647): false with secret ret2:bn_is_zero = 0x1; true with secret ret2:bn_is_zero = 0x0	violation
@@ -1091,7 +1091,7 @@ address	size	name	status	group	detail	ct
 0x8091b3c	264	curve25519_sub_after_basic	proved	1		
 0x8091c44	44	curve25519_sub_reduce	proved	1		
 0x8091c70	204	curve25519_neg	proved	1		
-0x8091d3c	1180	curve25519_mul	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x8091d3c	1180	curve25519_mul	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x80921d8	756	curve25519_square	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
 0x80924cc	772	curve25519_square_times	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
 0x80927d0	156	curve25519_expand	proved	1		
@@ -1101,12 +1101,12 @@ address	size	name	status	group	detail	ct
 0x8092c28	60	curve25519_isnegative	proved	1		
 0x8092c64	248	curve25519_isnonzero	proved	1		
 0x8092d5c	164	curve25519_reduce	proved	1		
-0x8092e00	408	curve25519_divpowm1	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join; calls compared first: local curve25519_divpowm1.v3#3@1 (offset 0) at call #1 to curve25519_square: source gives 0x0, binary gives 0x2	
+0x8092e00	408	curve25519_divpowm1	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; calls compared first: local curve25519_divpowm1.v3#3@1 (offset 0) at call #1 to curve25519_square: source gives 0x0, binary gives 0x2	
 0x8092f98	164	curve25519_expand_reduce	proved	1		
 0x809303c	216	curve25519_pow_two5mtwo0_two250mtwo0	proved	1		
-0x8093114	180	curve25519_recip	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_recip.a#2@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 96) which is not a fixed stack slot	inconclusive
+0x8093114	180	curve25519_recip	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; calls compared first: argument 1 of call #1 to curve25519_square_times: source passes the address of local curve25519_recip.a#2@1, binary passes (16*zext32((SP0 - 161)[31:4]) + 96) which is not a fixed stack slot	inconclusive
 0x80931c8	180	curve25519_pow_two252m3	proved	1		
-0x809327c	520	curve25519_scalarmult_donna	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x809327c	520	curve25519_scalarmult_donna	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x8093484	84	ge25519_p1p1_to_partial	proved	1		
 0x80934d8	100	ge25519_p1p1_to_full	proved	1		
 0x809353c	100	ge25519_full_to_pniels	proved	1		
@@ -1122,7 +1122,7 @@ address	size	name	status	group	detail	ct
 0x8093ca4	396	ge25519_double_scalarmult_vartime	bounded	1	time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
 0x8093e30	460	ge25519_double_scalarmult_vartime2	bounded	1	time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join	
 0x8093ffc	180	ge25519_move_conditional_pniels_array	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
-0x80940b0	296	ge25519_scalarmult	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x80940b0	296	ge25519_scalarmult	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x80941d8	256	ge25519_check	proved	1		
 0x80942d8	188	ge25519_eq	proved	1		
 0x8094394	84	ge25519_copy	proved	1		
@@ -1146,7 +1146,7 @@ address	size	name	status	group	detail	ct
 0x8094d18	328	ed25519_sign_ext	inconclusive	1	constant time not established: it rests on mul256_modm: inconclusive, sha512_Update: bounded	inconclusive
 0x8094e60	88	ed25519_sign	inconclusive	1	constant time not established: it rests on ed25519_sign_ext: inconclusive, sha512_Raw: bounded	inconclusive
 0x8094eb8	232	ed25519_sign_open	proved	1		
-0x8094fa0	108	ed25519_publickey_ext	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join; calls compared first: memory at call #1 to expand256_modm: 4-byte value stored at (16*zext32((SP0 - 209)[31:4])): source gives 0x1, binary gives 0x0	inconclusive
+0x8094fa0	108	ed25519_publickey_ext	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; calls compared first: memory at call #1 to expand256_modm: 4-byte value stored at (16*zext32((SP0 - 209)[31:4])): source gives 0x1, binary gives 0x0	inconclusive
 0x809500c	80	ed25519_publickey	inconclusive	1	constant time not established: it rests on ed25519_publickey_ext: inconclusive	inconclusive
 0x809505c	200	ed25519_cosi_combine_publickeys	proved	1		
 0x8095124	136	ed25519_cosi_combine_signatures	proved	1		
@@ -1155,10 +1155,10 @@ address	size	name	status	group	detail	ct
 0x8095318	56	U32TO8_LE	proved	1		proved
 0x8095350	44	U8TO32_LE	proved	1		proved
 0x809537c	320	reduce256_modm	proved	1		proved
-0x80954bc	1416	barrett_reduce256_modm	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x80954bc	1416	barrett_reduce256_modm	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x8095a44	180	add256_modm	proved	1		proved
 0x8095af8	232	sub256_modm	proved	1		
-0x8095be0	1060	mul256_modm	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x8095be0	1060	mul256_modm	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x8096004	464	expand256_modm	inconclusive	1	constant time not established: it rests on barrett_reduce256_modm: inconclusive	inconclusive
 0x80961d4	228	expand_raw256_modm	proved	1		proved
 0x80962b8	96	is_reduced256_modm	proved	1		proved
@@ -1175,7 +1175,7 @@ address	size	name	status	group	detail	ct
 0x809679c	372	RBTT	proved	1		
 0x8096910	356	ROUND_BIG_P	proved	1		
 0x8096a74	676	groestl_big_core	proved	1		
-0x8096d18	332	groestl_big_close	bounded	1	time limit; 4 paths proved; induction step-failed: memory at return: 4-byte value stored at r3: source gives 0x4a000004, binary gives 0x420 for r0=0xfffffec0 r1=0x0 r2=0x0 r3=0x6 stk0=0x40 mem[0x6]=0x00 mem[0x7]=0x00 mem[0x8]=0x00 mem[0x9]=0x00 mem[0x20004600]=0x00 mem[0x20004600]=0x00 mem[0x20004600]=0x00 mem[0x20004600]=0x08 (step, cut at 0x8096dc2); joins no-join; calls compared first: memory at return: 4-byte value stored at r3: source gives 0x2000000, binary gives 0x0	
+0x8096d18	332	groestl_big_close	unsupported	1	the binary has this function as groestl_big_close.constprop.0, a clone whose interface could not be determined (the time limit was reached during the analysis)	
 0x8096e64	80	groestl512_Init	proved	1		
 0x8096eb4	44	groestl512_Update	proved	1		
 0x8096ee0	44	groestl512_Final	proved	1		
@@ -1224,12 +1224,12 @@ address	size	name	status	group	detail	ct
 0x8098858	352	bech32_decode	bounded	1	path limit; 945 paths proved; induction events: the binary reaches a loop head before the source's calls (step, cut at 0x8098894 0x80988ca 0x80988dc 0x80988e6); joins no-cut-pair	
 0x8098a4c	64	sha256_Init	proved	1		proved
 0x8098a8c	68	sha256_Init_ex	proved	1		
-0x8098ad0	488	sha256_Transform	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x8098ad0	488	sha256_Transform	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x8098cb8	272	sha256_Update	inconclusive	1	constant time not established: it rests on sha256_Transform: inconclusive	inconclusive
 0x8098dc8	196	sha256_Final	inconclusive	1	constant time not established: it rests on sha256_Transform: inconclusive	inconclusive
 0x8098e8c	80	sha256_Raw	inconclusive	1	constant time not established: it rests on sha256_Final: inconclusive, sha256_Update: inconclusive	inconclusive
 0x8098edc	64	sha512_Init	proved	1		proved
-0x8098f1c	1244	sha512_Transform	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x8098f1c	1244	sha512_Transform	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x80993f8	380	sha512_Update	bounded	1	time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	bounded
 0x8099574	220	sha512_Final	inconclusive	1	constant time not established: it rests on sha512_Transform: inconclusive	inconclusive
 0x8099650	80	sha512_Raw	inconclusive	1	constant time not established: it rests on sha512_Final: inconclusive, sha512_Update: bounded	inconclusive
@@ -1287,8 +1287,8 @@ address	size	name	status	group	detail	ct
 0x809c39c	44	secp256k1_read_be32	proved	1		proved
 0x809c3c8	56	secp256k1_write_be32	proved	1		proved
 0x809c400	556	secp256k1_modinv32_normalize_30	proved	1		
-0x809c62c	300	secp256k1_modinv32_update_de_30	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
-0x809c758	432	secp256k1_modinv32	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x809c62c	300	secp256k1_modinv32_update_de_30	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
+0x809c758	432	secp256k1_modinv32	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x809c908	336	secp256k1_fe_impl_normalize	proved	1		proved
 0x809ca58	176	secp256k1_fe_impl_normalize_weak	proved	1		
 0x809cb08	332	secp256k1_fe_impl_normalize_var	ct-violation	1	the condition of the branch `beq 0x809cc1e` depends on secrets at 0x809cbd0 <secp256k1_fe_impl_normalize_var+0xc8> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:155): false with secret *(u32 *)(r + 0) = 0xfff2968e, *(u32 *)(r + 4) = 0x3ff1f00, *(u32 *)(r + 8) = 0xf8000000, *(u32 *)(r + 12) = 0xf800003e, *(u32 *)(r + 16) = 0xf800003e, *(u32 *)(r + 20) = 0xf800003e; true with secret *(u32 *)(r + 0) = 0xf8087ffe, *(u32 *)(r + 4) = 0xfffe, *(u32 *)(r + 8) = 0xffffffff, *(u32 *)(r + 12) = 0x3ffffc0, *(u32 *)(r + 16) = 0x3ffffff, *(u32 *)(r + 20) = 0x3ffffff (public: r = 0x82a6a78)	violation
@@ -1318,7 +1318,7 @@ address	size	name	status	group	detail	ct
 0x809da9c	268	secp256k1_scalar_negate	proved	1		proved
 0x809dba8	216	secp256k1_scalar_is_high	proved	1		proved
 0x809dc80	1364	secp256k1_scalar_mul_512	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
-0x809e1d4	1584	secp256k1_scalar_mul	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x809e1d4	1584	secp256k1_scalar_mul	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x809e804	144	secp256k1_scalar_cmov	proved	1		proved
 0x809e894	128	secp256k1_scalar_from_signed30	proved	1		proved
 0x809e914	156	secp256k1_scalar_to_signed30	proved	1		proved
@@ -1328,10 +1328,10 @@ address	size	name	status	group	detail	ct
 0x809ea8c	100	secp256k1_gej_set_ge	proved	1		proved
 0x809eaf0	64	secp256k1_ge_from_storage	proved	1		proved
 0x809eb30	120	secp256k1_sha256_initialize	proved	1		proved
-0x809eba8	7304	secp256k1_sha256_write	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
-0x80a0830	128	secp256k1_sha256_finalize	inconclusive	1	constant time not established: it rests on secp256k1_sha256_write: inconclusive	inconclusive
-0x80a08b0	96	secp256k1_sha256_initialize_tagged	inconclusive	1	constant time not established: it rests on secp256k1_sha256_write: inconclusive	inconclusive
-0x80a0910	172	secp256k1_schnorrsig_challenge	inconclusive	1	constant time not established: it rests on secp256k1_sha256_write: inconclusive	inconclusive
+0x809eba8	7304	secp256k1_sha256_write	bounded	1	time limit; 2 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
+0x80a0830	128	secp256k1_sha256_finalize	bounded	1	equivalence proved, timing depends on bounded callees	bounded
+0x80a08b0	96	secp256k1_sha256_initialize_tagged	bounded	1	equivalence proved, timing depends on bounded callees	bounded
+0x80a0910	172	secp256k1_schnorrsig_challenge	bounded	1	equivalence proved, timing depends on bounded callees	bounded
 0x80a09bc	124	secp256k1_ge_to_bytes	proved	1		proved
 0x80a0a38	60	secp256k1_ecdsa_signature_save	proved	1		
 0x80a0a74	124	secp256k1_pubkey_load	ct-violation	1	the condition of the branch `bne 0x80a0ade` depends on secrets at 0x80a0abe <secp256k1_pubkey_load+0x4a> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:242): false with secret *(u32 *)0x10 = 0x0, *(u32 *)0x14 = 0x0, *(u32 *)0x18 = 0x0, *(u32 *)0x1c = 0x0, *(u32 *)0x20 = 0x0, *(u32 *)0x24 = 0x0; true with secret *(u32 *)0x10 = 0xffffffff, *(u32 *)0x14 = 0x0, *(u32 *)0x18 = 0x0, *(u32 *)0x1c = 0x0, *(u32 *)0x20 = 0x0, *(u32 *)0x24 = 0x0 (public: ge = 0x10)	violation
@@ -1339,7 +1339,7 @@ address	size	name	status	group	detail	ct
 0x80a0b70	48	secp256k1_memzero_explicit	proved	1		proved
 0x80a0ba0	80	secp256k1_hmac_sha256_finalize	proved	1		
 0x80a0bf0	48	secp256k1_scalar_clear	proved	1		proved
-0x80a0c20	104	ecdh_hash_function_sha256	inconclusive	1	constant time not established: it rests on secp256k1_sha256_write: inconclusive	inconclusive
+0x80a0c20	104	ecdh_hash_function_sha256	bounded	1	equivalence proved, timing depends on bounded callees	bounded
 0x80a0c88	96	secp256k1_gej_rescale	proved	1		
 0x80a0ce8	184	secp256k1_gej_double	proved	1		
 0x80a0da0	540	secp256k1_gej_add_ge	proved	1		
@@ -1360,14 +1360,14 @@ address	size	name	status	group	detail	ct
 0x80a1f38	64	secp256k1_ecdsa_signature_load	proved	1		
 0x80a1f78	196	secp256k1_scalar_add	proved	1		
 0x80a203c	88	secp256k1_ec_seckey_tweak_add_helper	proved	1		proved
-0x80a2094	148	secp256k1_scalar_split_lambda	bounded	1	time limit; 159 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-join; calls compared first: call #9 to secp256k1_scalar_check_overflow: local secp256k1_scalar_split_lambda.c1#3@1 lies below the stack pointer	
+0x80a2094	148	secp256k1_scalar_split_lambda	bounded	1	time limit; 160 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-join; calls compared first: call #9 to secp256k1_scalar_check_overflow: local secp256k1_scalar_split_lambda.c1#3@1 lies below the stack pointer	
 0x80a2128	744	secp256k1_ecmult_const	bounded	1	time limit; 1 paths proved; induction not-attempted: time limit reached first; joins no-join	bounded
 0x80a2410	168	nonce_function_rfc6979	bounded	1	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	inconclusive
 0x80a24b8	404	nonce_function_bip340	ct-violation	1	the condition of the branch `bne 0x80a25f8` depends on secrets at 0x80a2556 <nonce_function_bip340+0x9e> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:85): false with secret ret2:secp256k1_memcmp_var = 0x0; true with secret ret2:secp256k1_memcmp_var = 0x1	violation
 0x80a264c	200	secp256k1_ecmult_wnaf	unsupported	1	the binary has this function as secp256k1_ecmult_wnaf.constprop.0, a clone whose interface could not be determined (the time limit was reached during the analysis)	
 0x80a2714	724	secp256k1_ecmult	bounded	1	time limit; 0 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join	inconclusive
 0x80a29e8	104	secp256k1_ec_pubkey_tweak_add_helper	ct-violation	1	the condition of the branch `cbz r3, 0x80a2a1c` depends on secrets at 0x80a2a06 <secp256k1_ec_pubkey_tweak_add_helper+0x1e> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:692): false with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x1; true with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x0	violation
-0x80a2a50	392	secp256k1_ecmult_gen	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	inconclusive
+0x80a2a50	392	secp256k1_ecmult_gen	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	inconclusive
 0x80a2bd8	436	secp256k1_ecmult_gen_blind	bounded	1	step limit (--max-steps 20000); 0 paths proved; induction not-attempted: step limit reached first; joins no-join	
 0x80a2d8c	684	secp256k1_ecdsa_sign_inner	ct-violation	1	argument 3 of the call to <indirect call> points to secret memory, and <indirect call> is not known to be constant time at 0x80a2e0c <secp256k1_ecdsa_sign_inner+0x80> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:540): any input	violation
 0x80a3038	104	secp256k1_ec_pubkey_create_helper	ct-violation	1	gives secrets to secp256k1_ge_set_gej, which is not constant time for the secrets its callers give it: the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that at 0x80a100e <secp256k1_ge_set_gej+0x52> (source /reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1011): any input	violation
@@ -1423,7 +1423,7 @@ address	size	name	status	group	detail	ct
 0x80a5140	48	mp_obj_list_get__extern	proved	1		
 0x80a5170	152	timeq_heap_siftdown	proved	1		
 0x80a5208	72	timeq_unary_op	proved	1		
-0x80a5250	112	mod_timeq_heappush	bounded	1	time limit; 135 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-join; calls compared first: memory at return: 4-byte value stored at (mem0.32[r1] + 8): source gives 0x1, binary gives 0x6feb4f2	
+0x80a5250	112	mod_timeq_heappush	bounded	1	time limit; 149 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-join; calls compared first: memory at return: 4-byte value stored at (mem0.32[r1] + 8): source gives 0x1, binary gives 0x6feb4f2	
 0x80a52c0	96	timeq_make_new	proved	1		
 0x80a5320	68	mod_timeq_peektime	proved	1		
 0x80a5364	188	timeq_heap_siftup	proved	1		
@@ -1536,7 +1536,7 @@ address	size	name	status	group	detail	ct
 0x80a7f30	108	mp_unpack_ge25519	proved	1		
 0x80a7f9c	160	mod_trezorcrypto_monero_ge25519_make_new	proved	1		
 0x80a803c	112	mod_trezorcrypto_ed25519_cosi_commit	proved	1		
-0x80a80ac	240	mod_trezorcrypto_ed25519_cosi_combine_signatures	bounded	1	time limit; 11 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: mod_trezorcrypto_ed25519_cosi_combine_signatures.<alloca>#1@2~0 (offset 0) at call #5 to vstr_init_len: source gives 0x52b8647, binary gives 0x52b8747	
+0x80a80ac	240	mod_trezorcrypto_ed25519_cosi_combine_signatures	bounded	1	time limit; 6 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: mod_trezorcrypto_ed25519_cosi_combine_signatures.<alloca>#1@2~0 (offset 0) at call #5 to vstr_init_len: source gives 0x5411c955, binary gives 0x5511c955	
 0x80a819c	220	mod_trezorcrypto_ed25519_cosi_combine_publickeys	proved	1		
 0x80a8278	132	mod_trezorcrypto_ed25519_verify	proved	1		
 0x80a82fc	176	mod_trezorcrypto_ed25519_sign_ext	proved	1		
@@ -1571,7 +1571,7 @@ address	size	name	status	group	detail	ct
 0x80a92e0	284	aes_update	proved	1		
 0x80a93fc	48	mod_trezorcrypto_AES_decrypt	proved	1		
 0x80a942c	48	mod_trezorcrypto_AES_encrypt	proved	1		
-0x80a945c	292	mod_trezorcrypto_AES_make_new	bounded	1	work limit; 5 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80a94fe); joins no-cut-pair; calls compared first: argument 1 of call #6 to aes_decrypt_key128: source gives 0x2b0a2ef, binary gives 0x22b0a2ef	
+0x80a945c	292	mod_trezorcrypto_AES_make_new	bounded	1	time limit; work limit; 5 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80a94fe); joins no-cut-pair; calls compared first: argument 1 of call #6 to aes_decrypt_key128: source gives 0x2b0a2ef, binary gives 0x22b0a2ef	
 0x80a9580	88	eos_is_canonical	proved	1		
 0x80a95d8	116	trezor_obj_get_uint	proved	1		
 0x80a964c	108	mod_trezorcrypto_HDNode_address	proved	1		
@@ -1616,8 +1616,8 @@ address	size	name	status	group	detail	ct
 0x80aa6b0	96	mod_trezorcrypto_monero_ge25519_double_scalarmult_vartime_into	bounded	1	time limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #6 to ge25519_double_scalarmult_vartime: source gives 0x80000000, binary gives 0x80000006	
 0x80aa710	168	mod_trezorcrypto_monero_encodeint_into	proved	1		
 0x80aa7b8	192	mod_trezorcrypto_monero_sc_inv_into	proved	1		
-0x80aa878	96	mod_trezorcrypto_monero_sc_muladd_into	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join; calls compared first: argument 2 of call #6 to muladd256_modm: source gives 0x80000000, binary gives 0x80000006	
-0x80aa8d8	96	mod_trezorcrypto_monero_sc_mulsub_into	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join; calls compared first: argument 2 of call #6 to mulsub256_modm: source gives 0x80000000, binary gives 0x80000006	
+0x80aa878	96	mod_trezorcrypto_monero_sc_muladd_into	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; calls compared first: argument 2 of call #6 to muladd256_modm: source gives 0x80000000, binary gives 0x80000006	
+0x80aa8d8	96	mod_trezorcrypto_monero_sc_mulsub_into	bounded	1	work limit; 0 paths proved; induction not-attempted: work limit reached first; calls compared first: argument 2 of call #6 to mulsub256_modm: source gives 0x80000000, binary gives 0x80000006	
 0x80aa938	72	mod_trezorcrypto_monero_sc_mul_into	proved	1		
 0x80aa980	72	mod_trezorcrypto_monero_sc_sub_into	proved	1		
 0x80aa9c8	72	mod_trezorcrypto_monero_sc_add_into	proved	1		
@@ -1631,10 +1631,10 @@ address	size	name	status	group	detail	ct
 0x80aac54	156	mod_trezorcrypto_monero_sc_copy	proved	1		
 0x80aacf0	192	mod_trezorcrypto_monero_bignum256modm_make_new	proved	1		
 0x80aadb0	104	wrapped_ui_wait_callback	proved	1		
-0x80aae18	444	mod_trezorcrypto_HDNode_make_new	bounded	1	time limit; work limit; 201 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget	
+0x80aae18	444	mod_trezorcrypto_HDNode_make_new	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	
 0x80aafd4	248	mod_trezorcrypto_ed25519_cosi_sign	proved	1		
 0x80ab0cc	52	mod_trezorcrypto_Sha3_512___del__	proved	1		
-0x80ab100	288	mod_trezorcrypto_shamir_interpolate	bounded	1	time limit; 1 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: local mod_trezorcrypto_shamir_interpolate.vstr#11@1 (offset 0) at call #10 to vstr_clear: source gives 0x0, binary gives 0xffffffff	
+0x80ab100	288	mod_trezorcrypto_shamir_interpolate	bounded	1	time limit; 1 paths proved; induction budget: time limit while looking for a path through the loop; joins no-join; calls compared first: local mod_trezorcrypto_shamir_interpolate.vstr#11@1 (offset 0) at call #10 to vstr_clear: source gives 0x0, binary gives 0xffffffff	
 0x80ab220	88	checksum_crc32	proved	1		
 0x80ab278	48	mod_trezorio_USBIF_iface_num	proved	1		
 0x80ab2a8	48	mod_trezorio_USB_close	proved	1		
@@ -1678,8 +1678,8 @@ address	size	name	status	group	detail	ct
 0x80ac268	56	gc_is_locked	proved	1		
 0x80ac2a0	268	gc_collect_start	proved	1		
 0x80ac3ac	140	gc_collect_root	proved	1		
-0x80ac438	464	gc_collect_end	bounded	1	path limit; 237 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x80ac45c 0x80ac4a2 0x80ac57a 0x80ac466 0x80ac4ba); joins body-too-large	
-0x80ac608	276	gc_info	bounded	1	time limit; 0 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x80ac646 0x80ac66c); joins no-join	
+0x80ac438	464	gc_collect_end	bounded	1	time limit; 2 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x80ac45c 0x80ac4a2 0x80ac57a 0x80ac466 0x80ac4ba); joins no-join	
+0x80ac608	276	gc_info	proved	1		
 0x80ac71c	484	gc_alloc	bounded	1	work limit; 8 paths proved; induction step-failed: argument 1 of call #1 to memset: source gives 0x890a7521, binary gives 0x15cd81f1 for r0=0x8 r1=0x3 mem[0x200069ec]=0x00 mem[0x200069ed]=0x00 mem[0x20006af4]=0x31 mem[0x20006af5]=0xd6 mem[0x20006af6]=0xb6 mem[0x20006af7]=0x3f mem[0x20006b00]=0x7c mem[0x20006b01]=0x54 (step, cut at 0x80ac772 0x80ac7a4); joins budget	
 0x80ac900	236	gc_free	proved	1		
 0x80ac9ec	136	gc_nbytes	proved	1		
@@ -1787,7 +1787,7 @@ address	size	name	status	group	detail	ct
 0x80b1a8c	64	mp_builtin_pow	proved	1		
 0x80b1acc	160	mp_builtin_print	proved	1		
 0x80b1b6c	68	mp_builtin_repr	proved	1		
-0x80b1bb0	196	mp_builtin_round	inconclusive	1	rests on what the run-time routine rintf (no contract its code is proved against) does, whose code is not proved to do it	
+0x80b1bb0	196	mp_builtin_round	inconclusive	1	rests on what the run-time routine nearbyintf (no contract its code is proved against) does, whose code is not proved to do it	
 0x80b1c74	84	mp_builtin_sorted	proved	1		
 0x80b1cc8	68	mp_builtin_hasattr	proved	1		
 0x80b1d0c	100	mp_builtin_getattr	proved	1		
@@ -1828,9 +1828,9 @@ address	size	name	status	group	detail	ct
 0x80b2f40	60	mp_printf	proved	1		
 0x80b2f7c	68	mpn_remove_trailing_zeros	proved	1		
 0x80b2fc0	104	mpn_shr	proved	1		
-0x80b3028	120	mpn_add	bounded	1	time limit; work limit; 233 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0x20, binary gives 0x80 for r0=0xff01e004 r1=0xfeffdffe r3=0xff01e004 mem[0x8002d30]=0xa0 mem[0x8002d31]=0xff mem[0x8022d36]=0x80 mem[0x8022d37]=0x00 (step, cut at 0x80b303c 0x80b304a); joins no-cut-pair	
-0x80b30a0	116	mpn_sub	bounded	1	work limit; 111 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0xffff, binary gives 0x145 for r0=0x7ffffffe r1=0x3ffffffa r3=0x7ffffffe stk0=0x3 mem[0x8022d36]=0x45 mem[0x8022d37]=0x01 mem[0x35fbfff4]=0x00 mem[0x35fbfff5]=0xc9 mem[0xc8022d32]=0xe3 mem[0xc8022d33]=0x3d mem[0xf5fbfff0]=0x6f mem[0xf5fbfff1]=0x01 (step, cut at 0x80b30b6 0x80b30c4); joins no-cut-pair	
-0x80b3114	140	mpn_xor_neg	bounded	1	time limit; 437 paths proved; induction step-failed: memory at call #1 to mpn_remove_trailing_zeros: 2-byte value stored at hv0.c0.32: source gives 0x3, binary gives 0x1 for r0=0x220065fc r1=0x1e0865f4 r2=0x1fc0002 r3=0x200045fc stk4=0x1 mem[0x20004600]=0x01 mem[0x20004600]=0x01 mem[0x20004601]=0x01 mem[0x20004601]=0x01 mem[0x20004602]=0x01 mem[0x20004602]=0x01 mem[0x20004603]=0x00 mem[0x20004603]=0x00 (step, cut at 0x80b313a); joins no-join	
+0x80b3028	120	mpn_add	bounded	1	time limit; work limit; 232 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0x20, binary gives 0x80 for r0=0xff01e004 r1=0xfeffdffe r3=0xff01e004 mem[0x8002d30]=0xa0 mem[0x8002d31]=0xff mem[0x8022d36]=0x80 mem[0x8022d37]=0x00 (step, cut at 0x80b303c 0x80b304a); joins no-cut-pair	
+0x80b30a0	116	mpn_sub	bounded	1	work limit; 110 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0xffff, binary gives 0x145 for r0=0x7ffffffe r1=0x3ffffffa r3=0x7ffffffe stk0=0x3 mem[0x8022d36]=0x45 mem[0x8022d37]=0x01 mem[0x35fbfff4]=0x00 mem[0x35fbfff5]=0xc9 mem[0xc8022d32]=0xe3 mem[0xc8022d33]=0x3d mem[0xf5fbfff0]=0x6f mem[0xf5fbfff1]=0x01 (step, cut at 0x80b30b6 0x80b30c4); joins no-cut-pair	
+0x80b3114	140	mpn_xor_neg	bounded	1	time limit; 458 paths proved; induction step-failed: memory at call #1 to mpn_remove_trailing_zeros: 2-byte value stored at hv0.c0.32: source gives 0x3, binary gives 0x1 for r0=0x220065fc r1=0x1e0865f4 r2=0x1fc0002 r3=0x200045fc stk4=0x1 mem[0x20004600]=0x01 mem[0x20004600]=0x01 mem[0x20004601]=0x01 mem[0x20004601]=0x01 mem[0x20004602]=0x01 mem[0x20004602]=0x01 mem[0x20004603]=0x00 mem[0x20004603]=0x00 (step, cut at 0x80b313a); joins no-join	
 0x80b31a0	116	mpz_clone	proved	1		
 0x80b3214	88	mpn_cmp	proved	1		
 0x80b326c	76	mpz_free	proved	1		
@@ -1853,8 +1853,8 @@ address	size	name	status	group	detail	ct
 0x80b3a0c	228	mpz_shr_inpl	bounded	1	time limit; 2 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x80b3a78); joins no-join; calls compared first: argument 1 of call #3 to mpn_add: source gives 0x46f4230a, binary gives 0x1212883	
 0x80b3af0	152	mpz_add_inpl	proved	1		
 0x80b3b88	160	mpz_sub_inpl	proved	1		
-0x80b3c28	320	mpz_and_inpl	bounded	1	time limit; 684 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x154d, binary gives 0x42ff for r0=0xa0004684 r1=0xc0000c84 r2=0x206a8 mem[0x8]=0xd1 mem[0x9]=0x15 mem[0x200]=0x98 mem[0x201]=0x8f mem[0x206a8]=0x00 mem[0xc0000c84]=0x00 (step, cut at 0x80b3cf8 0x80b3c6c); joins no-join	
-0x80b3d68	316	mpz_or_inpl	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x80b3c28	320	mpz_and_inpl	bounded	1	time limit; 662 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x154d, binary gives 0x42ff for r0=0xa0004684 r1=0xc0000c84 r2=0x206a8 mem[0x8]=0xd1 mem[0x9]=0x15 mem[0x200]=0x98 mem[0x201]=0x8f mem[0x206a8]=0x00 mem[0xc0000c84]=0x00 (step, cut at 0x80b3cf8 0x80b3c6c); joins no-join	
+0x80b3d68	316	mpz_or_inpl	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	
 0x80b3ea4	240	mpz_xor_inpl	bounded	1	work limit; 272 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x2, binary gives 0x800 for r0=0x20004680 r1=0xee0fb800 r2=0x204 mem[0x204]=0x00 mem[0x20c]=0xfb mem[0x20d]=0x41 mem[0x20e]=0xf0 mem[0x20f]=0x1f mem[0xfca0165]=0x00 mem[0xfca0166]=0x00 mem[0xfd1f567]=0x00 (step, cut at 0x80b3eee 0x80b3efc); joins body-too-large	
 0x80b3f94	296	mpz_mul_inpl	bounded	1	work limit; 20 paths proved; induction step-failed: binary calls __stack_chk_fail, which the source does not call at this point (step, cut at 0x80b401a 0x80b4046); joins body-too-large; calls compared first: binary returns without calling mpz_set_from_int	
 0x80b40bc	200	mpz_pow_inpl	proved	1		
@@ -1980,13 +1980,13 @@ address	size	name	status	group	detail	ct
 0x80b78b0	60	mp_obj_exception_get_traceback	proved	1		
 0x80b78ec	80	filter_iternext	proved	1		
 0x80b793c	80	filter_make_new	proved	1		
-0x80b798c	248	mp_obj_float_divmod	inconclusive	1	an internal function the compiler may call in its own way: on its own it differs (binary calls _RNvNtNtNtCsbH3ITBH832Q_17compiler_builtins4math9libm_math5floor6floorf, which the source does not call at this point), and followed from its callers (mp_obj_float_binary_op) not all of them are proved	
+0x80b798c	248	mp_obj_float_divmod	inconclusive	1	an internal function the compiler may call in its own way: on its own it differs (memory at return: 4-byte value stored at r0: source gives 0x80000000, binary gives 0x3f800000 for r0=0x9666c95c r1=0x9646c95c ret0:fmodf=0x80000000 mem[0x20004600]=0xe6 mem[0x20004600]=0xe6 mem[0x20004601]=0xcf mem[0x20004601]=0xcf mem[0x20004602]=0x22 mem[0x20004602]=0x22 mem[0x20004603]=0xf4 mem[0x20004603]=0xf4), and followed from its callers (mp_obj_float_binary_op) not all of them are proved	
 0x80b7a84	72	mp_obj_new_float	proved	1		
 0x80b7acc	140	float_make_new	proved	1		
 0x80b7b58	72	mp_obj_float_get	proved	1		
 0x80b7ba0	136	float_unary_op	proved	1		
 0x80b7c28	72	float_print	proved	1		
-0x80b7c70	672	mp_obj_float_binary_op	mismatch	1	binary calls _RNvNtNtNtCsbH3ITBH832Q_17compiler_builtins4math9libm_math5floor6floorf where the source is calling powf	
+0x80b7c70	672	mp_obj_float_binary_op	inconclusive	1	rests on what the run-time routine floorf (no contract its code is proved against) does, whose code is not proved to do it	
 0x80b7f10	60	float_binary_op	proved	1		
 0x80b7f4c	144	fun_builtin_var_call	proved	1		
 0x80b7fdc	240	fun_bc_call	proved	1		
@@ -2180,7 +2180,7 @@ address	size	name	status	group	detail	ct
 0x80bd450	304	str_startendswith	proved	1		
 0x80bd580	48	str_startswith	proved	1		
 0x80bd5b0	48	str_endswith	proved	1		
-0x80bd5e0	1532	mp_obj_str_format_helper	bounded	1	time limit; work limit; 420 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x80bd616 0x80bd682 0x80bd6d6 0x80bd724); joins body-too-large	
+0x80bd5e0	1532	mp_obj_str_format_helper	bounded	1	work limit; 420 paths proved; induction budget: work limit (step, cut at 0x80bd616 0x80bd682 0x80bd6d6 0x80bd724); joins body-too-large	
 0x80bdbdc	108	mp_obj_str_format	proved	1		
 0x80bdc48	1108	str_modulo_format	bounded	1	work limit; 202 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x80bdc9c 0x80bdd26 0x80bdcfe); joins no-cut-pair	
 0x80be09c	528	mp_obj_str_binary_op	proved	1		
@@ -2291,7 +2291,7 @@ address	size	name	status	group	detail	ct
 0x80c1ac8	196	mp_iternext	proved	1		
 0x80c1b8c	954	mp_call_method_n_kw_var	proved	1		
 0x80c1f48	264	mp_unpack_sequence	proved	1		
-0x80c2050	376	mp_unpack_ex	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first; joins no-join	
+0x80c2050	376	mp_unpack_ex	bounded	1	time limit; 0 paths proved; induction not-attempted: time limit reached first	
 0x80c21c8	212	mp_import_from	proved	1		
 0x80c229c	56	m_malloc_fail	proved	1		
 0x80c22d4	28	mp_raise_ValueError	proved	1		
