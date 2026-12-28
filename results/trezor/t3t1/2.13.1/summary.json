@@ -1,7 +1,7 @@
 {
  "target": "trezor/t3t1",
  "version": "2.13.1",
- "date": "2026-12-21",
+ "date": "2026-12-29",
  "published": {
   "url": "https://data.trezor.io/firmware/t3t1/trezor-t3t1-2.13.1.bin",
   "file": "trezor-t3t1-2.13.1.bin",
@@ -152,25 +152,25 @@
   ]
  },
  "cverif": {
-  "version": "0.2.5",
+  "version": "0.2.9",
   "work_limit": "default",
-  "timeout": "10800"
+  "timeout": "28800"
  },
  "verify": {
   "groups": 2,
   "function_counts": {
-   "proved": 2269,
-   "ct-violation": 199,
-   "bounded": 187,
-   "inconclusive": 55,
-   "unsupported": 18,
-   "mismatch": 1
+   "proved": 2248,
+   "ct-violation": 264,
+   "bounded": 161,
+   "inconclusive": 34,
+   "mismatch": 3,
+   "unsupported": 8
   },
-  "functions": 2729,
-  "binary_proved_bytes": 1042149,
-  "binary_counted_bytes": 1564511,
-  "binary_coverage": 66.61180394385211,
-  "source_proved": 34227,
+  "functions": 2718,
+  "binary_proved_bytes": 1065778,
+  "binary_counted_bytes": 1564518,
+  "binary_coverage": 68.12181131824626,
+  "source_proved": 37585,
   "source_total": 43839,
   "data_compared": 7931,
   "data_issues": 0,
@@ -179,6 +179,16 @@
     "name": "init_linker_sections",
     "address": "0xc068dc0",
     "detail": "binary reads 4 byte(s) of the volatile object at 0x30034eb8 (instruction at 0xc068dc8) where the source does not"
+   },
+   {
+    "name": "secp256k1_ec_pubkey_parse",
+    "address": "0xc0d1e60",
+    "detail": "binary calls secp256k1_fe_impl_negate_unchecked, which the source does not call at this point"
+   },
+   {
+    "name": "mod_trezorcrypto_shamir_interpolate",
+    "address": "0xc0d9b64",
+    "detail": "binary traps (the access at 0xc0e9af6 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump"
    }
   ],
   "constant_time": {
@@ -638,10 +648,10 @@
    ],
    "dropped": [],
    "counts": {
-    "violation": 199,
-    "proved": 121,
-    "bounded": 11,
-    "inconclusive": 56
+    "violation": 264,
+    "proved": 157,
+    "inconclusive": 20,
+    "bounded": 12
    },
    "functions": [
     {
@@ -709,8 +719,10 @@
      "name": "systick_us",
      "address": "0xc06b37c",
      "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
+     "note": "not constant time, checked for caller i2c_bus_head_continue",
+     "checked_for": [
+      "i2c_bus_head_continue"
+     ],
      "violation": {
       "reason": "the condition of the branch `cbz r3, 0xc06b3ac` depends on secrets",
       "address": 201765772,
@@ -725,8 +737,9 @@
      "name": "systick_ms",
      "address": "0xc06b34c",
      "claim": "proved",
-     "note": "constant time, checked for caller optiga_transceive, ui_progress",
+     "note": "constant time, checked for caller optiga_read (before unchecked indirect calls), optiga_transceive, ui_progress",
      "checked_for": [
+      "optiga_read",
       "optiga_transceive",
       "ui_progress"
      ],
@@ -757,6 +770,7 @@
      "note": "not constant time",
      "checked_for": [
       "optiga_i2c_write",
+      "optiga_read",
       "optiga_transceive"
      ],
      "violation": null
@@ -854,10 +868,20 @@
     {
      "name": "wait_random",
      "address": "0xc05c7b0",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage",
-     "checked_for": null,
-     "violation": null
+     "claim": "violation",
+     "note": "not constant time, checked for caller is_not_wipe_code",
+     "checked_for": [
+      "is_not_wipe_code"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `blt 0xc05c7e8` depends on secrets",
+      "address": 201705420,
+      "witness": "true with secret ret0:drbg_random8 = 0x4000001; false with secret ret0:drbg_random8 = 0x0",
+      "symbol": "wait_random",
+      "symbol_offset": 28,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c",
+      "line": 191
+     }
     },
     {
      "name": "secure_aes_ecb_encrypt_hw",
@@ -875,6 +899,8 @@
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
+      "drbg_random8",
+      "pin_get_fails",
       "rng_fill_buffer_strong",
       "storage_set_encrypted"
      ],
@@ -927,12 +953,20 @@
     {
      "name": "HAL_CRYP_DeInit",
      "address": "0xc060c54",
-     "claim": "proved",
-     "note": "constant time, checked for caller secure_aes_ecb_encrypt_hw",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secure_aes_ecb_encrypt_hw",
      "checked_for": [
       "secure_aes_ecb_encrypt_hw"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the address of a 4-byte load depends on secrets",
+      "address": 201723000,
+      "witness": "0x40049200 with secret *(u32 *)0x4 = 0x40049200; 0x1ff with secret *(u32 *)0x4 = 0x1ff (public: hcryp = 0x4)",
+      "symbol": "HAL_CRYP_DeInit",
+      "symbol_offset": 36,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c",
+      "line": 568
+     }
     },
     {
      "name": "HAL_CRYP_MspInit",
@@ -1079,9 +1113,8 @@
      "name": "HAL_GetTick",
      "address": "0xc06b504",
      "claim": "proved",
-     "note": "constant time, checked for caller CRYP_AESGCM_Process, CRYP_WaitOnCCFlag, FLASH_WaitForLastOperation, HAL_CRYP_Encrypt, HAL_CRYP_Init",
+     "note": "constant time, checked for caller CRYP_WaitOnCCFlag, FLASH_WaitForLastOperation, HAL_CRYP_Encrypt, HAL_CRYP_Init",
      "checked_for": [
-      "CRYP_AESGCM_Process",
       "CRYP_WaitOnCCFlag",
       "FLASH_WaitForLastOperation",
       "HAL_CRYP_Encrypt",
@@ -1093,10 +1126,11 @@
      "name": "storage_wipe",
      "address": "0xc05e8a4",
      "claim": "violation",
-     "note": "not constant time, checked for caller __handle_fault, derive_kek_unlock, memzero checked separately for public argument values and this caller's memory",
+     "note": "not constant time, checked for caller derive_kek_unlock, is_not_wipe_code, pin_get_fails, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
-      "__handle_fault",
-      "derive_kek_unlock"
+      "derive_kek_unlock",
+      "is_not_wipe_code",
+      "pin_get_fails"
      ],
      "violation": {
       "reason": "the condition of the branch `bne 0xc05e8e0` depends on secrets",
@@ -1112,11 +1146,20 @@
      "name": "storage_pin_fails_increase",
      "address": "0xc05eb90",
      "claim": "violation",
-     "note": "not constant time, mpu_reconfig checked separately for public argument values and this caller's memory",
+     "note": "not constant time, checked for caller is_not_wipe_code, pin_get_fails",
      "checked_for": [
-      "__handle_fault"
+      "is_not_wipe_code",
+      "pin_get_fails"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc05ebcc` depends on secrets",
+      "address": 201714596,
+      "witness": "true with secret *(u32 *)0x30034aac = 0x2aaaaaaa; false with secret *(u32 *)0x30034aac = 0xaaaaaaaa",
+      "symbol": "storage_pin_fails_increase",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c",
+      "line": 982
+     }
     },
     {
      "name": "optiga_read_sec",
@@ -1239,9 +1282,8 @@
      "name": "bn_copy_lower",
      "address": "0xc06cf94",
      "claim": "proved",
-     "note": "constant time, checked for caller bn_multiply, hash_to_curve_p256",
+     "note": "constant time, checked for caller hash_to_curve_p256",
      "checked_for": [
-      "bn_multiply",
       "hash_to_curve_p256"
      ],
      "violation": null
@@ -1277,33 +1319,12 @@
      "violation": null
     },
     {
-     "name": "bn_one",
-     "address": "0xc06d0f4",
-     "claim": "proved",
-     "note": "constant time, checked for caller bn_power_mod",
-     "checked_for": [
-      "bn_power_mod"
-     ],
-     "violation": null
-    },
-    {
      "name": "bn_is_zero",
      "address": "0xc06d134",
      "claim": "proved",
-     "note": "constant time, checked for caller bn_legendre, hash_to_curve_p256",
+     "note": "constant time, checked for caller hash_to_curve_p256",
      "checked_for": [
-      "bn_legendre",
       "hash_to_curve_p256"
-     ],
-     "violation": null
-    },
-    {
-     "name": "bn_is_one",
-     "address": "0xc06d178",
-     "claim": "proved",
-     "note": "constant time, checked for caller bn_legendre",
-     "checked_for": [
-      "bn_legendre"
      ],
      "violation": null
     },
@@ -1339,11 +1360,9 @@
      "name": "bn_rshift",
      "address": "0xc06d30c",
      "claim": "proved",
-     "note": "constant time, checked for caller bn_legendre, bn_read_be_512, bn_sqrt",
+     "note": "constant time, checked for caller bn_read_be_512",
      "checked_for": [
-      "bn_legendre",
-      "bn_read_be_512",
-      "bn_sqrt"
+      "bn_read_be_512"
      ],
      "violation": null
     },
@@ -1353,29 +1372,9 @@
      "claim": "violation",
      "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
-      "bn_legendre",
-      "bn_sqrt",
       "hash_to_curve_p256"
      ],
      "violation": null
-    },
-    {
-     "name": "bn_multiply",
-     "address": "0xc06d5b8",
-     "claim": "violation",
-     "note": "not constant time, checked for caller bn_power_mod, memzero checked separately for public argument values and this caller's memory",
-     "checked_for": [
-      "bn_power_mod"
-     ],
-     "violation": {
-      "reason": "`umlal r3, r5, lr, r12` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
-      "address": 201774214,
-      "witness": "0x0 with secret *(u32 *)0x10 = 0x0; 0x4 with secret *(u32 *)0x10 = 0x4 (public: k = 0x10)",
-      "symbol": "bn_multiply_long",
-      "symbol_offset": 42,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
-      "line": 570
-     }
     },
     {
      "name": "bn_reduce",
@@ -1383,53 +1382,7 @@
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
-      "bn_multiply",
       "hash_to_curve_p256"
-     ],
-     "violation": null
-    },
-    {
-     "name": "bn_power_mod",
-     "address": "0xc06d6dc",
-     "claim": "violation",
-     "note": "not constant time, checked for caller bn_legendre, bn_sqrt, memzero checked separately for public argument values and this caller's memory",
-     "checked_for": [
-      "bn_legendre",
-      "bn_sqrt"
-     ],
-     "violation": {
-      "reason": "the condition of the branch `bpl 0xc06d726` depends on secrets",
-      "address": 201774874,
-      "witness": "true with secret *(u32 *)0x4 = 0x0; false with secret *(u32 *)0x4 = 0x1 (public: e = 0x4)",
-      "symbol": "bn_power_mod",
-      "symbol_offset": 62,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
-      "line": 854
-     }
-    },
-    {
-     "name": "bn_sqrt",
-     "address": "0xc06da90",
-     "claim": "violation",
-     "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "bn_add",
-     "address": "0xc06d860",
-     "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "bn_addi",
-     "address": "0xc06d8f0",
-     "claim": "proved",
-     "note": "constant time, checked for caller bn_sqrt",
-     "checked_for": [
-      "bn_sqrt"
      ],
      "violation": null
     },
@@ -1437,42 +1390,17 @@
      "name": "bn_subtract",
      "address": "0xc06d9e4",
      "claim": "proved",
-     "note": "constant time, checked for caller bn_mod, hash_to_curve_p256",
+     "note": "constant time, checked for caller bn_mod",
      "checked_for": [
-      "bn_mod",
-      "hash_to_curve_p256"
+      "bn_mod"
      ],
-     "violation": null
-    },
-    {
-     "name": "bn_legendre",
-     "address": "0xc06db14",
-     "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
-     "violation": {
-      "reason": "the condition of the branch `cbnz r0, 0xc06db82` depends on secrets",
-      "address": 201775968,
-      "witness": "true with secret ret3:bn_is_one = 0x80000000; false with secret ret3:bn_is_one = 0x0",
-      "symbol": "bn_legendre",
-      "symbol_offset": 76,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
-      "line": 1644
-     }
-    },
-    {
-     "name": "bn_inverse",
-     "address": "0xc06db90",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
-     "checked_for": null,
      "violation": null
     },
     {
      "name": "sha256_Transform",
      "address": "0xc074338",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller hmac_sha256_prepare, pbkdf2_hmac_sha256_Init, pbkdf2_hmac_sha256_Update, sha256_Final, sha256_Update too",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
       "hmac_sha256_prepare",
       "pbkdf2_hmac_sha256_Init",
@@ -1486,12 +1414,14 @@
      "name": "sha256_Init",
      "address": "0xc0742b4",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller expand_message_xmd_sha256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_prepare, memzero checked separately for public argument values and this caller's memory",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller chacha_drbg_reseed, expand_message_xmd_sha256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_prepare, is_not_wipe_code, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
+      "chacha_drbg_reseed",
       "expand_message_xmd_sha256",
       "hmac_sha256_Final",
       "hmac_sha256_Init",
-      "hmac_sha256_prepare"
+      "hmac_sha256_prepare",
+      "is_not_wipe_code"
      ],
      "violation": null
     },
@@ -1499,14 +1429,16 @@
      "name": "sha256_Update",
      "address": "0xc074520",
      "claim": "violation",
-     "note": "not constant time, checked for caller expand_message_xmd_sha256, hmac_sha256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_Update, hmac_sha256_prepare, pbkdf2_hmac_sha256_Init, sha256_Raw",
+     "note": "not constant time, checked for caller chacha_drbg_reseed, expand_message_xmd_sha256, hmac_sha256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_Update, hmac_sha256_prepare, is_not_wipe_code, pbkdf2_hmac_sha256_Init, sha256_Raw",
      "checked_for": [
+      "chacha_drbg_reseed",
       "expand_message_xmd_sha256",
       "hmac_sha256",
       "hmac_sha256_Final",
       "hmac_sha256_Init",
       "hmac_sha256_Update",
       "hmac_sha256_prepare",
+      "is_not_wipe_code",
       "pbkdf2_hmac_sha256_Init",
       "sha256_Raw"
      ],
@@ -1524,8 +1456,9 @@
      "name": "sha256_Final",
      "address": "0xc074630",
      "claim": "violation",
-     "note": "not constant time, checked for caller expand_message_xmd_sha256, hmac_sha256_Final, hmac_sha256_prepare, pbkdf2_hmac_sha256_Init, sha256_Raw",
+     "note": "not constant time, checked for caller chacha_drbg_reseed, expand_message_xmd_sha256, hmac_sha256_Final, hmac_sha256_prepare, pbkdf2_hmac_sha256_Init, sha256_Raw",
      "checked_for": [
+      "chacha_drbg_reseed",
       "expand_message_xmd_sha256",
       "hmac_sha256_Final",
       "hmac_sha256_prepare",
@@ -1535,7 +1468,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0xc0746ce` depends on secrets",
       "address": 201803330,
-      "witness": "true with secret digest = 0x0; false with secret digest = 0x1",
+      "witness": "false with secret digest = 0x80020; true with secret digest = 0x0",
       "symbol": "sha256_Final",
       "symbol_offset": 18,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/sha2.c",
@@ -1564,19 +1497,20 @@
      "name": "i2c_bus_submit",
      "address": "0xc06827c",
      "claim": "violation",
-     "note": "not constant time, checked for caller optiga_i2c_write, optiga_transceive",
+     "note": "not constant time, checked for caller optiga_i2c_write, optiga_read (before unchecked indirect calls), optiga_transceive",
      "checked_for": [
       "optiga_i2c_write",
+      "optiga_read",
       "optiga_transceive"
      ],
      "violation": {
-      "reason": "the address of a 4-byte load depends on secrets",
-      "address": 201753250,
-      "witness": "0x80000010 with secret bus = 0x80000000; 0x24100010 with secret bus = 0x24100000",
+      "reason": "the condition of the branch `cbnz r3, 0xc0682da` depends on secrets",
+      "address": 201753238,
+      "witness": "true with secret *(u32 *)0x4 = 0x40000000; false with secret *(u32 *)0x4 = 0x0 (public: packet = 0x4)",
       "symbol": "i2c_bus_submit",
-      "symbol_offset": 38,
+      "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/i2c_bus/stm32u5/i2c_bus.c",
-      "line": 496
+      "line": 547
      }
     },
     {
@@ -1593,9 +1527,10 @@
      "name": "i2c_packet_wait",
      "address": "0xc068244",
      "claim": "violation",
-     "note": "not constant time, checked for caller optiga_i2c_write, optiga_transceive",
+     "note": "not constant time, checked for caller optiga_i2c_write, optiga_read (before unchecked indirect calls), optiga_transceive",
      "checked_for": [
       "optiga_i2c_write",
+      "optiga_read",
       "optiga_transceive"
      ],
      "violation": {
@@ -1705,7 +1640,7 @@
      "violation": {
       "reason": "the condition of the branch `bne 0xc068c18` depends on secrets",
       "address": 201755610,
-      "witness": "true with secret offset = 0x31; false with secret offset = 0x0",
+      "witness": "true with secret offset = 0x1; false with secret offset = 0x0",
       "symbol": "flash_write_block",
       "symbol_offset": 30,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/flash/stm32u5/flash.c",
@@ -1724,7 +1659,7 @@
      "violation": {
       "reason": "the address of a 1-byte load depends on secrets",
       "address": 201754278,
-      "witness": "0x100012 with secret area = 0x100002; 0x100011 with secret area = 0x100001",
+      "witness": "0x80010 with secret area = 0x80000; 0x8000f with secret area = 0x7ffff",
       "symbol": "flash_area_get_address",
       "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/flash_area.c",
@@ -1772,31 +1707,30 @@
       "flash_area_erase"
      ],
      "violation": {
-      "reason": "the call to <indirect call> may read secrets from memory (stored there by this function, or by a call it gave secrets to), and <indirect call> is not checked as constant time for that",
-      "address": 201754862,
-      "witness": "any input",
+      "reason": "the address of a 1-byte load depends on secrets",
+      "address": 201754834,
+      "witness": "0x80000016 with secret area = 0x80000006; 0x10 with secret area = 0x0",
       "symbol": "flash_area_erase_bulk",
-      "symbol_offset": 62,
+      "symbol_offset": 34,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/flash_area.c",
-      "line": 266
+      "line": 261
      }
     },
     {
      "name": "memzero",
      "address": "0xc074054",
      "claim": "violation",
-     "note": "not constant time, checked for the secrets of caller aes_ccm_decrypt, aes_ccm_encrypt, aes_ccm_init, bn_mod, bn_multiply, bn_power_mod, bn_sqrt, cbc_mac_final, cbc_mac_update, cbc_mac_update_zero_padding, derive_kek_unlock, drbg_random8, expand_message_xmd_sha256, hash_to_curve_optiga, hash_to_curve_p256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_prepare, increment_seq, mcu_pin_stretch, optiga_encrypt_sym, optiga_parse_metadata, optiga_pin_init, optiga_pin_set, optiga_pin_stretch_cmac_ecdh, optiga_pin_stretch_common, optiga_pin_verify, optiga_random_buffer, optiga_set_data_object, pbkdf2_hmac_sha256_Final, pbkdf2_hmac_sha256_Init, process_output_fixedlen, process_output_varlen, rng_fill_buffer_strong, secure_aes_ecb_encrypt_hw, secure_aes_unpriv_encrypt, set_pin, sha256_Final, sha256_Init, sha256_Raw, storage_set_encrypted, storage_wipe too",
+     "note": "not constant time, checked for the secrets of caller aes_ccm_decrypt, aes_ccm_encrypt, aes_ccm_init, bn_mod, cbc_mac_final, cbc_mac_update, cbc_mac_update_zero_padding, chacha_drbg_reseed, chacha_drbg_update, derive_kek_unlock, drbg_random8, expand_message_xmd_sha256, hash_to_curve_optiga, hash_to_curve_p256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_prepare, increment_seq, mcu_pin_stretch, optiga_encrypt_sym, optiga_parse_metadata, optiga_pin_init, optiga_pin_set, optiga_pin_stretch_cmac_ecdh, optiga_pin_stretch_common, optiga_pin_verify, optiga_random_buffer, optiga_set_data_object, pbkdf2_hmac_sha256_Final, pbkdf2_hmac_sha256_Init, pin_get_fails, process_output_fixedlen, process_output_varlen, rng_fill_buffer_strong, secure_aes_ecb_encrypt_hw, secure_aes_unpriv_encrypt, set_pin, sha256_Final, sha256_Init, sha256_Raw, storage_set_encrypted, storage_wipe too",
      "checked_for": [
       "aes_ccm_decrypt",
       "aes_ccm_encrypt",
       "aes_ccm_init",
       "bn_mod",
-      "bn_multiply",
-      "bn_power_mod",
-      "bn_sqrt",
       "cbc_mac_final",
       "cbc_mac_update",
       "cbc_mac_update_zero_padding",
+      "chacha_drbg_reseed",
+      "chacha_drbg_update",
       "derive_kek_unlock",
       "drbg_random8",
       "expand_message_xmd_sha256",
@@ -1818,6 +1752,7 @@
       "optiga_set_data_object",
       "pbkdf2_hmac_sha256_Final",
       "pbkdf2_hmac_sha256_Init",
+      "pin_get_fails",
       "process_output_fixedlen",
       "process_output_varlen",
       "rng_fill_buffer_strong",
@@ -1869,7 +1804,7 @@
      "violation": {
       "reason": "the condition of the branch `cbz r2, 0xc05a7ce` depends on secrets",
       "address": 201697174,
-      "witness": "false with secret *(u8 *)0xa0000004 = 0x1, *(u8 *)0xa0000005 = 0x0, *(u8 *)0xa0000006 = 0x0, *(u8 *)0xa0000007 = 0x0; true with secret *(u8 *)0xa0000004 = 0x0, *(u8 *)0xa0000005 = 0x0, *(u8 *)0xa0000006 = 0x0, *(u8 *)0xa0000007 = 0x0 (public: metadata = 0xa0000004, serialized = 0xa0000009)",
+      "witness": "true with secret *(u8 *)0xa0000000 = 0x0, *(u8 *)0xa0000001 = 0x0, *(u8 *)0xa0000002 = 0x0, *(u8 *)0xa0000003 = 0x0; false with secret *(u8 *)0xa0000000 = 0x20, *(u8 *)0xa0000001 = 0x0, *(u8 *)0xa0000002 = 0x0, *(u8 *)0xa0000003 = 0x0 (public: metadata = 0xa0000000, serialized = 0x80000003)",
       "symbol": "optiga_serialize_metadata",
       "symbol_offset": 74,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_metadata.c",
@@ -1888,7 +1823,7 @@
      "violation": {
       "reason": "the condition of the branch `cbnz r1, 0xc05a830` depends on secrets",
       "address": 201697298,
-      "witness": "true with secret *(u32 *)0x80000008 = 0x80000000; false with secret *(u32 *)0x80000008 = 0x0 (public: expected = 0x80000008)",
+      "witness": "false with secret *(u32 *)0xc = 0x0; true with secret *(u32 *)0xc = 0x1 (public: expected = 0xc)",
       "symbol": "optiga_compare_metadata",
       "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_metadata.c",
@@ -2161,7 +2096,7 @@
      "violation": {
       "reason": "the condition of the branch `bge 0xc05a608` depends on secrets",
       "address": 201696754,
-      "witness": "false with secret *(u32 *)0x300339c4 = 0x80000002; true with secret *(u32 *)0x300339c4 = 0x40000000",
+      "witness": "true with secret *(u32 *)0x300339c4 = 0x2; false with secret *(u32 *)0x300339c4 = 0x0",
       "symbol": "optiga_clear_all_auto_states",
       "symbol_offset": 22,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_commands.c",
@@ -2259,6 +2194,7 @@
      "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
       "hmac_sha256",
+      "is_not_wipe_code",
       "optiga_pin_stretch_cmac_ecdh"
      ],
      "violation": null
@@ -2309,7 +2245,7 @@
      "violation": {
       "reason": "`udiv r4, r4, r6` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
       "address": 201693294,
-      "witness": "0x21a4007c with secret *(u32 *)0x30034e00 = 0x10e4003f, *(u32 *)0x40000000 = 0xef3fffc3; 0x0 with secret *(u32 *)0x30034e00 = 0x0, *(u32 *)0x40000000 = 0x0 (public: total_time_ms = 0x30034e00, optiga_last_time_decreased_ms = 0x40000000)",
+      "witness": "0x21a40439 with secret *(u32 *)0x80001ff8 = 0x90c20200, *(u32 *)0x40000000 = 0x6f1dfdc7; 0xffffffd9 with secret *(u32 *)0x80001ff8 = 0xffffffd9, *(u32 *)0x40000000 = 0x0 (public: total_time_ms = 0x80001ff8, optiga_last_time_decreased_ms = 0x40000000)",
       "symbol": "operation_add_time",
       "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_commands.c",
@@ -2435,7 +2371,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0xc06cbd6` depends on secrets",
       "address": 201771982,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x4)",
+      "witness": "true with secret cx[240] = 0xe0; false with secret cx[240] = 0x0 (public: cx = 0x80)",
       "symbol": "aes_encrypt",
       "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aescrypt.c",
@@ -2502,7 +2438,7 @@
      "violation": {
       "reason": "the address of a 1-byte load depends on secrets",
       "address": 201771598,
-      "witness": "0x33833ff4 with secret plaintext_len = 0x37ffffb; 0x23633578 with secret plaintext_len = 0xf35ff57f (public: ciphertext = 0x30033ff9)",
+      "witness": "0xa0033ffe with secret plaintext_len = 0x70000005; 0xa0033ffd with secret plaintext_len = 0x70000004 (public: ciphertext = 0x30033ff9)",
       "symbol": "aes_ccm_encrypt",
       "symbol_offset": 234,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aesccm.c",
@@ -2528,8 +2464,40 @@
      }
     },
     {
+     "name": "calc_crc",
+     "address": "0xc05a85c",
+     "claim": "violation",
+     "note": "not constant time, checked for caller optiga_read (before unchecked indirect calls), optiga_send_ack, optiga_transceive",
+     "checked_for": [
+      "optiga_read",
+      "optiga_send_ack",
+      "optiga_transceive"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc05a884` depends on secrets",
+      "address": 201697392,
+      "witness": "true with secret data_size = 0x80000000; false with secret data_size = 0x0",
+      "symbol": "calc_crc",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_transport.c",
+      "line": 189
+     }
+    },
+    {
      "name": "optiga_i2c_write",
      "address": "0xc05a93c",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "optiga_read",
+      "optiga_send_ack",
+      "optiga_transceive"
+     ],
+     "violation": null
+    },
+    {
+     "name": "optiga_send_ack",
+     "address": "0xc05a9cc",
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
@@ -2538,14 +2506,40 @@
      "violation": null
     },
     {
+     "name": "optiga_read",
+     "address": "0xc05aaac",
+     "claim": "violation",
+     "note": "not constant time, checked for caller optiga_transceive",
+     "checked_for": [
+      "optiga_transceive"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `bpl 0xc05ab3e` depends on secrets",
+      "address": 201698026,
+      "witness": "false with secret *(u8 *)0x3003481c = 0xc0; true with secret *(u8 *)0x3003481c = 0x0",
+      "symbol": "optiga_read",
+      "symbol_offset": 62,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_transport.c",
+      "line": 462
+     }
+    },
+    {
      "name": "optiga_transceive",
      "address": "0xc05ab88",
      "claim": "violation",
-     "note": "not constant time",
+     "note": "not constant time, checked for caller optiga_execute_command",
      "checked_for": [
       "optiga_execute_command"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc05abfe` depends on secrets",
+      "address": 201698264,
+      "witness": "true with secret *(u8 *)0x3003481c = 0xc0; false with secret *(u8 *)0x3003481c = 0x0",
+      "symbol": "optiga_transceive",
+      "symbol_offset": 80,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/optiga/optiga_transport.c",
+      "line": 356
+     }
     },
     {
      "name": "increment_seq",
@@ -2610,19 +2604,11 @@
      "name": "hash_to_curve_p256",
      "address": "0xc073d48",
      "claim": "violation",
-     "note": "not constant time, checked for caller hash_to_curve_optiga, memzero checked separately for public argument values and this caller's memory",
+     "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
       "hash_to_curve_optiga"
      ],
-     "violation": {
-      "reason": "the condition of the branch `cbnz r0, 0xc073af2` depends on secrets",
-      "address": 201800372,
-      "witness": "true with secret ret18:bn_is_zero = 0x1; false with secret ret18:bn_is_zero = 0x0",
-      "symbol": "simple_swu.constprop.0",
-      "symbol_offset": 28,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/hash_to_curve.c",
-      "line": 94
-     }
+     "violation": null
     },
     {
      "name": "hash_to_curve_optiga",
@@ -2726,12 +2712,14 @@
      "name": "systimer_set",
      "address": "0xc06b664",
      "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
+     "note": "not constant time, checked for caller i2c_bus_head_continue",
+     "checked_for": [
+      "i2c_bus_head_continue"
+     ],
      "violation": {
       "reason": "the condition of the branch `cbz r0, 0xc06b55c` depends on secrets",
       "address": 201766214,
-      "witness": "true with secret *(u8 *)0x30034cb0 = 0x0; false with secret *(u8 *)0x30034cb0 = 0x2",
+      "witness": "false with secret *(u8 *)0x30034cb0 = 0x1; true with secret *(u8 *)0x30034cb0 = 0x0",
       "symbol": "timer_valid.constprop.0",
       "symbol_offset": 18,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/time/stm32/systimer.c",
@@ -2749,7 +2737,7 @@
      "violation": {
       "reason": "the condition of the branch `cbz r0, 0xc06b55c` depends on secrets",
       "address": 201766214,
-      "witness": "true with secret *(u8 *)0x30034cb0 = 0x0; false with secret *(u8 *)0x30034cb0 = 0x2",
+      "witness": "false with secret *(u8 *)0x30034cb0 = 0x1; true with secret *(u8 *)0x30034cb0 = 0x0",
       "symbol": "timer_valid.constprop.0",
       "symbol_offset": 18,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/time/stm32/systimer.c",
@@ -2760,31 +2748,62 @@
      "name": "ECRYPT_keysetup",
      "address": "0xc06f3e8",
      "claim": "proved",
-     "note": "constant time, checked for the secrets of caller rfc7539_init too",
+     "note": "constant time, checked for the secrets of caller chacha_drbg_update, rfc7539_init too",
      "checked_for": [
+      "chacha_drbg_update",
       "rfc7539_init"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ECRYPT_ivsetup",
+     "address": "0xc06f458",
+     "claim": "proved",
+     "note": "constant time, checked for caller chacha_drbg_update",
+     "checked_for": [
+      "chacha_drbg_update"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ECRYPT_ctrsetup",
+     "address": "0xc06f490",
+     "claim": "proved",
+     "note": "constant time, checked for caller chacha_drbg_update",
+     "checked_for": [
+      "chacha_drbg_update"
      ],
      "violation": null
     },
     {
      "name": "ECRYPT_encrypt_bytes",
      "address": "0xc06f4c0",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only, checked for caller ECRYPT_keystream_bytes, chacha20poly1305_encrypt, rfc7539_init",
+     "claim": "violation",
+     "note": "not constant time, checked for caller ECRYPT_keystream_bytes, chacha20poly1305_encrypt, chacha_drbg_update, rfc7539_init",
      "checked_for": [
       "ECRYPT_keystream_bytes",
       "chacha20poly1305_encrypt",
+      "chacha_drbg_update",
       "rfc7539_init"
      ],
-     "violation": null
+     "violation": {
+      "reason": "`ldr r3, [sp, #16]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
+      "address": 201783266,
+      "witness": "true with secret *(u32 *)0x34 = 0xffffffff; false with secret *(u32 *)0x34 = 0x0 (public: x = 0x4)",
+      "symbol": "ECRYPT_encrypt_bytes",
+      "symbol_offset": 802,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha20poly1305/chacha_merged.c",
+      "line": 164
+     }
     },
     {
      "name": "ECRYPT_keystream_bytes",
      "address": "0xc06f9b8",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
-      "chacha_drbg_generate"
+      "chacha_drbg_generate",
+      "chacha_drbg_update"
      ],
      "violation": null
     },
@@ -2802,23 +2821,39 @@
      "name": "poly1305_update",
      "address": "0xc06fe5c",
      "claim": "violation",
-     "note": "not constant time",
+     "note": "not constant time, checked for caller chacha20poly1305_encrypt, rfc7539_auth, rfc7539_finish",
      "checked_for": [
       "chacha20poly1305_encrypt",
       "rfc7539_auth",
       "rfc7539_finish"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r3, 0xc06fea2` depends on secrets",
+      "address": 201784944,
+      "witness": "false with secret *(u32 *)0xe0 = 0x88c02032; true with secret *(u32 *)0xe0 = 0x0 (public: ctx = 0xa8)",
+      "symbol": "poly1305_update",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha20poly1305/poly1305-donna.c",
+      "line": 11
+     }
     },
     {
      "name": "poly1305_finish",
      "address": "0xc06fcbc",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller rfc7539_finish",
+     "claim": "violation",
+     "note": "not constant time, checked for caller rfc7539_finish",
      "checked_for": [
       "rfc7539_finish"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r3, 0xc06fcf6` depends on secrets",
+      "address": 201784528,
+      "witness": "false with secret *(u32 *)0xefeab450 = 0xe; true with secret *(u32 *)0xefeab450 = 0x0 (public: ctx = 0xefeab418)",
+      "symbol": "poly1305_finish",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha20poly1305/poly1305-donna-32.h",
+      "line": 142
+     }
     },
     {
      "name": "chacha20poly1305_encrypt",
@@ -2834,23 +2869,42 @@
     {
      "name": "chacha_drbg_generate",
      "address": "0xc0700d4",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
-      "drbg_random8"
+      "drbg_random8",
+      "pin_get_fails"
+     ],
+     "violation": null
+    },
+    {
+     "name": "chacha_drbg_reseed",
+     "address": "0xc07012c",
+     "claim": "violation",
+     "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
+     "checked_for": [
+      "drbg_random8",
+      "pin_get_fails"
      ],
      "violation": null
     },
     {
      "name": "drbg_random8",
      "address": "0xc05c524",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, memzero checked separately for public argument values and this caller's memory",
+     "claim": "violation",
+     "note": "not constant time, checked for caller wait_random",
      "checked_for": [
-      "pin_get_fails",
       "wait_random"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbnz r4, 0xc05c5a0` depends on secrets",
+      "address": 201704782,
+      "witness": "true with secret *(u32 *)0x300349a4 = 0x1; false with secret *(u32 *)0x300349a4 = 0x0",
+      "symbol": "drbg_random8",
+      "symbol_offset": 42,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c",
+      "line": 90
+     }
     },
     {
      "name": "secure_aes_unpriv_encrypt",
@@ -2950,13 +3004,13 @@
       "storage_set_encrypted"
      ],
      "violation": {
-      "reason": "the condition of the branch `bls 0xc05dd66` depends on secrets",
-      "address": 201710730,
-      "witness": "true with secret *(u32 *)0x30034a10 = 0x4000; false with secret *(u32 *)0x30034a10 = 0x27bf1 (public: len = 0x3ff0)",
-      "symbol": "norcow_set_ex",
-      "symbol_offset": 174,
+      "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
+      "address": 201708834,
+      "witness": "true with secret esc1:&find_item.k#6@2+0:1 = 0x4, esc1:&find_item.k#6@2+1:1 = 0x18; false with secret esc1:&find_item.k#6@2+0:1 = 0x2, esc1:&find_item.k#6@2+1:1 = 0x2 (public: key = 0x1804)",
+      "symbol": "find_item",
+      "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
-      "line": 399
+      "line": 175
      }
     },
     {
@@ -2970,7 +3024,7 @@
      "violation": {
       "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201708834,
-      "witness": "false with secret esc1:&find_item.k#6@c1+1:1 = 0x41, esc1:&find_item.k#6@c1+0:1 = 0x5; true with secret esc1:&find_item.k#6@c1+1:1 = 0x81, esc1:&find_item.k#6@c1+0:1 = 0x5 (public: key = 0x8105)",
+      "witness": "false with secret esc1:&find_item.k#6@2+0:1 = 0x90, esc1:&find_item.k#6@2+1:1 = 0x0; true with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x1 (public: key = 0x100)",
       "symbol": "find_item",
       "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -2988,7 +3042,7 @@
      "violation": {
       "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201708834,
-      "witness": "true with secret esc1:&find_item.k#6@c1+1:1 = 0x1, esc1:&find_item.k#6@c1+0:1 = 0x0; false with secret esc1:&find_item.k#6@c1+1:1 = 0x0, esc1:&find_item.k#6@c1+0:1 = 0x0 (public: key = 0x100)",
+      "witness": "false with secret esc1:&find_item.k#6@2+1:1 = 0x0, esc1:&find_item.k#6@2+0:1 = 0x0; true with secret esc1:&find_item.k#6@2+1:1 = 0xc0, esc1:&find_item.k#6@2+0:1 = 0x0 (public: key = 0xc000)",
       "symbol": "find_item",
       "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -3002,6 +3056,7 @@
      "note": "not constant time",
      "checked_for": [
       "find_start_offset",
+      "norcow_delete",
       "norcow_set_ex",
       "norcow_update_bytes",
       "read_item"
@@ -3019,7 +3074,7 @@
      "violation": {
       "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201708834,
-      "witness": "true with secret esc1:&find_item.k#6@1+0:1 = 0x22, esc1:&find_item.k#6@1+1:1 = 0x52; false with secret esc1:&find_item.k#6@1+0:1 = 0x0, esc1:&find_item.k#6@1+1:1 = 0x0 (public: key = 0x5222)",
+      "witness": "false with secret esc1:&find_item.k#6@1+0:1 = 0x9, esc1:&find_item.k#6@1+1:1 = 0x20; true with secret esc1:&find_item.k#6@1+0:1 = 0x0, esc1:&find_item.k#6@1+1:1 = 0x10 (public: key = 0x1000)",
       "symbol": "find_item",
       "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -3041,7 +3096,7 @@
      "violation": {
       "reason": "the condition of the branch `bhi 0xc05d46a` depends on secrets",
       "address": 201708576,
-      "witness": "false with secret *(u16 *)0x80000003 = 0x4; true with secret *(u16 *)0x80000003 = 0x2e21",
+      "witness": "true with secret *(u16 *)0x1dc4610 = 0xf863; false with secret *(u16 *)0x1dc4610 = 0x0",
       "symbol": "read_item",
       "symbol_offset": 92,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow_blockwise.h",
@@ -3052,14 +3107,15 @@
      "name": "norcow_delete_item",
      "address": "0xc05d73c",
      "claim": "violation",
-     "note": "not constant time, checked for caller norcow_set_ex",
+     "note": "not constant time, checked for caller norcow_delete, norcow_set_ex",
      "checked_for": [
+      "norcow_delete",
       "norcow_set_ex"
      ],
      "violation": {
       "reason": "the condition of the branch `bcc 0xc05d78e` depends on secrets",
       "address": 201709438,
-      "witness": "false with secret len = 0x8; true with secret len = 0xfffffffa (public: val_offset = 0x3)",
+      "witness": "true with secret len = 0x3; false with secret len = 0xd9ffff86 (public: val_offset = 0x2c00007f)",
       "symbol": "norcow_delete_item",
       "symbol_offset": 66,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow_blockwise.h",
@@ -3081,7 +3137,7 @@
      "violation": {
       "reason": "the condition of the branch `bne 0xc05d3a2` depends on secrets",
       "address": 201708416,
-      "witness": "false with secret *(u32 *)0xc0000000 = 0x3243524e; true with secret *(u32 *)0xc0000000 = 0x0",
+      "witness": "false with secret *(u32 *)0x80000000 = 0x3243524e; true with secret *(u32 *)0x80000000 = 0x0",
       "symbol": "find_start_offset",
       "symbol_offset": 32,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -3101,8 +3157,8 @@
     {
      "name": "rfc7539_init",
      "address": "0xc06fef8",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "set_pin",
       "storage_set_encrypted"
@@ -3151,7 +3207,7 @@
      "violation": {
       "reason": "the condition of the branch `bcc 0xc074196` depends on secrets",
       "address": 201802108,
-      "witness": "false with secret *(u8 *)0x180 = 0x80; true with secret *(u8 *)0x180 = 0x0 (public: pctx = 0xe0, iterations = 0x7f)",
+      "witness": "true with secret *(u8 *)0x16c = 0x7f; false with secret *(u8 *)0x16c = 0x88 (public: pctx = 0xcc, iterations = 0x80)",
       "symbol": "pbkdf2_hmac_sha256_Update",
       "symbol_offset": 36,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/pbkdf2.c",
@@ -3169,16 +3225,6 @@
      "violation": null
     },
     {
-     "name": "__handle_fault",
-     "address": "0xc05e914",
-     "claim": "violation",
-     "note": "not constant time",
-     "checked_for": [
-      "pin_get_fails"
-     ],
-     "violation": null
-    },
-    {
      "name": "storage_set_encrypted",
      "address": "0xc05e408",
      "claim": "violation",
@@ -3189,7 +3235,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0xc05e4ec` depends on secrets",
       "address": 201712706,
-      "witness": "true with secret esc0:&auth_set.found#3@2+0 = 0x0; false with secret esc0:&auth_set.found#3@2+0 = 0x1",
+      "witness": "false with secret esc0:&auth_set.found#3@2+0 = 0x1; true with secret esc0:&auth_set.found#3@2+0 = 0x0",
       "symbol": "storage_set_encrypted",
       "symbol_offset": 58,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c",
@@ -3200,19 +3246,20 @@
      "name": "pin_get_fails",
      "address": "0xc05e9fc",
      "claim": "violation",
-     "note": "not constant time, checked for caller __handle_fault, pin_fails_increase",
+     "note": "not constant time, checked for caller is_not_wipe_code, pin_fails_increase, pin_get_fails",
      "checked_for": [
-      "__handle_fault",
-      "pin_fails_increase"
+      "is_not_wipe_code",
+      "pin_fails_increase",
+      "pin_get_fails"
      ],
      "violation": {
-      "reason": "the condition of the branch `beq 0xc05e99e` depends on secrets",
-      "address": 201714066,
-      "witness": "true with secret *(u16 *)0x0 = 0x9666; false with secret *(u16 *)0x0 = 0x0",
-      "symbol": "compress_counter",
-      "symbol_offset": 22,
-      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/pinlogs_blockwise.h",
-      "line": 17
+      "reason": "the condition of the branch `cbnz r4, 0xc05c5a0` depends on secrets",
+      "address": 201704782,
+      "witness": "true with secret *(u32 *)0x300349a4 = 0x1; false with secret *(u32 *)0x300349a4 = 0x0",
+      "symbol": "drbg_random8",
+      "symbol_offset": 42,
+      "file": "/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c",
+      "line": 90
      }
     },
     {
@@ -3227,7 +3274,7 @@
      "violation": {
       "reason": "the condition of the branch `cbnz r4, 0xc05c5a0` depends on secrets",
       "address": 201704782,
-      "witness": "false with secret *(u32 *)0x300349a4 = 0x0; true with secret *(u32 *)0x300349a4 = 0x1",
+      "witness": "true with secret *(u32 *)0x300349a4 = 0x1; false with secret *(u32 *)0x300349a4 = 0x0",
       "symbol": "drbg_random8",
       "symbol_offset": 42,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c",
@@ -3248,8 +3295,10 @@
      "name": "secequal",
      "address": "0xc05ebe0",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, checked for the secrets of caller is_not_wipe_code too",
+     "checked_for": [
+      "is_not_wipe_code"
+     ],
      "violation": null
     },
     {
@@ -3265,10 +3314,18 @@
     {
      "name": "is_not_wipe_code",
      "address": "0xc05efd0",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `beq 0xc05f0ca` depends on secrets",
+      "address": 201715902,
+      "witness": "false with secret ret23:secequal = 0x0; true with secret ret23:secequal = 0xaaaaaaaa",
+      "symbol": "is_not_wipe_code",
+      "symbol_offset": 238,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c",
+      "line": 451
+     }
     },
     {
      "name": "set_pin_time",
@@ -3291,7 +3348,7 @@
      "violation": {
       "reason": "the condition of the branch `cbnz r4, 0xc05c5a0` depends on secrets",
       "address": 201704782,
-      "witness": "false with secret *(u32 *)0x300349a4 = 0x0; true with secret *(u32 *)0x300349a4 = 0x1",
+      "witness": "true with secret *(u32 *)0x300349a4 = 0x4; false with secret *(u32 *)0x300349a4 = 0x0",
       "symbol": "drbg_random8",
       "symbol_offset": 42,
       "file": "/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c",
@@ -3345,7 +3402,7 @@
      "violation": {
       "reason": "the condition of the branch `cbz r3, 0xc05dfb0` depends on secrets",
       "address": 201711496,
-      "witness": "true with secret *(u32 *)0x30034aa4 = 0x0; false with secret *(u32 *)0x30034aa4 = 0x1",
+      "witness": "false with secret *(u32 *)0x30034aa4 = 0x80000000; true with secret *(u32 *)0x30034aa4 = 0x0",
       "symbol": "ui_progress_finish",
       "symbol_offset": 16,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/storage.c",
@@ -3393,59 +3450,48 @@
      "violation": null
     },
     {
-     "name": "CRYP_SetKey",
-     "address": "0xc0607b8",
-     "claim": "proved",
-     "note": "constant time, checked for caller CRYP_AESGCM_Process, HAL_CRYP_Encrypt",
-     "checked_for": [
-      "CRYP_AESGCM_Process",
-      "HAL_CRYP_Encrypt"
-     ],
-     "violation": null
-    },
-    {
-     "name": "CRYP_SetIV",
-     "address": "0xc060820",
-     "claim": "proved",
-     "note": "constant time, checked for caller CRYP_AESGCM_Process, HAL_CRYP_Encrypt",
-     "checked_for": [
-      "CRYP_AESGCM_Process",
-      "HAL_CRYP_Encrypt"
-     ],
-     "violation": null
-    },
-    {
-     "name": "CRYP_GCMCCM_SetHeaderPhase",
-     "address": "0xc0608d0",
-     "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
-     "violation": null
-    },
-    {
      "name": "CRYP_AESGCM_Process",
      "address": "0xc060fc8",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller HAL_CRYP_Encrypt",
+     "claim": "violation",
+     "note": "not constant time, checked for caller HAL_CRYP_Encrypt",
      "checked_for": [
       "HAL_CRYP_Encrypt"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc061038` depends on secrets",
+      "address": 201723874,
+      "witness": "false with secret *(u32 *)0x68 = 0x1; true with secret *(u32 *)0x68 = 0x0 (public: hcryp = 0x3c)",
+      "symbol": "CRYP_AESGCM_Process",
+      "symbol_offset": 26,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c",
+      "line": 3614
+     }
     },
     {
      "name": "CRYP_AESCCM_Process",
      "address": "0xc060dd4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
-     "checked_for": null,
-     "violation": null
+     "claim": "violation",
+     "note": "not constant time, checked for caller HAL_CRYP_Encrypt",
+     "checked_for": [
+      "HAL_CRYP_Encrypt"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc060e44` depends on secrets",
+      "address": 201723374,
+      "witness": "false with secret *(u32 *)0x68 = 0x1; true with secret *(u32 *)0x68 = 0x0 (public: hcryp = 0x3c)",
+      "symbol": "CRYP_AESCCM_Process",
+      "symbol_offset": 26,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_cryp.c",
+      "line": 4276
+     }
     },
     {
      "name": "CRYP_AES_ProcessData",
      "address": "0xc060ce0",
      "claim": "violation",
-     "note": "not constant time, checked for caller HAL_CRYP_Encrypt",
+     "note": "not constant time, checked for caller CRYP_AESCCM_Process, HAL_CRYP_Encrypt",
      "checked_for": [
+      "CRYP_AESCCM_Process",
       "HAL_CRYP_Encrypt"
      ],
      "violation": {
@@ -3462,10 +3508,9 @@
      "name": "CRYP_WaitOnCCFlag",
      "address": "0xc060860",
      "claim": "violation",
-     "note": "not constant time, checked for caller CRYP_AES_ProcessData, CRYP_GCMCCM_SetHeaderPhase",
+     "note": "not constant time, checked for caller CRYP_AES_ProcessData",
      "checked_for": [
-      "CRYP_AES_ProcessData",
-      "CRYP_GCMCCM_SetHeaderPhase"
+      "CRYP_AES_ProcessData"
      ],
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
@@ -3524,7 +3569,7 @@
      "violation": {
       "reason": "`ldr r2, [r3]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201729420,
-      "witness": "true with secret Banks = 0x3; false with secret Banks = 0x0",
+      "witness": "true with secret Banks = 0x1; false with secret Banks = 0x0",
       "symbol": "FLASH_MassErase",
       "symbol_offset": 32,
       "file": "/reproducible-build/trezor-firmware/core/vendor/stm32u5xx_hal_driver/Src/stm32u5xx_hal_flash_ex.c",
@@ -3542,7 +3587,7 @@
      "violation": {
       "reason": "the condition of the branch `bcc 0xc067b6e` depends on secrets",
       "address": 201751356,
-      "witness": "true with secret bus = 0x800e7c6; false with secret bus = 0x30034ac0",
+      "witness": "false with secret bus = 0x30034ac0; true with secret bus = 0x0",
       "symbol": "i2c_bus_ptr_valid",
       "symbol_offset": 16,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/i2c_bus/stm32u5/i2c_bus.c",
@@ -3560,7 +3605,7 @@
      "violation": {
       "reason": "the address of a 1-byte load depends on secrets",
       "address": 201750872,
-      "witness": "0x4d with secret bus = 0x28; 0x4c with secret bus = 0x27",
+      "witness": "0x2d with secret bus = 0x8; 0x2c with secret bus = 0x7",
       "symbol": "i2c_bus_head_continue",
       "symbol_offset": 16,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/i2c_bus/stm32u5/i2c_bus.c",
@@ -3578,7 +3623,7 @@
      "violation": {
       "reason": "the address of a 1-byte load depends on secrets",
       "address": 201754008,
-      "witness": "0x12 with secret area = 0x2; 0x10 with secret area = 0x0",
+      "witness": "0x110 with secret area = 0x100; 0x10 with secret area = 0x0",
       "symbol": "get_sector_and_offset",
       "symbol_offset": 28,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/flash_area.c",
@@ -3596,7 +3641,7 @@
      "violation": {
       "reason": "the condition of the branch `bne 0xc0694d0` depends on secrets",
       "address": 201757890,
-      "witness": "true with secret *(u32 *)0x30034b84 = 0x42000006, *(u32 *)0x30034b80 = 0x2000006; false with secret *(u32 *)0x30034b84 = 0x0, *(u32 *)0x30034b80 = 0x0",
+      "witness": "false with secret *(u32 *)0x30034b84 = 0x0, *(u32 *)0x30034b80 = 0x0; true with secret *(u32 *)0x30034b84 = 0x1fff, *(u32 *)0x30034b80 = 0x2000",
       "symbol": "rng_get_u32",
       "symbol_offset": 14,
       "file": "/reproducible-build/trezor-firmware/core/embed/sys/rng/stm32/rng.c",
@@ -3646,7 +3691,7 @@
      "violation": {
       "reason": "the condition of the branch `cbnz r3, 0xc06c7b6` depends on secrets",
       "address": 201770912,
-      "witness": "false with secret *(u8 *)0x10030 = 0x0; true with secret *(u8 *)0x10030 = 0x2 (public: ctx = 0x1001c)",
+      "witness": "true with secret *(u8 *)0x10030 = 0x80; false with secret *(u8 *)0x10030 = 0x0 (public: ctx = 0x1001c)",
       "symbol": "cbc_mac_update_zero_padding",
       "symbol_offset": 16,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aesccm.c",
@@ -3731,8 +3776,9 @@
      "name": "poly1305_blocks",
      "address": "0xc06fa24",
      "claim": "violation",
-     "note": "not constant time, checked for caller poly1305_update",
+     "note": "not constant time, checked for caller poly1305_finish, poly1305_update",
      "checked_for": [
+      "poly1305_finish",
       "poly1305_update"
      ],
      "violation": {
@@ -3748,24 +3794,25 @@
     {
      "name": "chacha_drbg_update",
      "address": "0xc07005c",
-     "claim": "proved",
-     "note": "constant time, checked for caller chacha_drbg_generate",
+     "claim": "violation",
+     "note": "not constant time, memzero checked separately for public argument values and this caller's memory",
      "checked_for": [
-      "chacha_drbg_generate"
+      "chacha_drbg_generate",
+      "chacha_drbg_reseed"
      ],
      "violation": null
     },
     {
-     "name": "sgn0",
-     "address": "0xc0735e4",
+     "name": "memcpy",
+     "address": "0xc07543a",
      "claim": "proved",
      "note": "constant time",
      "checked_for": null,
      "violation": null
     },
     {
-     "name": "memcpy",
-     "address": "0xc07543a",
+     "name": "memset",
+     "address": "0xc075446",
      "claim": "proved",
      "note": "constant time",
      "checked_for": null,
@@ -3806,9 +3853,10 @@
      "name": "secp256k1_context_writable_randomize",
      "address": "0xc0d2d30",
      "claim": "proved",
-     "note": "constant time, checked for caller zkp_bip340_sign_digest",
+     "note": "constant time, checked for caller zkp_bip340_sign_digest, zkp_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
-      "zkp_bip340_sign_digest"
+      "zkp_bip340_sign_digest",
+      "zkp_ecdsa_sign_digest"
      ],
      "violation": null
     },
@@ -3816,11 +3864,23 @@
      "name": "zkp_context_get_read_only",
      "address": "0xc0d2e58",
      "claim": "proved",
-     "note": "constant time, checked for caller zkp_bip340_get_public_key, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65",
+     "note": "constant time, for the runs that do not end in __assert_impl (whether they do may depend on the secrets), checked for caller zkp_bip340_get_public_key, zkp_bip340_tweak_private_key, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65, zkp_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
       "zkp_bip340_get_public_key",
+      "zkp_bip340_tweak_private_key",
       "zkp_ecdsa_get_public_key33",
-      "zkp_ecdsa_get_public_key65"
+      "zkp_ecdsa_get_public_key65",
+      "zkp_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "zkp_context_acquire_writable",
+     "address": "0xc0d2e98",
+     "claim": "proved",
+     "note": "constant time, checked for caller zkp_ecdsa_sign_digest (before unchecked indirect calls)",
+     "checked_for": [
+      "zkp_ecdsa_sign_digest"
      ],
      "violation": null
     },
@@ -3828,10 +3888,11 @@
      "name": "zkp_context_release_writable",
      "address": "0xc0d2ef4",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __assert_impl, __stack_chk_fail (whether they do may depend on the secrets), checked for caller zkp_bip340_get_public_key, zkp_bip340_sign_digest, zkp_ecdh_multiply, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65, zkp_ecdsa_sign_digest",
+     "note": "constant time, for the runs that do not end in __assert_impl, __stack_chk_fail (whether they do may depend on the secrets), checked for caller zkp_bip340_get_public_key, zkp_bip340_sign_digest, zkp_bip340_tweak_private_key, zkp_ecdh_multiply, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65, zkp_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
       "zkp_bip340_get_public_key",
       "zkp_bip340_sign_digest",
+      "zkp_bip340_tweak_private_key",
       "zkp_ecdh_multiply",
       "zkp_ecdsa_get_public_key33",
       "zkp_ecdsa_get_public_key65",
@@ -3840,15 +3901,36 @@
      "violation": null
     },
     {
+     "name": "syscall_invoke2",
+     "address": "0xc0b6574",
+     "claim": "proved",
+     "note": "constant time, checked for caller rng_fill_buffer",
+     "checked_for": [
+      "rng_fill_buffer"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_copy_lower",
+     "address": "0xc0b9bc0",
+     "claim": "proved",
+     "note": "constant time, checked for caller bn_multiply",
+     "checked_for": [
+      "bn_multiply"
+     ],
+     "violation": null
+    },
+    {
      "name": "bn_read_be",
      "address": "0xc0b9bf8",
      "claim": "proved",
-     "note": "constant time, checked for caller generate_k_rfc6979, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65",
+     "note": "constant time, checked for caller generate_k_rfc6979, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, tc_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
       "generate_k_rfc6979",
       "tc_ecdh_multiply",
       "tc_ecdsa_get_public_key33",
-      "tc_ecdsa_get_public_key65"
+      "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest"
      ],
      "violation": null
     },
@@ -3856,11 +3938,22 @@
      "name": "bn_write_be",
      "address": "0xc0b9c4c",
      "claim": "proved",
-     "note": "constant time, checked for caller tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, tc_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
       "tc_ecdh_multiply",
       "tc_ecdsa_get_public_key33",
-      "tc_ecdsa_get_public_key65"
+      "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_zero",
+     "address": "0xc0b9d94",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_set_infinity",
+     "checked_for": [
+      "point_set_infinity"
      ],
      "violation": null
     },
@@ -3868,11 +3961,16 @@
      "name": "bn_is_zero",
      "address": "0xc0b9e0c",
      "claim": "proved",
-     "note": "constant time, checked for caller tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65",
+     "note": "constant time, checked for caller generate_k_random, point_double, point_is_infinity, point_is_negative_of, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, tc_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
+      "generate_k_random",
+      "point_double",
+      "point_is_infinity",
+      "point_is_negative_of",
       "tc_ecdh_multiply",
       "tc_ecdsa_get_public_key33",
-      "tc_ecdsa_get_public_key65"
+      "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest"
      ],
      "violation": null
     },
@@ -3880,19 +3978,245 @@
      "name": "bn_is_less",
      "address": "0xc0b9e94",
      "claim": "proved",
-     "note": "constant time, checked for caller tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65",
+     "note": "constant time, checked for caller bn_mod, generate_k_random, point_multiply, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, tc_ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
+      "bn_mod",
+      "generate_k_random",
+      "point_multiply",
       "tc_ecdh_multiply",
       "tc_ecdsa_get_public_key33",
-      "tc_ecdsa_get_public_key65"
+      "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_is_equal",
+     "address": "0xc0b9ef0",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_is_equal, point_is_negative_of, point_jacobian_add",
+     "checked_for": [
+      "point_is_equal",
+      "point_is_negative_of",
+      "point_jacobian_add"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_cmov",
+     "address": "0xc0b9f34",
+     "claim": "violation",
+     "note": "not constant time, checked for caller bn_mod, point_jacobian_add",
+     "checked_for": [
+      "bn_mod",
+      "point_jacobian_add"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0xc0b9f58` depends on secrets",
+      "address": 202088266,
+      "witness": "false with secret cond = 0x0; true with secret cond = 0x1",
+      "symbol": "bn_cmov",
+      "symbol_offset": 22,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
+      "line": 308
+     }
+    },
+    {
+     "name": "bn_cnegate",
+     "address": "0xc0ba6c4",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_multiply",
+     "checked_for": [
+      "point_multiply"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0xc0ba6ec` depends on secrets",
+      "address": 202090206,
+      "witness": "false with secret cond = 0x0; true with secret cond = 0x1",
+      "symbol": "bn_cnegate",
+      "symbol_offset": 26,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
+      "line": 328
+     }
+    },
+    {
+     "name": "bn_lshift",
+     "address": "0xc0b9f98",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_double, point_jacobian_double",
+     "checked_for": [
+      "point_double",
+      "point_jacobian_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_mult_half",
+     "address": "0xc0ba030",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_jacobian_add, point_jacobian_double",
+     "checked_for": [
+      "point_jacobian_add",
+      "point_jacobian_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_mult_k",
+     "address": "0xc0ba2bc",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_double",
+      "point_jacobian_add",
+      "point_jacobian_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_mod",
+     "address": "0xc0ba668",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "bn_cnegate",
+      "jacobian_to_curve",
+      "point_add",
+      "point_double",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_multiply",
+     "address": "0xc0ba1ec",
+     "claim": "violation",
+     "note": "not constant time, checked for caller curve_to_jacobian, jacobian_to_curve, point_add, point_double, point_jacobian_add, point_jacobian_double, tc_ecdsa_sign_digest (before unchecked indirect calls)",
+     "checked_for": [
+      "curve_to_jacobian",
+      "jacobian_to_curve",
+      "point_add",
+      "point_double",
+      "point_jacobian_add",
+      "point_jacobian_double",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": {
+      "reason": "the address of a 4-byte load depends on secrets",
+      "address": 202088624,
+      "witness": "0x130 with secret k = 0x130; 0x0 with secret k = 0x0",
+      "symbol": "bn_multiply_long",
+      "symbol_offset": 32,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
+      "line": 570
+     }
+    },
+    {
+     "name": "bn_reduce",
+     "address": "0xc0ba1b0",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "bn_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_fast_mod",
+     "address": "0xc0ba248",
+     "claim": "violation",
+     "note": "not constant time, checked for caller bn_addmod, bn_mult_k, point_add, point_double, point_jacobian_add, point_jacobian_double",
+     "checked_for": [
+      "bn_addmod",
+      "bn_mult_k",
+      "point_add",
+      "point_double",
+      "point_jacobian_add",
+      "point_jacobian_double"
+     ],
+     "violation": {
+      "reason": "`umull r5, r8, r7, r5` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
+      "address": 202089074,
+      "witness": "0x44 with secret x[35] = 0x44; 0x0 with secret x[35] = 0x0 (public: x = 0xc0000000)",
+      "symbol": "bn_fast_mod",
+      "symbol_offset": 42,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
+      "line": 787
+     }
+    },
+    {
+     "name": "bn_add",
+     "address": "0xc0ba494",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_jacobian_add, tc_ecdsa_sign_digest (before unchecked indirect calls)",
+     "checked_for": [
+      "point_jacobian_add",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_addmod",
+     "address": "0xc0ba4dc",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_add"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_subi",
+     "address": "0xc0ba564",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_double",
+     "checked_for": [
+      "point_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_subtractmod",
+     "address": "0xc0ba5c0",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_add, point_double, point_jacobian_add, point_jacobian_double",
+     "checked_for": [
+      "point_add",
+      "point_double",
+      "point_jacobian_add",
+      "point_jacobian_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_subtract",
+     "address": "0xc0ba618",
+     "claim": "proved",
+     "note": "constant time, checked for caller bn_mod, tc_ecdsa_sign_digest (before unchecked indirect calls)",
+     "checked_for": [
+      "bn_mod",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "bn_inverse",
+     "address": "0xc0ba7e4",
+     "claim": "inconclusive",
+     "note": "constant time not checked (no completed path)",
+     "checked_for": [
+      "jacobian_to_curve",
+      "point_add",
+      "point_double",
+      "tc_ecdsa_sign_digest"
      ],
      "violation": null
     },
     {
      "name": "sha256_Transform",
      "address": "0xc0c73d4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller sha256_Final, sha256_Update, update_k, update_v too",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for the secrets of caller sha256_Final, sha256_Update, update_k, update_v too",
      "checked_for": [
       "sha256_Final",
       "sha256_Update",
@@ -3912,33 +4236,45 @@
      "violation": null
     },
     {
+     "name": "sha256_Init_ex",
+     "address": "0xc0c7390",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller zkp_bip340_tweak_private_key",
+     "checked_for": [
+      "zkp_bip340_tweak_private_key"
+     ],
+     "violation": null
+    },
+    {
      "name": "sha256_Update",
      "address": "0xc0c75bc",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_sha256_Init, sha256_Raw, update_k, zkp_bip340_tweak_private_key",
      "checked_for": [
       "hmac_sha256_Init",
       "sha256_Raw",
-      "update_k"
+      "update_k",
+      "zkp_bip340_tweak_private_key"
      ],
      "violation": null
     },
     {
      "name": "sha256_Final",
      "address": "0xc0c76cc",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller sha256_Raw, update_k, zkp_bip340_tweak_private_key",
      "checked_for": [
       "sha256_Raw",
-      "update_k"
+      "update_k",
+      "zkp_bip340_tweak_private_key"
      ],
      "violation": null
     },
     {
      "name": "sha256_Raw",
      "address": "0xc0c7790",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "hmac_sha256_Init"
      ],
@@ -3948,9 +4284,10 @@
      "name": "sha512_Transform",
      "address": "0xc0c7820",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller sha512_Final too",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
-      "sha512_Final"
+      "sha512_Final",
+      "sha512_Update"
      ],
      "violation": null
     },
@@ -3958,8 +4295,9 @@
      "name": "sha512_Init",
      "address": "0xc0c77e0",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_sha512_Final, hmac_sha512_Init",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ed25519_sign_ext, hmac_sha512_Final, hmac_sha512_Init",
      "checked_for": [
+      "ed25519_sign_ext",
       "hmac_sha512_Final",
       "hmac_sha512_Init"
      ],
@@ -3968,9 +4306,10 @@
     {
      "name": "sha512_Update",
      "address": "0xc0c7d00",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_sha512, hmac_sha512_Final, hmac_sha512_Init, sha512_Raw",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
+      "ed25519_sign_ext",
       "hmac_sha512",
       "hmac_sha512_Final",
       "hmac_sha512_Init",
@@ -3984,6 +4323,7 @@
      "claim": "inconclusive",
      "note": "constant time not established",
      "checked_for": [
+      "ed25519_sign_ext",
       "hmac_sha512_Final",
       "sha512_Raw"
      ],
@@ -4046,24 +4386,139 @@
      "violation": null
     },
     {
-     "name": "point_multiply",
-     "address": "0xc0bf0e0",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller scalar_multiply, tc_ecdh_multiply too",
+     "name": "point_copy",
+     "address": "0xc0be6e8",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_add",
      "checked_for": [
-      "scalar_multiply",
-      "tc_ecdh_multiply"
+      "point_add"
      ],
      "violation": null
     },
     {
+     "name": "point_add",
+     "address": "0xc0be9d0",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "point_double",
+     "address": "0xc0be790",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add, point_multiply",
+     "checked_for": [
+      "point_add",
+      "point_multiply"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0xc0be7f2` depends on secrets",
+      "address": 202106838,
+      "witness": "false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0",
+      "symbol": "point_double",
+      "symbol_offset": 70,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 100
+     }
+    },
+    {
+     "name": "point_multiply",
+     "address": "0xc0bf0e0",
+     "claim": "violation",
+     "note": "not constant time, checked for the secrets of caller scalar_multiply, tc_ecdh_multiply too",
+     "checked_for": [
+      "scalar_multiply",
+      "tc_ecdh_multiply"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0xc0bf1a2` depends on secrets",
+      "address": 202109190,
+      "witness": "true with secret ret0:bn_is_less = 0x0; false with secret ret0:bn_is_less = 0x1",
+      "symbol": "point_multiply",
+      "symbol_offset": 38,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 416
+     }
+    },
+    {
+     "name": "point_set_infinity",
+     "address": "0xc0be71c",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller point_add, point_double, point_multiply",
+     "checked_for": [
+      "point_add",
+      "point_double",
+      "point_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "point_is_infinity",
+     "address": "0xc0be754",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add, point_double",
+     "checked_for": [
+      "point_add",
+      "point_double"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0xc0be776` depends on secrets",
+      "address": 202106726,
+      "witness": "false with secret ret0:bn_is_zero = 0x1; true with secret ret0:bn_is_zero = 0x0",
+      "symbol": "point_is_infinity",
+      "symbol_offset": 18,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 147
+     }
+    },
+    {
+     "name": "point_is_equal",
+     "address": "0xc0be93c",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add",
+     "checked_for": [
+      "point_add"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0xc0be964` depends on secrets",
+      "address": 202107216,
+      "witness": "false with secret ret0:bn_is_equal = 0x1; true with secret ret0:bn_is_equal = 0x0",
+      "symbol": "point_is_equal",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 152
+     }
+    },
+    {
+     "name": "point_is_negative_of",
+     "address": "0xc0be980",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add",
+     "checked_for": [
+      "point_add"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `cbnz r0, 0xc0be9aa` depends on secrets",
+      "address": 202107284,
+      "witness": "false with secret ret0:bn_is_equal = 0x0; true with secret ret0:bn_is_equal = 0x1",
+      "symbol": "point_is_negative_of",
+      "symbol_offset": 20,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 159
+     }
+    },
+    {
      "name": "scalar_multiply",
      "address": "0xc0bf2e4",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "tc_ecdsa_get_public_key33",
-      "tc_ecdsa_get_public_key65"
+      "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest"
      ],
      "violation": null
     },
@@ -4100,18 +4555,28 @@
      "violation": null
     },
     {
+     "name": "rng_fill_buffer",
+     "address": "0xc0b680a",
+     "claim": "proved",
+     "note": "constant time, checked for caller random_buffer",
+     "checked_for": [
+      "random_buffer"
+     ],
+     "violation": null
+    },
+    {
      "name": "ed25519_publickey",
      "address": "0xc0c3914",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
     {
      "name": "ed25519_publickey_ext",
      "address": "0xc0c38a8",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ed25519_publickey, ed25519_publickey_keccak",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "ed25519_publickey",
       "ed25519_publickey_keccak"
@@ -4121,16 +4586,16 @@
     {
      "name": "ed25519_sign",
      "address": "0xc0c3768",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
     {
      "name": "ed25519_sign_ext",
      "address": "0xc0c3620",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller ed25519_sign too",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "ed25519_sign"
      ],
@@ -4139,16 +4604,16 @@
     {
      "name": "curve25519_scalarmult",
      "address": "0xc0c3ba8",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
     {
      "name": "curve25519_scalarmult_basepoint",
      "address": "0xc0c3ab4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
@@ -4172,16 +4637,22 @@
      "name": "memzero",
      "address": "0xc0c6378",
      "claim": "proved",
-     "note": "constant time, checked for the secrets of caller curve25519_scalarmult, curve25519_scalarmult_basepoint, ed25519_cosi_sign, ed25519_publickey, ed25519_publickey_keccak, ed25519_sign, ed25519_sign_ext_keccak, ed25519_sign_keccak, generate_k_rfc6979, hmac_drbg_init, hmac_sha256_Init, hmac_sha512_Final, hmac_sha512_Init, init_rfc6979, keccak_Final, sha256_Final, sha256_Init, sha3_512_Init, sha512_Final, sha512_Init, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, update_k, zkp_bip340_get_public_key, zkp_bip340_sign_digest, zkp_ecdh_multiply, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65, zkp_ecdsa_sign_digest too",
+     "note": "constant time, checked for the secrets of caller bn_mod, bn_multiply, curve25519_scalarmult, curve25519_scalarmult_basepoint, ed25519_cosi_sign, ed25519_publickey, ed25519_publickey_ext, ed25519_publickey_keccak, ed25519_sign, ed25519_sign_ext, ed25519_sign_ext_keccak, ed25519_sign_keccak, ge25519_scalarmult, ge25519_set_neutral, generate_k_rfc6979, hmac_drbg_init, hmac_sha256_Init, hmac_sha512_Final, hmac_sha512_Init, init_rfc6979, keccak_Final, point_multiply, sha256_Final, sha256_Init, sha256_Init_ex, sha3_512_Init, sha512_Final, sha512_Init, tc_ecdh_multiply, tc_ecdsa_get_public_key33, tc_ecdsa_get_public_key65, tc_ecdsa_sign_digest (before unchecked indirect calls), update_k, zkp_bip340_get_public_key, zkp_bip340_sign_digest, zkp_bip340_tweak_private_key, zkp_ecdh_multiply, zkp_ecdsa_get_public_key33, zkp_ecdsa_get_public_key65, zkp_ecdsa_sign_digest (before unchecked indirect calls) too",
      "checked_for": [
+      "bn_mod",
+      "bn_multiply",
       "curve25519_scalarmult",
       "curve25519_scalarmult_basepoint",
       "ed25519_cosi_sign",
       "ed25519_publickey",
+      "ed25519_publickey_ext",
       "ed25519_publickey_keccak",
       "ed25519_sign",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak",
       "ed25519_sign_keccak",
+      "ge25519_scalarmult",
+      "ge25519_set_neutral",
       "generate_k_rfc6979",
       "hmac_drbg_init",
       "hmac_sha256_Init",
@@ -4189,21 +4660,35 @@
       "hmac_sha512_Init",
       "init_rfc6979",
       "keccak_Final",
+      "point_multiply",
       "sha256_Final",
       "sha256_Init",
+      "sha256_Init_ex",
       "sha3_512_Init",
       "sha512_Final",
       "sha512_Init",
       "tc_ecdh_multiply",
       "tc_ecdsa_get_public_key33",
       "tc_ecdsa_get_public_key65",
+      "tc_ecdsa_sign_digest",
       "update_k",
       "zkp_bip340_get_public_key",
       "zkp_bip340_sign_digest",
+      "zkp_bip340_tweak_private_key",
       "zkp_ecdh_multiply",
       "zkp_ecdsa_get_public_key33",
       "zkp_ecdsa_get_public_key65",
       "zkp_ecdsa_sign_digest"
+     ],
+     "violation": null
+    },
+    {
+     "name": "random_buffer",
+     "address": "0xc0b6ea4",
+     "claim": "proved",
+     "note": "constant time, checked for caller generate_k_random",
+     "checked_for": [
+      "generate_k_random"
      ],
      "violation": null
     },
@@ -4276,7 +4761,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0xc0b87ee` depends on secrets",
       "address": 202082278,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x80)",
+      "witness": "false with secret cx[240] = 0xc0; true with secret cx[240] = 0xa0 (public: cx = 0x80)",
       "symbol": "aes_encrypt",
       "symbol_offset": 26,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aescrypt.c",
@@ -4342,7 +4827,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0xc0b8ae0` depends on secrets",
       "address": 202083032,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x84)",
+      "witness": "false with secret cx[240] = 0xc0; true with secret cx[240] = 0xa0 (public: cx = 0x80)",
       "symbol": "aes_decrypt",
       "symbol_offset": 28,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/aes/aescrypt.c",
@@ -4390,10 +4875,28 @@
      "violation": null
     },
     {
+     "name": "bn_multiply_reduce_step",
+     "address": "0xc0ba128",
+     "claim": "violation",
+     "note": "not constant time, checked for caller bn_reduce",
+     "checked_for": [
+      "bn_reduce"
+     ],
+     "violation": {
+      "reason": "`umull r3, r9, r0, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
+      "address": 202088796,
+      "witness": "0x5800615 with secret *(u8 *)0x4fcf9b8f = 0x95, *(u32 *)0x4fcf9b90 = 0x2c002c; 0x18400680 with secret *(u8 *)0x4fcf9b8f = 0x80, *(u32 *)0x4fcf9b90 = 0xc20030 (public: res = 0x1ddfadb0, d = 0xc7bfb6f)",
+      "symbol": "bn_multiply_reduce_step",
+      "symbol_offset": 52,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c",
+      "line": 650
+     }
+    },
+    {
      "name": "hmac_sha256_Init",
      "address": "0xc0c5c10",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": null,
      "violation": null
     },
@@ -4428,8 +4931,8 @@
     {
      "name": "ed25519_publickey_keccak",
      "address": "0xc0c3160",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
@@ -4492,8 +4995,8 @@
     {
      "name": "hmac_drbg_init",
      "address": "0xc0c623c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "init_rfc6979"
      ],
@@ -4502,8 +5005,8 @@
     {
      "name": "hmac_drbg_reseed",
      "address": "0xc0c61c4",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "hmac_drbg_init"
      ],
@@ -4512,8 +5015,8 @@
     {
      "name": "hmac_drbg_generate",
      "address": "0xc0c62ec",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "generate_rfc6979"
      ],
@@ -4522,16 +5025,18 @@
     {
      "name": "init_rfc6979",
      "address": "0xc0c6958",
-     "claim": "inconclusive",
-     "note": "constant time not established",
-     "checked_for": null,
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "checked_for": [
+      "tc_ecdsa_sign_digest"
+     ],
      "violation": null
     },
     {
      "name": "generate_rfc6979",
      "address": "0xc0c6a00",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "generate_k_rfc6979"
      ],
@@ -4540,9 +5045,11 @@
     {
      "name": "generate_k_rfc6979",
      "address": "0xc0c6a34",
-     "claim": "inconclusive",
-     "note": "constant time not established",
-     "checked_for": null,
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "checked_for": [
+      "tc_ecdsa_sign_digest"
+     ],
      "violation": null
     },
     {
@@ -4585,11 +5092,19 @@
      "name": "zkp_ecdsa_sign_digest",
      "address": "0xc0d3160",
      "claim": "violation",
-     "note": "not constant time",
+     "note": "not constant time, checked for the secrets of caller ecdsa_sign_digest too",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
-     "violation": null
+     "violation": {
+      "reason": "argument 1 of the call to <indirect call> depends on secrets",
+      "address": 202191376,
+      "witness": "0x4 with secret esc5:&zkp_ecdsa_sign_digest.recid#9@1+0 = 0x4; 0xc0 with secret esc5:&zkp_ecdsa_sign_digest.recid#9@1+0 = 0xc0",
+      "symbol": "zkp_ecdsa_sign_digest",
+      "symbol_offset": 176,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c",
+      "line": 255
+     }
     },
     {
      "name": "zkp_ecdh_multiply",
@@ -4598,6 +5113,65 @@
      "note": "not constant time",
      "checked_for": [
       "ecdh_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "generate_k_random",
+     "address": "0xc0be670",
+     "claim": "violation",
+     "note": "not constant time, checked for caller curve_to_jacobian, tc_ecdsa_sign_digest (before unchecked indirect calls)",
+     "checked_for": [
+      "curve_to_jacobian",
+      "tc_ecdsa_sign_digest"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc0be688` depends on secrets",
+      "address": 202106556,
+      "witness": "true with secret ret9:bn_is_zero = 0x1; false with secret ret9:bn_is_zero = 0x0",
+      "symbol": "generate_k_random",
+      "symbol_offset": 76,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 184
+     }
+    },
+    {
+     "name": "curve_to_jacobian",
+     "address": "0xc0beb5c",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "jacobian_to_curve",
+     "address": "0xc0bebe8",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "point_jacobian_add",
+     "address": "0xc0bec84",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_multiply"
+     ],
+     "violation": null
+    },
+    {
+     "name": "point_jacobian_double",
+     "address": "0xc0bef00",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "point_multiply"
      ],
      "violation": null
     },
@@ -4622,12 +5196,20 @@
     {
      "name": "tc_ecdsa_sign_digest",
      "address": "0xc0bf318",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ecdsa_sign_digest",
+     "claim": "violation",
+     "note": "not constant time, checked for caller ecdsa_sign_digest",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc0bf4f6` depends on secrets",
+      "address": 202109838,
+      "witness": "true with secret ret2:bn_is_zero = 0x1; false with secret ret2:bn_is_zero = 0x0",
+      "symbol": "tc_ecdsa_sign_digest",
+      "symbol_offset": 118,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c",
+      "line": 698
+     }
     },
     {
      "name": "tc_ecdsa_get_public_key33",
@@ -4666,12 +5248,50 @@
      }
     },
     {
+     "name": "curve25519_copy",
+     "address": "0xc0c00b0",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_full_to_pniels, ge25519_pnielsadd, ge25519_pnielsadd_p1p1",
+     "checked_for": [
+      "ge25519_full_to_pniels",
+      "ge25519_pnielsadd",
+      "ge25519_pnielsadd_p1p1"
+     ],
+     "violation": null
+    },
+    {
      "name": "curve25519_add",
      "address": "0xc0c0100",
      "claim": "proved",
-     "note": "constant time, checked for caller curve25519_scalarmult_basepoint",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller curve25519_scalarmult_basepoint, curve25519_scalarmult_donna, ge25519_double_p1p1, ge25519_full_to_pniels, ge25519_pnielsadd, ge25519_pnielsadd_p1p1",
      "checked_for": [
-      "curve25519_scalarmult_basepoint"
+      "curve25519_scalarmult_basepoint",
+      "curve25519_scalarmult_donna",
+      "ge25519_double_p1p1",
+      "ge25519_full_to_pniels",
+      "ge25519_pnielsadd",
+      "ge25519_pnielsadd_p1p1"
+     ],
+     "violation": null
+    },
+    {
+     "name": "curve25519_add_after_basic",
+     "address": "0xc0c0178",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_pnielsadd",
+     "checked_for": [
+      "ge25519_pnielsadd"
+     ],
+     "violation": null
+    },
+    {
+     "name": "curve25519_add_reduce",
+     "address": "0xc0c0244",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_double_p1p1, ge25519_pnielsadd_p1p1",
+     "checked_for": [
+      "ge25519_double_p1p1",
+      "ge25519_pnielsadd_p1p1"
      ],
      "violation": null
     },
@@ -4679,17 +5299,61 @@
      "name": "curve25519_sub",
      "address": "0xc0c0270",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller curve25519_scalarmult_basepoint, curve25519_scalarmult_donna, ge25519_double_p1p1, ge25519_full_to_pniels, ge25519_pnielsadd, ge25519_pnielsadd_p1p1",
+     "checked_for": [
+      "curve25519_scalarmult_basepoint",
+      "curve25519_scalarmult_donna",
+      "ge25519_double_p1p1",
+      "ge25519_full_to_pniels",
+      "ge25519_pnielsadd",
+      "ge25519_pnielsadd_p1p1"
+     ],
+     "violation": null
+    },
+    {
+     "name": "curve25519_scalar_product",
+     "address": "0xc0c0344",
+     "claim": "violation",
+     "note": "not constant time, checked for caller curve25519_scalarmult_donna",
+     "checked_for": [
+      "curve25519_scalarmult_donna"
+     ],
+     "violation": {
+      "reason": "`umull r3, r5, r2, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
+      "address": 202113874,
+      "witness": "0x8000000 with secret *(u32 *)0x7fffffec = 0x8000000; 0x4000000 with secret *(u32 *)0x7fffffec = 0x4000000 (public: in = 0x7fffffec)",
+      "symbol": "curve25519_scalar_product",
+      "symbol_offset": 14,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.c",
+      "line": 98
+     }
+    },
+    {
+     "name": "curve25519_sub_after_basic",
+     "address": "0xc0c0438",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_double_p1p1, ge25519_pnielsadd",
+     "checked_for": [
+      "ge25519_double_p1p1",
+      "ge25519_pnielsadd"
+     ],
      "violation": null
     },
     {
      "name": "curve25519_mul",
      "address": "0xc0c0638",
      "claim": "violation",
-     "note": "not constant time, checked for caller ge25519_pack",
+     "note": "not constant time, checked for caller curve25519_scalarmult_basepoint, curve25519_scalarmult_donna, ge25519_full_to_pniels, ge25519_p1p1_to_full, ge25519_p1p1_to_partial, ge25519_pack, ge25519_pnielsadd, ge25519_pnielsadd_p1p1, ge25519_scalarmult",
      "checked_for": [
-      "ge25519_pack"
+      "curve25519_scalarmult_basepoint",
+      "curve25519_scalarmult_donna",
+      "ge25519_full_to_pniels",
+      "ge25519_p1p1_to_full",
+      "ge25519_p1p1_to_partial",
+      "ge25519_pack",
+      "ge25519_pnielsadd",
+      "ge25519_pnielsadd_p1p1",
+      "ge25519_scalarmult"
      ],
      "violation": {
       "reason": "`umull r1, r4, r2, r10` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
@@ -4702,12 +5366,43 @@
      }
     },
     {
+     "name": "curve25519_square",
+     "address": "0xc0c0ad8",
+     "claim": "violation",
+     "note": "not constant time, checked for caller curve25519_scalarmult_donna, ge25519_double_p1p1",
+     "checked_for": [
+      "curve25519_scalarmult_donna",
+      "ge25519_double_p1p1"
+     ],
+     "violation": {
+      "reason": "`umull r2, r1, r3, r10` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
+      "address": 202115866,
+      "witness": "0x80000000 with secret *(u32 *)0x800091c = 0x40000000; 0x7ffffffe with secret *(u32 *)0x800091c = 0x3fffffff (public: in = 0x8000918)",
+      "symbol": "curve25519_square",
+      "symbol_offset": 66,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.c",
+      "line": 285
+     }
+    },
+    {
      "name": "curve25519_contract",
      "address": "0xc0c116c",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_pack",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller curve25519_scalarmult_basepoint, ge25519_pack",
      "checked_for": [
+      "curve25519_scalarmult_basepoint",
       "ge25519_pack"
+     ],
+     "violation": null
+    },
+    {
+     "name": "curve25519_swap_conditional",
+     "address": "0xc0c1408",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller curve25519_scalarmult_donna, ge25519_pnielsadd_p1p1",
+     "checked_for": [
+      "curve25519_scalarmult_donna",
+      "ge25519_pnielsadd_p1p1"
      ],
      "violation": null
     },
@@ -4715,14 +5410,15 @@
      "name": "curve25519_recip",
      "address": "0xc0c1a18",
      "claim": "violation",
-     "note": "not constant time, checked for caller ge25519_pack",
+     "note": "not constant time, checked for caller curve25519_scalarmult_basepoint, ge25519_pack",
      "checked_for": [
+      "curve25519_scalarmult_basepoint",
       "ge25519_pack"
      ],
      "violation": {
       "reason": "`umull r2, r1, r3, r9` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
       "address": 202116632,
-      "witness": "0x820a88 with secret *(u32 *)0x4dfdded4 = 0x410544; 0x310464 with secret *(u32 *)0x4dfdded4 = 0x188232 (public: z = 0x4dfdded0)",
+      "witness": "0xe0200900 with secret *(u32 *)0xe379ebfc = 0x70100480; 0x5c048e with secret *(u32 *)0xe379ebfc = 0x2e0247 (public: z = 0xe379ebf8)",
       "symbol": "curve25519_square_times",
       "symbol_offset": 76,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ed25519-donna/curve25519-donna-32bit.c",
@@ -4761,9 +5457,10 @@
      "name": "add256_modm",
      "address": "0xc0c434c",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ed25519_cosi_sign, ed25519_sign_ext_keccak",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ed25519_cosi_sign, ed25519_sign_ext, ed25519_sign_ext_keccak",
      "checked_for": [
       "ed25519_cosi_sign",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
      ],
      "violation": null
@@ -4772,9 +5469,10 @@
      "name": "mul256_modm",
      "address": "0xc0c44e8",
      "claim": "violation",
-     "note": "not constant time, checked for caller ed25519_cosi_sign, ed25519_sign_ext_keccak",
+     "note": "not constant time, checked for caller ed25519_cosi_sign, ed25519_sign_ext, ed25519_sign_ext_keccak",
      "checked_for": [
       "ed25519_cosi_sign",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
      ],
      "violation": {
@@ -4794,6 +5492,8 @@
      "note": "not constant time",
      "checked_for": [
       "ed25519_cosi_sign",
+      "ed25519_publickey_ext",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
      ],
      "violation": null
@@ -4823,10 +5523,105 @@
      "name": "contract256_modm",
      "address": "0xc0c4c1c",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ed25519_cosi_sign, ed25519_sign_ext_keccak",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ed25519_cosi_sign, ed25519_sign_ext, ed25519_sign_ext_keccak",
      "checked_for": [
       "ed25519_cosi_sign",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
+     ],
+     "violation": null
+    },
+    {
+     "name": "contract256_window4_modm",
+     "address": "0xc0c4cd0",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_scalarmult",
+     "checked_for": [
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_p1p1_to_partial",
+     "address": "0xc0c1d88",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_double_partial",
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_p1p1_to_full",
+     "address": "0xc0c1ddc",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_double",
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_full_to_pniels",
+     "address": "0xc0c1e40",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_double_p1p1",
+     "address": "0xc0c1ea4",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_double",
+      "ge25519_double_partial",
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_pnielsadd_p1p1",
+     "address": "0xc0c2048",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_double_partial",
+     "address": "0xc0c2168",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_double",
+     "address": "0xc0c21b0",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_pnielsadd",
+     "address": "0xc0c21f8",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "ge25519_scalarmult"
      ],
      "violation": null
     },
@@ -4836,15 +5631,27 @@
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
+      "ed25519_publickey_ext",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_set_neutral",
+     "address": "0xc0c2574",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ge25519_scalarmult",
+     "checked_for": [
+      "ge25519_scalarmult"
      ],
      "violation": null
     },
     {
      "name": "ge25519_scalarmult",
      "address": "0xc0c29b4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ge25519_scalarmult_base_wrapper",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "ge25519_scalarmult_base_wrapper"
      ],
@@ -4853,10 +5660,12 @@
     {
      "name": "ge25519_scalarmult_base_wrapper",
      "address": "0xc0c3074",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "curve25519_scalarmult_basepoint",
+      "ed25519_publickey_ext",
+      "ed25519_sign_ext",
       "ed25519_sign_ext_keccak"
      ],
      "violation": null
@@ -4864,10 +5673,20 @@
     {
      "name": "curve25519_scalarmult_donna",
      "address": "0xc0c1b80",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller curve25519_scalarmult",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "curve25519_scalarmult"
+     ],
+     "violation": null
+    },
+    {
+     "name": "ge25519_move_conditional_pniels_array",
+     "address": "0xc0c2900",
+     "claim": "inconclusive",
+     "note": "constant time not checked (no completed path)",
+     "checked_for": [
+      "ge25519_scalarmult"
      ],
      "violation": null
     },
@@ -4905,8 +5724,8 @@
     {
      "name": "update_k",
      "address": "0xc0c608c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "hmac_drbg_generate",
       "hmac_drbg_reseed"
@@ -4916,8 +5735,8 @@
     {
      "name": "update_v",
      "address": "0xc0c6048",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_drbg_generate, hmac_drbg_reseed",
      "checked_for": [
       "hmac_drbg_generate",
       "hmac_drbg_reseed"
@@ -4928,7 +5747,7 @@
      "name": "sha3_process_block",
      "address": "0xc0c7fa8",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller keccak_Final, sha3_Update",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
       "keccak_Final",
       "sha3_Update"
@@ -4938,27 +5757,39 @@
     {
      "name": "secp256k1_callback_call",
      "address": "0xc0cad78",
-     "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_pubkey_serialize, secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_keypair_load, secp256k1_keypair_xonly_pub, secp256k1_pubkey_load, secp256k1_xonly_pubkey_from_pubkey, secp256k1_xonly_pubkey_serialize",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ec_pubkey_serialize, secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_ecdsa_sign_recoverable, secp256k1_keypair_load, secp256k1_keypair_sec, secp256k1_keypair_xonly_pub, secp256k1_keypair_xonly_tweak_add, secp256k1_pubkey_load, secp256k1_xonly_pubkey_from_pubkey, secp256k1_xonly_pubkey_serialize",
      "checked_for": [
       "secp256k1_ec_pubkey_serialize",
       "secp256k1_ecdsa_recoverable_signature_serialize_compact",
+      "secp256k1_ecdsa_sign_recoverable",
       "secp256k1_keypair_load",
+      "secp256k1_keypair_sec",
       "secp256k1_keypair_xonly_pub",
+      "secp256k1_keypair_xonly_tweak_add",
       "secp256k1_pubkey_load",
       "secp256k1_xonly_pubkey_from_pubkey",
       "secp256k1_xonly_pubkey_serialize"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the address of a 4-byte load depends on secrets",
+      "address": 202157466,
+      "witness": "0x4 with secret cb = 0x4; 0x0 with secret cb = 0x0",
+      "symbol": "secp256k1_callback_call",
+      "symbol_offset": 34,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/util.h",
+      "line": 93
+     }
     },
     {
      "name": "secp256k1_memczero",
      "address": "0xc0cadac",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create, secp256k1_keypair_create",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create, secp256k1_keypair_create, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_pubkey_create",
-      "secp256k1_keypair_create"
+      "secp256k1_keypair_create",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
     },
@@ -4966,14 +5797,28 @@
      "name": "secp256k1_memzero_explicit",
      "address": "0xc0cf5e8",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ecdh_hash_function_sha256, nonce_function_bip340, secp256k1_ec_pubkey_create_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner, secp256k1_scalar_clear",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ecdh_hash_function_sha256, nonce_function_bip340, nonce_function_rfc6979, secp256k1_ec_pubkey_create_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_hmac_sha256_finalize, secp256k1_rfc6979_hmac_sha256_initialize, secp256k1_scalar_clear, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "ecdh_hash_function_sha256",
       "nonce_function_bip340",
+      "nonce_function_rfc6979",
       "secp256k1_ec_pubkey_create_helper",
       "secp256k1_ecdh",
       "secp256k1_ecdsa_sign_inner",
-      "secp256k1_scalar_clear"
+      "secp256k1_hmac_sha256_finalize",
+      "secp256k1_rfc6979_hmac_sha256_initialize",
+      "secp256k1_scalar_clear",
+      "secp256k1_schnorrsig_sign_internal"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_memcmp_var",
+     "address": "0xc0cade8",
+     "claim": "inconclusive",
+     "note": "constant time not checked: the binary differs from the source as verified alone, for the secrets of caller nonce_function_bip340",
+     "checked_for": [
+      "nonce_function_bip340"
      ],
      "violation": null
     },
@@ -4981,9 +5826,11 @@
      "name": "secp256k1_read_be32",
      "address": "0xc0cae20",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_scalar_set_b32",
+     "note": "constant time, checked for caller nonce_function_rfc6979, secp256k1_scalar_set_b32, secp256k1_sha256_write",
      "checked_for": [
-      "secp256k1_scalar_set_b32"
+      "nonce_function_rfc6979",
+      "secp256k1_scalar_set_b32",
+      "secp256k1_sha256_write"
      ],
      "violation": null
     },
@@ -5001,11 +5848,22 @@
      "name": "secp256k1_fe_impl_normalize",
      "address": "0xc0cb38c",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ecdh (before unchecked indirect calls), secp256k1_ge_set_gej, secp256k1_ge_to_bytes",
+     "note": "constant time, checked for caller secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_ge_set_gej, secp256k1_ge_to_bytes",
      "checked_for": [
       "secp256k1_ecdh",
+      "secp256k1_ecdsa_sign_inner",
       "secp256k1_ge_set_gej",
       "secp256k1_ge_to_bytes"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_fe_impl_normalize_weak",
+     "address": "0xc0cb4dc",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecmult_const",
+     "checked_for": [
+      "secp256k1_ecmult_const"
      ],
      "violation": null
     },
@@ -5013,9 +5871,10 @@
      "name": "secp256k1_fe_impl_normalize_var",
      "address": "0xc0cb58c",
      "claim": "violation",
-     "note": "not constant time, checked for caller secp256k1_ec_pubkey_serialize",
+     "note": "not constant time, checked for caller secp256k1_ec_pubkey_serialize, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
-      "secp256k1_ec_pubkey_serialize"
+      "secp256k1_ec_pubkey_serialize",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": {
       "reason": "the condition of the branch `beq 0xc0cb6a2` depends on secrets",
@@ -5028,12 +5887,21 @@
      }
     },
     {
+     "name": "secp256k1_fe_impl_normalizes_to_zero",
+     "address": "0xc0cb6d8",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_gej_add_ge",
+     "checked_for": [
+      "secp256k1_gej_add_ge"
+     ],
+     "violation": null
+    },
+    {
      "name": "secp256k1_fe_impl_set_int",
      "address": "0xc0cb888",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ecmult, secp256k1_ge_set_gej, secp256k1_gej_set_ge, secp256k1_gej_set_infinity",
+     "note": "constant time, checked for caller secp256k1_ge_set_gej, secp256k1_gej_set_ge, secp256k1_gej_set_infinity",
      "checked_for": [
-      "secp256k1_ecmult",
       "secp256k1_ge_set_gej",
       "secp256k1_gej_set_ge",
       "secp256k1_gej_set_infinity"
@@ -5043,11 +5911,12 @@
     {
      "name": "secp256k1_fe_impl_get_b32",
      "address": "0xc0cba70",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_serialize, secp256k1_ecdh (before unchecked indirect calls), secp256k1_schnorrsig_sign_internal (before unchecked indirect calls), secp256k1_xonly_pubkey_serialize",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_serialize, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_schnorrsig_sign_internal (before unchecked indirect calls), secp256k1_xonly_pubkey_serialize",
      "checked_for": [
       "secp256k1_ec_pubkey_serialize",
       "secp256k1_ecdh",
+      "secp256k1_ecdsa_sign_inner",
       "secp256k1_schnorrsig_sign_internal",
       "secp256k1_xonly_pubkey_serialize"
      ],
@@ -5057,9 +5926,34 @@
      "name": "secp256k1_fe_impl_negate_unchecked",
      "address": "0xc0cbb88",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_extrakeys_ge_even_y",
+     "note": "constant time, checked for caller secp256k1_ecmult_const, secp256k1_ecmult_gen, secp256k1_extrakeys_ge_even_y, secp256k1_gej_add_ge",
      "checked_for": [
-      "secp256k1_extrakeys_ge_even_y"
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen",
+      "secp256k1_extrakeys_ge_even_y",
+      "secp256k1_gej_add_ge"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_fe_impl_mul_int_unchecked",
+     "address": "0xc0cbc18",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_gej_add_ge, secp256k1_gej_double",
+     "checked_for": [
+      "secp256k1_gej_add_ge",
+      "secp256k1_gej_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_fe_impl_add",
+     "address": "0xc0cbc7c",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_gej_add_ge, secp256k1_gej_double",
+     "checked_for": [
+      "secp256k1_gej_add_ge",
+      "secp256k1_gej_double"
      ],
      "violation": null
     },
@@ -5084,21 +5978,46 @@
      "violation": null
     },
     {
-     "name": "secp256k1_modinv32",
-     "address": "0xc0cb1dc",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller secp256k1_ge_set_gej",
+     "name": "secp256k1_fe_storage_cmov",
+     "address": "0xc0cbe90",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecmult_gen",
      "checked_for": [
-      "secp256k1_ge_set_gej"
+      "secp256k1_ecmult_gen"
      ],
      "violation": null
     },
     {
-     "name": "secp256k1_modinv32_update_de_30",
-     "address": "0xc0cb0b0",
+     "name": "secp256k1_fe_impl_cmov",
+     "address": "0xc0cbcf4",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecmult_const, secp256k1_ecmult_gen",
+     "checked_for": [
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_fe_impl_half",
+     "address": "0xc0cbd9c",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_gej_add_ge, secp256k1_gej_double",
+     "checked_for": [
+      "secp256k1_gej_add_ge",
+      "secp256k1_gej_double"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_modinv32",
+     "address": "0xc0cb1dc",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
-     "checked_for": null,
+     "note": "constant time not checked (no completed path)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_ge_set_gej"
+     ],
      "violation": null
     },
     {
@@ -5125,13 +6044,26 @@
      "name": "secp256k1_scalar_clear",
      "address": "0xc0cf668",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_pubkey_create, secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner, secp256k1_keypair_create, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "note": "constant time, checked for caller secp256k1_ec_pubkey_create, secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_ecmult_gen, secp256k1_keypair_create, secp256k1_keypair_xonly_tweak_add, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls), for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
      "checked_for": [
       "secp256k1_ec_pubkey_create",
       "secp256k1_ec_seckey_tweak_add_helper",
       "secp256k1_ecdh",
       "secp256k1_ecdsa_sign_inner",
-      "secp256k1_keypair_create"
+      "secp256k1_ecmult_gen",
+      "secp256k1_keypair_create",
+      "secp256k1_keypair_xonly_tweak_add",
+      "secp256k1_schnorrsig_sign_internal"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_get_bits_var",
+     "address": "0xc0cc1d4",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecmult_const",
+     "checked_for": [
+      "secp256k1_ecmult_const"
      ],
      "violation": null
     },
@@ -5139,8 +6071,9 @@
      "name": "secp256k1_scalar_set_b32",
      "address": "0xc0cc3c8",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_tweak_add_helper, secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner, secp256k1_scalar_set_b32_seckey, secp256k1_schnorrsig_challenge, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller nonce_function_rfc6979, secp256k1_ec_pubkey_tweak_add_helper, secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_scalar_set_b32_seckey, secp256k1_schnorrsig_challenge, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
+      "nonce_function_rfc6979",
       "secp256k1_ec_pubkey_tweak_add_helper",
       "secp256k1_ec_seckey_tweak_add_helper",
       "secp256k1_ecdh",
@@ -5155,7 +6088,7 @@
      "name": "secp256k1_scalar_set_b32_seckey",
      "address": "0xc0cd428",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ecdsa_sign_inner, secp256k1_keypair_load",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_keypair_load",
      "checked_for": [
       "secp256k1_ec_pubkey_create_helper",
       "secp256k1_ecdsa_sign_inner",
@@ -5167,10 +6100,12 @@
      "name": "secp256k1_scalar_get_b32",
      "address": "0xc0cc454",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_keypair_create, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller nonce_function_rfc6979, secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_keypair_create, secp256k1_keypair_xonly_tweak_add, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
+      "nonce_function_rfc6979",
       "secp256k1_ecdsa_recoverable_signature_serialize_compact",
       "secp256k1_keypair_create",
+      "secp256k1_keypair_xonly_tweak_add",
       "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
@@ -5179,8 +6114,12 @@
      "name": "secp256k1_scalar_mul",
      "address": "0xc0ccc50",
      "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
+     "note": "not constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_scalar_split_lambda, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_scalar_split_lambda",
+      "secp256k1_schnorrsig_sign_internal"
+     ],
      "violation": {
       "reason": "`umull r2, r4, r7, r0` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
       "address": 202165364,
@@ -5195,8 +6134,11 @@
      "name": "secp256k1_scalar_negate",
      "address": "0xc0cc518",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "note": "constant time, checked for caller secp256k1_ecmult, secp256k1_keypair_xonly_tweak_add, secp256k1_scalar_split_lambda, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
+      "secp256k1_ecmult",
+      "secp256k1_keypair_xonly_tweak_add",
+      "secp256k1_scalar_split_lambda",
       "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
@@ -5205,10 +6147,11 @@
      "name": "secp256k1_scalar_is_zero",
      "address": "0xc0cc4cc",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecmult, secp256k1_scalar_negate, secp256k1_scalar_set_b32_seckey, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_ecmult, secp256k1_scalar_negate, secp256k1_scalar_set_b32_seckey, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_seckey_tweak_add_helper",
       "secp256k1_ecdh",
+      "secp256k1_ecdsa_sign_inner",
       "secp256k1_ecmult",
       "secp256k1_scalar_negate",
       "secp256k1_scalar_set_b32_seckey",
@@ -5220,19 +6163,33 @@
      "name": "secp256k1_scalar_is_high",
      "address": "0xc0cc624",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_split_lambda",
+     "address": "0xc0d0b08",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "secp256k1_ecmult",
+      "secp256k1_ecmult_const"
+     ],
      "violation": null
     },
     {
      "name": "secp256k1_scalar_cmov",
      "address": "0xc0cd27c",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner",
+     "note": "constant time, checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_pubkey_create_helper",
       "secp256k1_ecdh",
-      "secp256k1_ecdsa_sign_inner"
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
     },
@@ -5240,10 +6197,14 @@
      "name": "secp256k1_scalar_check_overflow",
      "address": "0xc0cc234",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_scalar_set_b32",
+     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_ecmult_const, secp256k1_ecmult_gen, secp256k1_scalar_set_b32, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_seckey_tweak_add_helper",
-      "secp256k1_scalar_set_b32"
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen",
+      "secp256k1_scalar_set_b32",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
     },
@@ -5251,10 +6212,14 @@
      "name": "secp256k1_scalar_reduce",
      "address": "0xc0cc318",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_scalar_set_b32",
+     "note": "constant time, checked for caller secp256k1_ec_seckey_tweak_add_helper, secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_ecmult_const, secp256k1_ecmult_gen, secp256k1_scalar_set_b32, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_seckey_tweak_add_helper",
-      "secp256k1_scalar_set_b32"
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen",
+      "secp256k1_scalar_set_b32",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
     },
@@ -5262,9 +6227,10 @@
      "name": "secp256k1_scalar_mul_512",
      "address": "0xc0cc6fc",
      "claim": "violation",
-     "note": "not constant time, checked for caller secp256k1_scalar_mul",
+     "note": "not constant time, checked for caller secp256k1_scalar_mul, secp256k1_scalar_split_lambda",
      "checked_for": [
-      "secp256k1_scalar_mul"
+      "secp256k1_scalar_mul",
+      "secp256k1_scalar_split_lambda"
      ],
      "violation": {
       "reason": "`umull r3, r4, r3, r4` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed",
@@ -5280,27 +6246,43 @@
      "name": "secp256k1_scalar_from_signed30",
      "address": "0xc0cd30c",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
      "violation": null
     },
     {
      "name": "secp256k1_scalar_to_signed30",
      "address": "0xc0cd38c",
      "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_ge_set_xy",
+     "address": "0xc0cd468",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecmult_const",
+     "checked_for": [
+      "secp256k1_ecmult_const"
+     ],
      "violation": null
     },
     {
      "name": "secp256k1_ge_set_gej",
      "address": "0xc0cfa34",
      "claim": "violation",
-     "note": "not constant time, checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ec_pubkey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls)",
+     "note": "not constant time, checked for caller secp256k1_ec_pubkey_create_helper, secp256k1_ec_pubkey_tweak_add_helper, secp256k1_ecdh (before unchecked indirect calls), secp256k1_ecdsa_sign_inner (before unchecked indirect calls), secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ec_pubkey_create_helper",
       "secp256k1_ec_pubkey_tweak_add_helper",
-      "secp256k1_ecdh"
+      "secp256k1_ecdh",
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": {
       "reason": "the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that",
@@ -5326,30 +6308,91 @@
      "name": "secp256k1_gej_set_ge",
      "address": "0xc0cd504",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ec_pubkey_tweak_add_helper",
+     "note": "constant time, checked for caller secp256k1_ec_pubkey_tweak_add_helper, secp256k1_ecmult_const, secp256k1_ecmult_gen",
      "checked_for": [
-      "secp256k1_ec_pubkey_tweak_add_helper"
+      "secp256k1_ec_pubkey_tweak_add_helper",
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen"
      ],
      "violation": null
+    },
+    {
+     "name": "secp256k1_gej_double",
+     "address": "0xc0cf760",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecmult_const, secp256k1_ecmult_gen",
+     "checked_for": [
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen"
+     ],
+     "violation": {
+      "reason": "the call to secp256k1_fe_mul_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_mul_inner is not checked as constant time for that",
+      "address": 202176384,
+      "witness": "any input",
+      "symbol": "secp256k1_gej_double",
+      "symbol_offset": 32,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h",
+      "line": 1007
+     }
+    },
+    {
+     "name": "secp256k1_gej_add_ge",
+     "address": "0xc0cf818",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecmult_const, secp256k1_ecmult_gen",
+     "checked_for": [
+      "secp256k1_ecmult_const",
+      "secp256k1_ecmult_gen"
+     ],
+     "violation": {
+      "reason": "the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that",
+      "address": 202176574,
+      "witness": "any input",
+      "symbol": "secp256k1_gej_add_ge",
+      "symbol_offset": 38,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h",
+      "line": 1011
+     }
     },
     {
      "name": "secp256k1_ge_from_storage",
      "address": "0xc0cd568",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_pubkey_load",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ecmult_gen, secp256k1_pubkey_load",
      "checked_for": [
+      "secp256k1_ecmult_gen",
       "secp256k1_pubkey_load"
      ],
      "violation": null
     },
     {
+     "name": "secp256k1_gej_rescale",
+     "address": "0xc0cf700",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecmult_gen",
+     "checked_for": [
+      "secp256k1_ecmult_gen"
+     ],
+     "violation": {
+      "reason": "the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that",
+      "address": 202176280,
+      "witness": "any input",
+      "symbol": "secp256k1_gej_rescale",
+      "symbol_offset": 24,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h",
+      "line": 1011
+     }
+    },
+    {
      "name": "secp256k1_ge_to_bytes",
      "address": "0xc0cf434",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create, secp256k1_keypair_create, secp256k1_xonly_pubkey_from_pubkey",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ec_pubkey_create, secp256k1_keypair_create, secp256k1_keypair_xonly_pub, secp256k1_keypair_xonly_tweak_add, secp256k1_xonly_pubkey_from_pubkey",
      "checked_for": [
       "secp256k1_ec_pubkey_create",
       "secp256k1_keypair_create",
+      "secp256k1_keypair_xonly_pub",
+      "secp256k1_keypair_xonly_tweak_add",
       "secp256k1_xonly_pubkey_from_pubkey"
      ],
      "violation": null
@@ -5357,30 +6400,58 @@
     {
      "name": "secp256k1_ecmult",
      "address": "0xc0d1188",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller secp256k1_ec_pubkey_tweak_add_helper",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ec_pubkey_tweak_add_helper",
      "checked_for": [
       "secp256k1_ec_pubkey_tweak_add_helper"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `cbnz r0, 0xc0d11bc` depends on secrets",
+      "address": 202183090,
+      "witness": "true with secret ret0:secp256k1_scalar_is_zero = 0x80000000; false with secret ret0:secp256k1_scalar_is_zero = 0x0",
+      "symbol": "secp256k1_ecmult",
+      "symbol_offset": 42,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/ecmult_impl.h",
+      "line": 270
+     }
+    },
+    {
+     "name": "secp256k1_ecmult_odd_multiples_table",
+     "address": "0xc0d02a0",
+     "claim": "inconclusive",
+     "note": "constant time not checked: the binary differs from the source as verified alone, for the secrets of caller secp256k1_ecmult_const; not checked either, for the secrets it may give them: secp256k1_ge_set_xy, secp256k1_gej_add_ge_var, secp256k1_gej_double_var, secp256k1_gej_set_ge, secp256k1_fe_impl_add, secp256k1_fe_impl_negate_unchecked, secp256k1_fe_impl_normalize_weak, secp256k1_fe_impl_normalizes_to_zero_var, 7 more",
+     "checked_for": [
+      "secp256k1_ecmult_const"
      ],
      "violation": null
     },
     {
      "name": "secp256k1_ecmult_const",
      "address": "0xc0d0b9c",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only, checked for caller secp256k1_ecdh (before unchecked indirect calls), for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecdh (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ecdh"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that",
+      "address": 202179990,
+      "witness": "any input",
+      "symbol": "secp256k1_ge_table_set_globalz.part.0",
+      "symbol_offset": 74,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h",
+      "line": 1011
+     }
     },
     {
      "name": "secp256k1_ecmult_gen",
      "address": "0xc0d14c4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller secp256k1_ec_pubkey_create_helper",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
-      "secp256k1_ec_pubkey_create_helper"
+      "secp256k1_ec_pubkey_create_helper",
+      "secp256k1_ecdsa_sign_inner",
+      "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": null
     },
@@ -5388,9 +6459,11 @@
      "name": "secp256k1_sha256_initialize",
      "address": "0xc0cd5a8",
      "claim": "proved",
-     "note": "constant time, checked for caller ecdh_hash_function_sha256, secp256k1_sha256_initialize_tagged",
+     "note": "constant time, checked for caller ecdh_hash_function_sha256, nonce_function_rfc6979, secp256k1_rfc6979_hmac_sha256_initialize, secp256k1_sha256_initialize_tagged",
      "checked_for": [
       "ecdh_hash_function_sha256",
+      "nonce_function_rfc6979",
+      "secp256k1_rfc6979_hmac_sha256_initialize",
       "secp256k1_sha256_initialize_tagged"
      ],
      "violation": null
@@ -5398,11 +6471,13 @@
     {
      "name": "secp256k1_sha256_write",
      "address": "0xc0cd620",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ecdh_hash_function_sha256, nonce_function_bip340, secp256k1_schnorrsig_challenge, secp256k1_sha256_finalize, secp256k1_sha256_initialize_tagged",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction), for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ecdh_hash_function_sha256, nonce_function_bip340, secp256k1_hmac_sha256_finalize, secp256k1_rfc6979_hmac_sha256_initialize, secp256k1_schnorrsig_challenge, secp256k1_sha256_finalize, secp256k1_sha256_initialize_tagged",
      "checked_for": [
       "ecdh_hash_function_sha256",
       "nonce_function_bip340",
+      "secp256k1_hmac_sha256_finalize",
+      "secp256k1_rfc6979_hmac_sha256_initialize",
       "secp256k1_schnorrsig_challenge",
       "secp256k1_sha256_finalize",
       "secp256k1_sha256_initialize_tagged"
@@ -5412,21 +6487,43 @@
     {
      "name": "secp256k1_sha256_finalize",
      "address": "0xc0cf2a8",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction), for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller ecdh_hash_function_sha256, nonce_function_bip340, secp256k1_hmac_sha256_finalize, secp256k1_schnorrsig_challenge, secp256k1_sha256_initialize_tagged",
      "checked_for": [
       "ecdh_hash_function_sha256",
       "nonce_function_bip340",
+      "secp256k1_hmac_sha256_finalize",
       "secp256k1_schnorrsig_challenge",
       "secp256k1_sha256_initialize_tagged"
      ],
      "violation": null
     },
     {
+     "name": "secp256k1_hmac_sha256_finalize",
+     "address": "0xc0cf618",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller nonce_function_rfc6979, secp256k1_rfc6979_hmac_sha256_initialize",
+     "checked_for": [
+      "nonce_function_rfc6979",
+      "secp256k1_rfc6979_hmac_sha256_initialize"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_rfc6979_hmac_sha256_initialize",
+     "address": "0xc0d07f0",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller nonce_function_rfc6979",
+     "checked_for": [
+      "nonce_function_rfc6979"
+     ],
+     "violation": null
+    },
+    {
      "name": "secp256k1_sha256_initialize_tagged",
      "address": "0xc0cf328",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller nonce_function_bip340",
      "checked_for": [
       "nonce_function_bip340"
      ],
@@ -5457,8 +6554,10 @@
      "name": "nonce_function_rfc6979",
      "address": "0xc0d0e84",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
-     "checked_for": null,
+     "note": "constant time not checked (no completed path)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
      "violation": null
     },
     {
@@ -5470,13 +6569,13 @@
       "secp256k1_ecdsa_sign_recoverable"
      ],
      "violation": {
-      "reason": "argument 3 of the call to <indirect call> points to secret memory, and <indirect call> is not known to be constant time",
-      "address": 202184832,
-      "witness": "any input",
+      "reason": "the condition of the branch `cbnz r0, 0xc0d1898` depends on secrets",
+      "address": 202184848,
+      "witness": "false with secret ret4:secp256k1_scalar_set_b32_seckey = 0x0; true with secret ret4:secp256k1_scalar_set_b32_seckey = 0x1",
       "symbol": "secp256k1_ecdsa_sign_inner",
-      "symbol_offset": 128,
+      "symbol_offset": 144,
       "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c",
-      "line": 540
+      "line": 547
      }
     },
     {
@@ -5494,20 +6593,24 @@
      "name": "secp256k1_ec_seckey_tweak_add_helper",
      "address": "0xc0d0ab0",
      "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
-     "checked_for": null,
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_keypair_xonly_tweak_add",
+     "checked_for": [
+      "secp256k1_keypair_xonly_tweak_add"
+     ],
      "violation": null
     },
     {
      "name": "secp256k1_ec_pubkey_tweak_add_helper",
      "address": "0xc0d145c",
      "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
+     "note": "not constant time, checked for caller secp256k1_keypair_xonly_tweak_add",
+     "checked_for": [
+      "secp256k1_keypair_xonly_tweak_add"
+     ],
      "violation": {
       "reason": "the condition of the branch `cbz r3, 0xc0d1490` depends on secrets",
       "address": 202183802,
-      "witness": "false with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x1; true with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x0",
+      "witness": "true with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x0; false with secret esc0:&secp256k1_ec_pubkey_tweak_add_helper.overflow#3@1+0 = 0x1",
       "symbol": "secp256k1_ec_pubkey_tweak_add_helper",
       "symbol_offset": 30,
       "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c",
@@ -5535,8 +6638,8 @@
     {
      "name": "ecdh_hash_function_sha256",
      "address": "0xc0cf698",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_ecdh (before unchecked indirect calls)",
      "checked_for": [
       "secp256k1_ecdh"
      ],
@@ -5545,9 +6648,11 @@
     {
      "name": "secp256k1_ecdsa_recoverable_signature_serialize_compact",
      "address": "0xc0d25a4",
-     "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
-     "checked_for": null,
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "zkp_ecdsa_sign_digest"
+     ],
      "violation": null
     },
     {
@@ -5566,7 +6671,8 @@
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
-      "zkp_bip340_get_public_key"
+      "zkp_bip340_get_public_key",
+      "zkp_bip340_tweak_private_key"
      ],
      "violation": null
     },
@@ -5586,32 +6692,57 @@
      "claim": "violation",
      "note": "not constant time",
      "checked_for": [
-      "zkp_bip340_sign_digest"
+      "zkp_bip340_sign_digest",
+      "zkp_bip340_tweak_private_key"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_keypair_sec",
+     "address": "0xc0d2a7c",
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "zkp_bip340_tweak_private_key"
      ],
      "violation": null
     },
     {
      "name": "secp256k1_keypair_xonly_pub",
      "address": "0xc0d2adc",
-     "claim": "proved",
-     "note": "constant time",
-     "checked_for": null,
+     "claim": "violation",
+     "note": "not constant time",
+     "checked_for": [
+      "zkp_bip340_tweak_private_key"
+     ],
      "violation": null
     },
     {
      "name": "secp256k1_keypair_xonly_tweak_add",
      "address": "0xc0d2b58",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
-     "checked_for": null,
-     "violation": null
+     "claim": "violation",
+     "note": "not constant time, checked for the secrets of caller zkp_bip340_tweak_private_key too",
+     "checked_for": [
+      "zkp_bip340_tweak_private_key"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0xc0d2be4` depends on secrets",
+      "address": 202189776,
+      "witness": "true with secret ret3:secp256k1_ec_seckey_tweak_add_helper = 0x0; false with secret ret3:secp256k1_ec_seckey_tweak_add_helper = 0x1",
+      "symbol": "secp256k1_keypair_xonly_tweak_add",
+      "symbol_offset": 120,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h",
+      "line": 277
+     }
     },
     {
      "name": "secp256k1_extrakeys_ge_even_y",
      "address": "0xc0d001c",
      "claim": "violation",
-     "note": "not constant time, checked for caller secp256k1_xonly_pubkey_from_pubkey",
+     "note": "not constant time, checked for caller secp256k1_keypair_xonly_pub, secp256k1_keypair_xonly_tweak_add, secp256k1_xonly_pubkey_from_pubkey",
      "checked_for": [
+      "secp256k1_keypair_xonly_pub",
+      "secp256k1_keypair_xonly_tweak_add",
       "secp256k1_xonly_pubkey_from_pubkey"
      ],
      "violation": {
@@ -5628,14 +6759,16 @@
      "name": "secp256k1_keypair_load",
      "address": "0xc0cf568",
      "claim": "violation",
-     "note": "not constant time, checked for caller secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "note": "not constant time, checked for caller secp256k1_keypair_xonly_pub, secp256k1_keypair_xonly_tweak_add, secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
      "checked_for": [
+      "secp256k1_keypair_xonly_pub",
+      "secp256k1_keypair_xonly_tweak_add",
       "secp256k1_schnorrsig_sign_internal"
      ],
      "violation": {
       "reason": "the condition of the branch `cbnz r0, 0xc0cf5d2` depends on secrets",
       "address": 202175890,
-      "witness": "false with secret ret1:secp256k1_scalar_set_b32_seckey = 0x0; true with secret ret1:secp256k1_scalar_set_b32_seckey = 0x1",
+      "witness": "true with secret ret1:secp256k1_scalar_set_b32_seckey = 0x4; false with secret ret1:secp256k1_scalar_set_b32_seckey = 0x0",
       "symbol": "secp256k1_keypair_load",
       "symbol_offset": 42,
       "file": "/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h",
@@ -5665,9 +6798,11 @@
     {
      "name": "secp256k1_schnorrsig_challenge",
      "address": "0xc0cf388",
-     "claim": "inconclusive",
-     "note": "constant time not established",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller secp256k1_schnorrsig_sign_internal (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_schnorrsig_sign_internal"
+     ],
      "violation": null
     },
     {
@@ -5723,14 +6858,38 @@
     {
      "name": "zkp_bip340_tweak_private_key",
      "address": "0xc0d3a14",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0xc0d3b6e` depends on secrets",
+      "address": 202193544,
+      "witness": "true with secret ret2:secp256k1_keypair_create = 0x0; false with secret ret2:secp256k1_keypair_create = 0x1",
+      "symbol": "zkp_bip340_tweak_private_key",
+      "symbol_offset": 116,
+      "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c",
+      "line": 312
+     }
     },
     {
      "name": "memcpy",
      "address": "0xc0f746a",
+     "claim": "proved",
+     "note": "constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "memset",
+     "address": "0xc0f7482",
+     "claim": "proved",
+     "note": "constant time",
+     "checked_for": null,
+     "violation": null
+    },
+    {
+     "name": "abs",
+     "address": "0xc0f7536",
      "claim": "proved",
      "note": "constant time",
      "checked_for": null,
@@ -5750,17 +6909,18 @@
  },
  "findings": {
   "verdicts": {
-   "real-difference": 1
+   "real-difference": 1,
+   "cverif-false-alarm": 2
   },
   "ct_verdicts": {
-   "cverif-false-alarm": 159,
-   "declassified-by-design": 21,
-   "spec-too-broad": 6,
-   "timing-leak": 13
+   "cverif-false-alarm": 205,
+   "declassified-by-design": 31,
+   "spec-too-broad": 11,
+   "timing-leak": 17
   },
-  "findings": 27,
+  "findings": 29,
   "by_severity": {
-   "info": 23,
+   "info": 25,
    "low": 4
   }
  }
