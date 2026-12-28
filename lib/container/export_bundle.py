@@ -449,26 +449,65 @@ def elf_func_symbols(path):
     return out
 
 
+def elf_globals(path):
+    """(defined, undefined) global symbol names of an ELF32 object (little-endian)."""
+    import struct
+    try:
+        with open(path, "rb") as f:
+            b = f.read()
+    except OSError:
+        return set(), set()
+    if b[:4] != b"\x7fELF" or b[4] != 1:
+        return set(), set()
+    shoff, = struct.unpack_from("<I", b, 0x20)
+    shentsize, shnum, _ = struct.unpack_from("<HHH", b, 0x2E)
+    sh = [struct.unpack_from("<IIIIIIIIII", b, shoff + i * shentsize) for i in range(shnum)]
+    d, u = set(), set()
+    for _n, typ, _fl, _ad, off, size, link, _inf, _al, ent in sh:
+        if typ != 2:  # SHT_SYMTAB
+            continue
+        stroff = sh[link][4]
+        for i in range(1, size // (ent or 16)):
+            name, _v, _s, info, _o, shndx = struct.unpack_from("<IIIBBH", b, off + i * (ent or 16))
+            if info >> 4 not in (1, 2):  # GLOBAL, WEAK
+                continue
+            n = b[stroff + name:b.index(b"\0", stroff + name)].decode("utf-8", "replace")
+            (d if shndx != 0 else u).add(n)
+    return d, u
+
+
 def lto_units(link, compiles, archives, elf):
-    """The units of an -flto link: the objects on its command line and the members of the
-    archives on it (as archived), compiled with -flto, that define a function the ELF has (the
-    units are compiled with -ffat-lto-objects or not; their symbol table names their functions
-    either way). Units whose functions all went (inlined everywhere, or unused) are left out."""
+    """The units of an -flto link: the objects on its command line, and the members of the
+    archives on it (as archived) that the link pulls in, compiled with -flto (the units are
+    compiled with -ffat-lto-objects or not; their symbol table names their symbols either way).
+    A member is pulled in as the linker does it: it defines a symbol a unit already taken
+    leaves undefined, or a function the ELF has. A unit whose functions were all inlined at
+    link time is kept: its callers' code holds them, and the verifier needs their source."""
     have = elf_func_symbols(elf)
-    cands = []
+    objs, members = [], []
     for x in inputs_of(link):
         p = os.path.realpath(absp(link["directory"], x))
         if p in compiles:
-            cands.append(p)
+            objs.append(p)
         elif p in archives:
-            cands += [o for o in archives[p].values() if o in compiles]
+            members += [o for o in archives[p].values() if o in compiles]
+    syms = {o: elf_globals(o) for o in set(objs + members)}
     out = []
-    for o in cands:
-        if "-flto" not in compiles[o]["args"] or o in out:
-            continue
-        if elf_func_symbols(o) & have:
+    for o in objs:
+        if o not in out:
             out.append(o)
-    return out
+    need = set().union(*(syms[o][1] for o in out)) if out else set()
+    pending = [o for o in dict.fromkeys(members) if o not in out]
+    changed = True
+    while changed:
+        changed = False
+        for o in list(pending):
+            if syms[o][0] & need or elf_func_symbols(o) & have:
+                out.append(o)
+                pending.remove(o)
+                need |= syms[o][1]
+                changed = True
+    return [o for o in out if "-flto" in compiles[o]["args"]]
 
 
 def main():
