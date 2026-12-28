@@ -190,7 +190,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Units whose every function GCC inlined at link time are missing from the bundle",
-   "summary": "\"binary returns without calling X\" where `X` is `atca_trace` (`calib_random`, `calib_read_zone`), `atwake` (`calib_execute_command`), `calib_counter_read` (`atecc_monotonic_increments_remaining`), `calib_info` (`atecc_model`) or `pal_os_memset` (`optiga_crypt_hmac_verify`). Each `X` is defined in an `-flto` unit the link pulled in (the map lists `libcryptoauthlib.a(atca_debug.c.obj)`, `calib_counter.c.obj`, `calib_info.c.obj`, `atca_iface.c.obj`, `calib_basic.c.obj`; `optiga/pal/pal_os_memory.c.obj`) but whose functions GCC inlined everywhere, so none is left in the ELF. `lib/container/export_bundle.py` takes, for an LTO link, only the `-flto` units that define a function the ELF has, so these units are not in the bundle and cverif, without their source, expects the call (e.g. `atca_trace` is `return status;`, inlined away in `calib_random`, `0x20550`). A limitation of cverif-hww's bundle, not of the image or of cverif: the exporter should take every `-flto` unit the link reads.",
+   "summary": "\"binary returns without calling X\" where `X` is `atca_trace` (`calib_random`, `calib_read_zone`), `atwake` (`calib_execute_command`), `calib_counter_read` (`atecc_monotonic_increments_remaining`), `calib_info` (`atecc_model`) or `pal_os_memset` (`optiga_crypt_hmac_verify`). Each `X` is defined in an `-flto` unit the link pulled in (the map lists `libcryptoauthlib.a(atca_debug.c.obj)`, `calib_counter.c.obj`, `calib_info.c.obj`, `atca_iface.c.obj`, `calib_basic.c.obj`; `optiga/pal/pal_os_memory.c.obj`) but whose functions GCC inlined everywhere, so none is left in the ELF. `lib/container/export_bundle.py` takes, for an LTO link, only the `-flto` units that define a function the ELF has, so these units are not in the bundle and cverif, without their source, expects the call (e.g. `atca_trace` is `return status;`, inlined away in `calib_random`, `0x20550`). A limitation of cverif-hww's bundle, not of the image or of cverif. The exporter now takes every `-flto` unit the link reads (cverif-hww 6a048d4: 187 units, the rebuild still identical), but with them cverif 0.2.9 reads `DWORD` (FatFs) as `unsigned int` in every unit once `optiga/pal/pal.c` is among them, and 758 of 784 functions are `UNSUPPORTED` (KarpelesLab/cverif#268); the result committed here is the one with the 150-unit bundle, until that is fixed.",
    "functions": [
     "calib_random",
     "calib_read_zone",
@@ -198,7 +198,8 @@
     "atecc_monotonic_increments_remaining",
     "atecc_model",
     "optiga_crypt_hmac_verify"
-   ]
+   ],
+   "cverif_issue": 268
   },
   {
    "id": "sd-strlen-pending",
