@@ -205,6 +205,12 @@ def run_group(i, g, a, image, outdir):
         cmd += ["--cpu", image["cpu"]]
     if image.get("fpu"):
         cmd += ["--fpu", image["fpu"]]
+    gb = int(os.environ.get("HWW_MEM_GB", "96") or 0)
+    if gb > 0:
+        # cverif's own limit, under the hard one (limit_memory): it gives a function up
+        # (BOUNDED, out of memory) as memory runs short, best effort. Left at the hard limit,
+        # an allocation can fail first and the run ends with no report (Classic 1S, 0.2.8).
+        cmd += ["--memory-limit", "%dG" % (gb * 7 // 8)]
     if os.environ.get("HWW_WORK_LIMIT"):
         cmd += ["--work-limit", os.environ["HWW_WORK_LIMIT"]]
     # cverif's per-function wall-clock safety net (300 s by default) ends functions before
