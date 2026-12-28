@@ -287,7 +287,7 @@ Committed results:
 
 | target | version | cverif | mismatches |
 |---|---|---|---|
-| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2516 proved, 179 bounded, 131 inconclusive, 29 unsupported; 83.8% of code bytes, 77.7% of statements and branches (cverif 0.2.5) | 1, a cverif false alarm: a stack slot shared across `nlr_push` (not reduced); the AES-CTR `uxtb` (#204) and the `__ARM_FP` data report (#212) are fixed in 0.2.5 |
+| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2623 proved, 174 bounded, 28 inconclusive, 11 unsupported; 86.5% of code bytes, 85.2% of statements and branches (cverif 0.2.9) | 2, cverif false alarms: a stack slot shared across `nlr_push` (not reduced), and in the regex compiler an unsequenced `code[PC++] = *re` with the pattern inside `prog->bytelen` (undefined behaviour, KarpelesLab/cverif#269) |
 | [`coldcard/q1`](../../results/coldcard/q1/1.5.3Q/) | 1.5.3Q | 2532 proved, 182 bounded, 130 inconclusive, 28 unsupported; 84.6% of code bytes, 78.0% of statements and branches (cverif 0.2.5) | none; no initialised object differs |
 
 Earlier results (cverif 0.2.3 test runs, not committed):

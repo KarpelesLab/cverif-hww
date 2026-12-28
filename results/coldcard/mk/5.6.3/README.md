@@ -1,22 +1,23 @@
 # coldcard/mk 5.6.3
 
-Verified on 2026-12-21 with cverif 0.2.5.
+Verified on 2026-12-28 with cverif 0.2.9.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2516 proved, 179 bounded, 1 mismatch, 131 inconclusive, 29 unsupported |
-| code bytes proved | 924546 of 1103619 (83.8%) |
-| source statements and branches proved | 33388 of 42970 (77.7%) |
+| functions | 2623 proved, 174 bounded, 2 mismatch, 28 inconclusive, 11 unsupported |
+| code bytes proved | 954698 of 1103558 (86.5%) |
+| source statements and branches proved | 36593 of 42970 (85.2%) |
 | initialised data | 10084 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 cverif-false-alarm.
+Verdicts: 2 cverif-false-alarm.
 
+- `_compilecode` at 0x8040018: memory at return: 1-byte value stored at (r1 + mem0.32[r1] + 13): source gives 0x4f, binary gives 0x50 for r0=0x4877bfdd r1=0x4877bfdc r2=0x0 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x00 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x4877bfdc]=0xfe mem[0x4877bfdd]=0x4f (**cverif-false-alarm**, re1-unsequenced)
 - `mp_uos_dupterm_tx_strn` at 0x8045240: argument 4 of call #2 to <indirect call>: binary places local mp_uos_dupterm_tx_strn.errcode#3@1 over another local visible to the callee (**cverif-false-alarm**, dead-escaped-slot)
 
 ## Chain of evidence

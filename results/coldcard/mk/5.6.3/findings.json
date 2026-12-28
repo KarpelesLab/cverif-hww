@@ -33,7 +33,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "One run, 3-hour deadline",
-   "summary": "cverif 0.2.5 (2026-12-21): 2516 functions proved, 179 `BOUNDED`, 131 `INCONCLUSIVE`, 29 `UNSUPPORTED`, 1 mismatch(es) (`mp_uos_dupterm_tx_strn`); 83.8% of the counted code bytes, 77.7% of the C source's statements and branches; 10084 initialised-data objects compared, 0 reported. The AES-CTR assembly is proved (KarpelesLab/cverif#204 fixed) and `mp_sys_implementation_obj` matches (#212 fixed). Before: cverif 0.2.4 (2026-12-21) verified the image in one run (282 units) with a 3-hour deadline, the core given as Cortex-M4F: 2516 functions proved, 178 `BOUNDED`, 132 `INCONCLUSIVE`, 27 `UNSUPPORTED`, 3 mismatches; 84.0% of the counted code bytes, 78.6% of the C source's statements and branches; 10084 initialised-data objects compared. `UNSUPPORTED`: inline assembly (`blx` to a computed address in the board's call gate), clones whose interface cverif cannot determine (`.isra`/`.constprop`), and `half`, an object it cannot locate. The toolchain libraries (libgcc, 6 linked inputs) have no source here. The six mismatches of the cverif 0.2.3 test runs (not committed: `log1pf` and `__kernel_tanf`, contraction across statements, KarpelesLab/cverif#195; `Reset_Handler`, a weak assembly definition, #196; `mp_stack_check`, #197; `socket_setsockopt`, `mp_vfs_lookup_path`) are proved or bounded with 0.2.4. No constant-time marks are applied yet (libngu bundles libsecp256k1, which `ct/secp256k1-zkp.ct` could cover)."
+   "summary": "cverif 0.2.9 (2026-12-28): 2623 functions proved, 174 `BOUNDED`, 28 `INCONCLUSIVE`, 11 `UNSUPPORTED`, 2 mismatch(es) (`_compilecode`, `mp_uos_dupterm_tx_strn`); 86.5% of the counted code bytes, 85.2% of the C source's statements and branches; 10084 initialised-data objects compared, 0 reported. Deadline not reached (6587 s); 109 functions proved that were not with 0.2.5 (83 `INCONCLUSIVE`, 23 `BOUNDED`, 3 `UNSUPPORTED`). Before: cverif 0.2.5 (2026-12-21): 2516 functions proved, 179 `BOUNDED`, 131 `INCONCLUSIVE`, 29 `UNSUPPORTED`, 1 mismatch(es) (`mp_uos_dupterm_tx_strn`); 83.8% of the counted code bytes, 77.7% of the C source's statements and branches; 10084 initialised-data objects compared, 0 reported. The AES-CTR assembly is proved (KarpelesLab/cverif#204 fixed) and `mp_sys_implementation_obj` matches (#212 fixed). Before: cverif 0.2.4 (2026-12-21) verified the image in one run (282 units) with a 3-hour deadline, the core given as Cortex-M4F: 2516 functions proved, 178 `BOUNDED`, 132 `INCONCLUSIVE`, 27 `UNSUPPORTED`, 3 mismatches; 84.0% of the counted code bytes, 78.6% of the C source's statements and branches; 10084 initialised-data objects compared. `UNSUPPORTED`: inline assembly (`blx` to a computed address in the board's call gate), clones whose interface cverif cannot determine (`.isra`/`.constprop`), and `half`, an object it cannot locate. The toolchain libraries (libgcc, 6 linked inputs) have no source here. The six mismatches of the cverif 0.2.3 test runs (not committed: `log1pf` and `__kernel_tanf`, contraction across statements, KarpelesLab/cverif#195; `Reset_Handler`, a weak assembly definition, #196; `mp_stack_check`, #197; `socket_setsockopt`, `mp_vfs_lookup_path`) are proved or bounded with 0.2.4. No constant-time marks are applied yet (libngu bundles libsecp256k1, which `ct/secp256k1-zkp.ct` could cover)."
   },
   {
    "id": "asm-uxtb-ror",
@@ -42,7 +42,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "AES-CTR assembly: a rotated uxtb compared unequal to itself",
-   "summary": "Coldcard's AES-256-CTR is in assembly (`c-modules/aes256ctr/aes_256_ctr.s`, from Ko- and al.'s aes-armcortexm), read by cverif since 0.2.4 (its first line is a `#` comment, KarpelesLab/cverif#192). `AES_256_keyschedule` and `AES_256_encrypt_ctr` are reported at their first `uxtb` with a rotation: `line 91: uxtb r10, r9, ror #8: the binary has uxtb r10, r9, ror #8`, the same instruction. Reproduced on a 13-line example; KarpelesLab/cverif#204. With cverif 0.2.5 no longer reported (`AES_256_keyschedule`, `AES_256_encrypt_ctr`: proved).",
+   "summary": "Coldcard's AES-256-CTR is in assembly (`c-modules/aes256ctr/aes_256_ctr.s`, from Ko- and al.'s aes-armcortexm), read by cverif since 0.2.4 (its first line is a `#` comment, KarpelesLab/cverif#192). `AES_256_keyschedule` and `AES_256_encrypt_ctr` are reported at their first `uxtb` with a rotation: `line 91: uxtb r10, r9, ror #8: the binary has uxtb r10, r9, ror #8`, the same instruction. Reproduced on a 13-line example; KarpelesLab/cverif#204. With cverif 0.2.5 no longer reported (`AES_256_keyschedule`, `AES_256_encrypt_ctr`: proved). With cverif 0.2.9 no longer reported (`AES_256_keyschedule`, `AES_256_encrypt_ctr`: proved).",
    "functions": [
     "AES_256_keyschedule",
     "AES_256_encrypt_ctr"
@@ -59,6 +59,19 @@
    "summary": "`mp_uos_dupterm_tx_strn` (`extmod/uos_dupterm.c:150-172`) has, in each iteration of its loop, either the block with `int errcode` (passed to the stream's `write`) or the `nlr_buf_t nlr` pushed with `nlr_push` and popped before the iteration ends. GCC gives both the same stack slot, which is valid: the two are never alive at once. cverif reports `argument 4 of call #2 to <indirect call>: binary places local errcode over another local visible to the callee`: `nlr`'s address went into the global exception chain (`nlr_push`, an assembly routine cverif does not model) and cverif does not see that it left it. A small example with the same slot sharing and a C push/pop is proved, so the trigger is `nlr_push`'s modelling; not reduced further, not filed. The 0.2.3 test run did not report it.",
    "functions": [
     "mp_uos_dupterm_tx_strn"
+   ]
+  },
+  {
+   "id": "re1-unsequenced",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 269,
+   "title": "An unsequenced increment and read of the same byte: undefined behaviour cverif does not exclude",
+   "summary": "`_compilecode` (MicroPython `extmod/re1.5/compilecode.c`, the regex compiler; `BOUNDED` with 0.2.5) is reported with 0.2.9 for `re == (char *)prog + 1`: the pattern pointer inside `prog->bytelen`. `EMIT(PC++, *re)` expands to `code[prog->bytelen++] = *re`, where the increment of `prog->bytelen` and the read of `*re` are unsequenced; with `*re` a byte of `prog->bytelen` that is undefined behaviour (C11 6.5p2), and the two values (0x4f source, 0x50 binary) are the two orders GCC may choose. No caller passes a pattern inside the program it compiles into (`re1_5_compilecode`: `re` is the Python string, `prog` a fresh allocation). cverif's assumptions of no undefined behaviour do not include unsequenced effects on an aliased object (KarpelesLab/cverif#269).",
+   "functions": [
+    "_compilecode"
    ]
   },
   {
