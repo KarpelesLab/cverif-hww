@@ -1,0 +1,219 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "bitbox/bitbox02-multi",
+ "version": "9.30.0",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published firmware reproduces byte for byte",
+   "summary": "`releases/build.sh`'s command (`make firmware EDITION=multi`) at the tag `firmware/v9.30.0` (commit `943f863a`, the commit `releases/firmware-v9.30.0/assertion-bitbox02-multi.txt` names; tag signature good against `releases/pubkeys`), run in the vendor's CI image `shiftcrypto/firmware_v2:60` (Arm GNU Toolchain 15.2.rel1, rustc 1.96.0, the image `make dockerpull` fetches; the repository's Dockerfile is not rebuilt here, see docs/vendors/bitbox.md), without network, gives `firmware.bin` with sha256 `c9908014…a2a0e7a0`: the assertion's unsigned hash and the code inside the published `firmware-bitbox02-multi.v9.30.0.signed.bin` after its 588-byte signature prefix. The instrumented rebuild (compiler, archiver and Cargo calls logged; 150 C units, 111 of them `-flto`) is identical."
+  },
+  {
+   "id": "header",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Signatures, startup hash and the maintainers' assertion check out",
+   "summary": "The signed file (sha256 `f2516d28…e94a0a46`, GitHub's asset digest) has the BitBox02 Multi magic `653F362B`, monotonic version 59, a signing-keys certificate signed by root keys 0 and 1 of the three in the tag's `src/bootloader/bootloader.c` and the firmware signed by signing keys 1 and 2 (P-256, 2 of 3 each, as the bootloader requires; the third slot of each is empty). The hash the device shows at startup, recomputed, is the release body's (`198ae29f…0fac80f8`). The assertion file's GPG signature (benma) verifies with `gpgv`. The BitBox02 Nova file holds the same unsigned binary."
+  },
+  {
+   "id": "composition",
+   "kind": "scope",
+   "severity": "info",
+   "confidence": "high",
+   "title": "Three quarters Rust; the C is the platform, drivers and libraries",
+   "summary": "From the link map: Rust 74.4% of the image (code and data: API, coin apps, keystore, most of the UI), C built with `-flto` 12.7% (the firmware's own C, the secure-chip libraries cryptoauthlib and Optiga Trust M with mbedtls), C without LTO 10.6% (ASF4 drivers, and secp256k1-zkp, fatfs and ctaes built by Cargo's `cc`), toolchain libraries 1.4%, Microchip's closed QTouch libraries 0.7%. The QTouch blobs, newlib/libgcc and Rust's `compiler_builtins` are not linked from source in the bundle."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "One run, C only in practice: 9.8% of the code bytes proved",
+   "summary": "cverif 0.2.9 (2026-12-28) verified the image in one run (150 C units through `--compile-commands`, the Rust through `--cargo-messages`/`--cargo-metadata`/`--cargo-crate bitbox02_rust_c`/`--rust-cfg`, core Cortex-M4F, `-j 64`, `--memory-limit 84G`, 30-minute limit per function, 3-hour deadline): 469 proved, 90 `BOUNDED`, 29 `INCONCLUSIVE`, 169 `UNSUPPORTED`, 27 mismatches, all triaged below as cverif false alarms (none a difference between the image and its source); 63362 of 643358 counted code bytes (9.8%), 45.1% of the read source's statements and branches; 85 initialised objects compared, none differs. The low byte coverage is the Rust (`rust-skipped`): almost none of it is read. Of the 169 `UNSUPPORTED`, 81 use a static that cverif cannot locate in a link-time optimised image (`lto-statics`), 53 are Rust, 22 use `__attribute__((cleanup))` (`cleanup-attribute`). `src/qtouch/qtouch.c` is not read: GCC's range designator `[0 ... N - 1]`."
+  },
+  {
+   "id": "rust-skipped",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "cverif_issue": 264,
+   "title": "36 Rust crates not read, the firmware's top crate among them",
+   "summary": "cverif 0.2.9 skips 36 crate roots, among them the firmware's own `bitbox02-rust-c` (`#[global_allocator]` in `c_alloc.rs`), `bitbox02` (`#[macro_use] extern crate alloc`), `util`, `bitbox-i18n` (`include!` of the build script's output), the bindgen crates `bitbox02-sys` and `bitbox-securechip-sys`, and vendored `bitcoin`, `secp256k1`, `sha2`, `hmac`, `zeroize`, `chacha20poly1305`, `x25519-dalek`, `cortex-m` and others (macro fragments `vis`, glob re-exports of `core::*`, `pin_project!`, `diagnostic::` attributes: the list is in the README and in KarpelesLab/cverif#264). So the API, coin logic, keystore and most of the UI, about three quarters of the image, are not verified; 53 functions of the crates that were read are `UNSUPPORTED` (curve25519-dalek field and scalar arithmetic: \"externally visible Rust struct needs an explicit representation\"; the byte and USB report queues). The C results also suffer from reading Rust at all (`rust-aliasing-off`)."
+  },
+  {
+   "id": "deadline",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The 3-hour deadline cut four functions short, none left unstarted",
+   "summary": "The run ended at its `--timeout 10800` (10803 s; exit status 1 only for the MISMATCH verdict). No function is \"not started: run deadline reached\". Four `BOUNDED` functions carry the clock's `time limit` mark after less than their own 30 minutes of work, so the run deadline stopped them: `secp256k1_ec_commit_tweak` (34 s), `secp256k1_schnorrsig_sign_internal` (117 s), `nonce_function_rfc6979_impl` (418 s), `secp256k1_ecdsa_sign_inner` (729 s); each had also reached the work limit, so more time would most likely leave them `BOUNDED`. Three others used their full 30 minutes (`secp256k1_ecdsa_s2c_sign`, `secp256k1_ecdsa_anti_exfil_signer_commit`, `_flash_write`). The `INCONCLUSIVE` `secp256k1_scalar_cmov` is marked \"the time limit was reached during the analysis\" through its callers. A re-run with a longer deadline is not needed for this result.",
+   "functions": [
+    "secp256k1_ec_commit_tweak",
+    "secp256k1_schnorrsig_sign_internal",
+    "nonce_function_rfc6979_impl",
+    "secp256k1_ecdsa_sign_inner"
+   ]
+  },
+  {
+   "id": "lto-statics",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "cverif_issue": 260,
+   "title": "Statics of the link-time optimised units cannot be located",
+   "summary": "The firmware's own C and the secure-chip libraries are linked with `-flto`: their file-scope statics are defined by GCC's ltrans objects, under an `STT_FILE` with an empty name, and renamed `NAME.lto_priv.N` where several units have a static `NAME` (`_clear_fn.lto_priv.0`, `gui.lto_priv.0`, `_usb_state.lto_priv.0`, `_component_functions.lto_priv.0`…`24`, `_frame_buffer.lto_priv.0`…`2`). cverif cannot bind the source's static to its symbol (KarpelesLab/cverif#260): 81 functions `UNSUPPORTED` (\"uses `X`, which could not be located in the binary\"), and 16 of the 29 `INCONCLUSIVE` through a callee: `screen_print_debug`, `delay_init_ms`, `smarteeprom_read`, `smarteeprom_write`, `UG_MeasureString`, `UG_PutString`, `label_fits_width`, `trinary_input_string_set_input`, `label_update`, `trinary_input_string_create`, `ui_screen_stack_pop`, `ui_screen_stack_pop_all`, `ui_screen_stack_push`, `screen_process`, `u2f_app_confirm_start`, `u2f_process`.",
+   "functions": [
+    "screen_print_debug",
+    "delay_init_ms",
+    "smarteeprom_read",
+    "smarteeprom_write",
+    "UG_MeasureString",
+    "UG_PutString",
+    "label_fits_width",
+    "trinary_input_string_set_input",
+    "label_update",
+    "trinary_input_string_create",
+    "ui_screen_stack_pop",
+    "ui_screen_stack_pop_all",
+    "ui_screen_stack_push",
+    "screen_process",
+    "u2f_app_confirm_start",
+    "u2f_process"
+   ]
+  },
+  {
+   "id": "cleanup-attribute",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "cverif_issue": 263,
+   "title": "`__attribute__((cleanup))` not modelled: the zeroising helpers' users unread",
+   "summary": "`src/util.h`'s `UTIL_CLEANUP_STR`/`_20`/`_32`/`_64` declare a local with `__attribute__((__cleanup__(util_cleanup_*)))` so that a buffer is zeroised on every exit; cverif 0.2.9 does not model the attribute (KarpelesLab/cverif#263) and leaves 22 functions `UNSUPPORTED`, among them `random_32_bytes`, `memory_set_encrypted_seed_and_hmac`, `memory_set_seed_birthdate`, `memory_reset_hww`, `atecc_kdf`, `atecc_stretch_password`, `atecc_reset_keys`, `atecc_attestation_sign`."
+  },
+  {
+   "id": "inconclusive-other",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The other INCONCLUSIVE functions: library routines without a contract, and the prover giving up",
+   "summary": "`memory_multisig_get_by_hash` and `bitbox02_smarteeprom_init` rest on newlib's `sniprintf`, `_i2c_m_sync_set_baudrate` on libgcc's soft double-precision routines (`__aeabi_ddiv`, `__aeabi_dmul`, `__aeabi_dsub`, `__aeabi_d2uiz`): cverif has no contract to prove these against, by design. The prover gave up on `progress_set_fraction` (a float), `mbedtls_md_update`, fatfs's `put_fat` and `remove_chain`, `secp256k1_fe_mul_inner` and `secp256k1_fe_sqr_inner` (the 10x26 field multiplication), and on a volatile value of `_usb_d_dev_in_next`. `secp256k1_fe_impl_negate_unchecked`, `secp256k1_fe_storage_cmov` and `secp256k1_scalar_cmov` are `INCONCLUSIVE` only for want of GCC's strict-aliasing rule (`rust-aliasing-off`): without the Rust inputs all three are PROVED.",
+   "functions": [
+    "memory_multisig_get_by_hash",
+    "bitbox02_smarteeprom_init",
+    "_i2c_m_sync_set_baudrate",
+    "progress_set_fraction",
+    "mbedtls_md_update",
+    "put_fat",
+    "remove_chain",
+    "secp256k1_fe_mul_inner",
+    "secp256k1_fe_sqr_inner",
+    "_usb_d_dev_in_next",
+    "secp256k1_fe_impl_negate_unchecked",
+    "secp256k1_fe_storage_cmov",
+    "secp256k1_scalar_cmov"
+   ]
+  },
+  {
+   "id": "rust-aliasing-off",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 258,
+   "title": "Reading Rust turned GCC's strict-aliasing rule off for the C: overlaps of differently typed objects",
+   "summary": "Every counterexample places a pointer argument on an object of another struct type: `usbdc_start`'s `desces` on the static `usbdc` itself (`usb/device/usbdc.c:946-965`: the binary loads `desces->sod` before storing `usbdc.desces.ls_fs`, `ldr r2, [r0]` at `0x8e436` before `str r0, [r3]` at `0x8e438`), `secp256k1_fe_impl_from_storage`'s `r` on `a` (a `secp256k1_fe` on a `secp256k1_fe_storage`: the binary keeps `a->n[0]` in a register across the store to `r->n[0]`, `0x827a2`-`0x827b6`), `lv_font_get_glyph_dsc_fmt_txt`'s `dsc_out` on the font's descriptors, `trinary_input_char_set_alphabet`'s component data on the component, `_mci_sync_start_read_blocks`'s `dst` on `mci_dev` (the binary keeps `mci_sync_block_size` across the `uint32_t` store `_mci_sync_read_word` makes, `ldrh r7, [r0, #16]` at `0x8eba0`). The units are built with `-Os`, so GCC applies its strict-aliasing rule, under which these overlaps do not happen. cverif 0.2.9 turns the rule off for the whole program as soon as it reads a Rust raw-pointer access (KarpelesLab/cverif#258; the run says `aliasing: no type-based assumption`). Re-run without the Rust inputs: `usbdc_start`, `secp256k1_fe_impl_from_storage` and `lv_font_get_glyph_dsc_fmt_txt` are PROVED \"assuming strict-aliasing (GCC's rule: the units' options turn it on)\", `_mci_sync_start_read_blocks` and `trinary_input_char_set_alphabet` `BOUNDED` with no difference found.",
+   "functions": [
+    "usbdc_start",
+    "secp256k1_fe_impl_from_storage",
+    "lv_font_get_glyph_dsc_fmt_txt",
+    "trinary_input_char_set_alphabet",
+    "_mci_sync_start_read_blocks"
+   ]
+  },
+  {
+   "id": "unit-facts-arm-acle",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 262,
+   "title": "ASF4 units: GCC's arm_acle.h (through CMSIS) switches off caller fitting and the strict-aliasing rule",
+   "summary": "Two kinds of report in the ASF4 drivers (built without LTO, `-Os`). (1) Static functions GCC compiled for the arguments their callers pass: `_rand_sync_read_data` (`hal/src/hal_rand_sync.c:73`) is called only with `n_bits` 8 and 32, and GCC dropped the loop for `n_bits > 32` (`0x8bd26`: `dev->n_bits == 0` goes straight to one `_rand_sync_read_one`); the out-of-line `__NVIC_EnableIRQ`, `__NVIC_DisableIRQ`, `__NVIC_ClearPendingIRQ` (CMSIS `core_cm4.h`, copies in `hpl/sercom/hpl_sercom.c`) are called only with a `uint8_t` IRQ number (`uxtb r0, r4` before each call in `_usart_async_init`, `0x8d7ae`-`0x8d7be`), and GCC dropped the `IRQn >= 0` test; cverif's counterexamples are `n_bits = 64` and `IRQn = -32768`. (2) `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status`: counterexamples place `req` on the static `usbdc`, `trans` and `stat` on the static `dev_inst`, overlaps GCC's strict-aliasing rule excludes (e.g. the binary loads `req->wValue` once, `ldrh r2, [r2, #2]` at `0x8dfe2`, where the source reads it again after storing `usbdc.cfg_value`). cverif fits statics to their callers and applies GCC's rule, but not in a unit that includes GCC's `arm_acle.h` (`cmsis_gcc.h` includes it): an inline helper there that calls another one using an ARM built-in switches both off for the whole unit (KarpelesLab/cverif#262; a two-line reproducer for the fitting). Re-run without the Rust inputs (KarpelesLab/cverif#258) and with an empty `arm_acle.h` first on the include path: `_rand_sync_read_data` PROVED \"for n_bits in {8, 32}: all callers\", the three `__NVIC_*` PROVED \"as called from _usart_async_init\", `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status` PROVED.",
+   "functions": [
+    "_rand_sync_read_data",
+    "__NVIC_EnableIRQ",
+    "__NVIC_DisableIRQ",
+    "__NVIC_ClearPendingIRQ",
+    "usbdc_cb_ctl_done",
+    "_usb_d_dev_ep_trans",
+    "_usb_d_dev_ep_get_status"
+   ]
+  },
+  {
+   "id": "lto-ipa-callers",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 259,
+   "title": "Link-time optimisation compiled external functions for their callers' arguments",
+   "summary": "These functions are external in the source but referenced only from `-flto` objects, so GCC's link-time optimiser treated them as local and specialised them for the arguments every caller passes, keeping their names: `mbedtls_md_free` and `mbedtls_md_starts` (mbedtls `md.c`) lost their `ctx == NULL` test (`0x1fae8`: the first instruction loads `ctx->md_info`), `util_utf8_copy` and `util_utf8_strlcpy` (`src/util.c:50-78`) their `dst_len == 0` test (every caller passes the size of an array), `spi_mem_sector_erase` (`src/memory/spi_mem.c:138-140`) its `sector_addr & 0xfff` test (its one caller, `spi_mem_protected_area_write`, passes a 4 KiB-aligned address: `bic.w fp, r6, #4080; bic.w fp, fp, #15` at `0x1266c`, plus a multiple of `0x1000`). Each counterexample is an argument no caller passes (`ctx = 0`, `dst_len = 0`, an unaligned sector). cverif fits only `static` functions to their callers (KarpelesLab/cverif#259, with a three-file reproducer). The code does what the source says for every call the image makes.",
+   "functions": [
+    "mbedtls_md_free",
+    "mbedtls_md_starts",
+    "util_utf8_copy",
+    "util_utf8_strlcpy",
+    "spi_mem_sector_erase"
+   ]
+  },
+  {
+   "id": "malloc-alignment",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 261,
+   "title": "malloc's result taken as possibly unaligned",
+   "summary": "`trinary_choice_create` (`src/ui/components/trinary_choice.c:59-63`) clears the 8-byte block `malloc` returns with `strd r8, r8, [r0]` (`0x16774`); cverif reports a trap on an address that is not a multiple of 4. `malloc`'s result is aligned for any object type (8 bytes on ARM EABI); cverif does not assume it (KarpelesLab/cverif#261). Still reported without the Rust inputs.",
+   "functions": [
+    "trinary_choice_create"
+   ]
+  },
+  {
+   "id": "lto-units-not-bundled",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "Units whose every function GCC inlined at link time are missing from the bundle",
+   "summary": "\"binary returns without calling X\" where `X` is `atca_trace` (`calib_random`, `calib_read_zone`), `atwake` (`calib_execute_command`), `calib_counter_read` (`atecc_monotonic_increments_remaining`), `calib_info` (`atecc_model`) or `pal_os_memset` (`optiga_crypt_hmac_verify`). Each `X` is defined in an `-flto` unit the link pulled in (the map lists `libcryptoauthlib.a(atca_debug.c.obj)`, `calib_counter.c.obj`, `calib_info.c.obj`, `atca_iface.c.obj`, `calib_basic.c.obj`; `optiga/pal/pal_os_memory.c.obj`) but whose functions GCC inlined everywhere, so none is left in the ELF. `lib/container/export_bundle.py` takes, for an LTO link, only the `-flto` units that define a function the ELF has, so these units are not in the bundle and cverif, without their source, expects the call (e.g. `atca_trace` is `return status;`, inlined away in `calib_random`, `0x20550`). A limitation of cverif-hww's bundle, not of the image or of cverif: the exporter should take every `-flto` unit the link reads.",
+   "functions": [
+    "calib_random",
+    "calib_read_zone",
+    "calib_execute_command",
+    "atecc_monotonic_increments_remaining",
+    "atecc_model",
+    "optiga_crypt_hmac_verify"
+   ]
+  },
+  {
+   "id": "sd-strlen-pending",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "cverif_issue": 265,
+   "title": "SD file functions: GCC's strlen(fn) != 0 → fn[0] != 0, reported at a critical section deep in the mount path",
+   "summary": "`sd_erase_file_in_subdir`, `sd_load_bin`, `sd_write_bin` (`src/sd.c:176-231`, `:389-400`) begin with `!strlens(fn)` (`fn == NULL ? 0 : strlen(fn)`), which GCC compiles as `fn == NULL || fn[0] == 0` (`cbz r0` / `ldrb r3, [r0]; cbz r3`, e.g. `0x120ca`-`0x120d6`), then call the static `_mount`, `_open`/`_delete_file`, `f_read`/`f_write`, `f_close` and `_unmount` in the source's order, with the source's tests on `data`, `length` (`length - 1 < 1024`), `buffer`, `length_out` and `f_size` (read against the code by hand). cverif reports \"binary executes `mrs primask` where the source is calling strlen\": the source side has already taken the call (with the fact `strlen(fn) == 0` iff `fn[0] == 0`) and followed `_mount` down to the card-detect read in `sd_mmc_select_slot`, where the binary's `gpio_get_pin_level` enters a critical section. The report does not depend on the Rust inputs or on `arm_acle.h`; not reduced (KarpelesLab/cverif#265, with the real-image reproduction). Confidence medium only because the cause is not isolated.",
+   "functions": [
+    "sd_erase_file_in_subdir",
+    "sd_load_bin",
+    "sd_write_bin"
+   ]
+  }
+ ]
+}

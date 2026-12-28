@@ -1,11 +1,12 @@
 # Results
 
-`bin/hww stale` lists the results verified with a cverif other than the pinned one (0.2.5).
+`bin/hww stale` lists the results verified with a cverif other than the pinned one (0.2.9).
 
 One directory per target and published version. Mismatches are listed as cverif reports them; each result's `findings.json` holds their triage (docs/findings.md).
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
+| [bitbox/bitbox02-multi](bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | yes | n/a | 469 / 784 | 9.8% | 27 | 0 | 0.2.9 | 2026-12-28 |
 | [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2516 / 2856 | 83.8% | 1 | 0 | 0.2.5 | 2026-12-21 |
 | [coldcard/q1](coldcard/q1/1.5.3Q/) | 1.5.3Q | yes | n/a | 2532 / 2872 | 84.6% | 0 | 0 | 0.2.5 | 2026-12-21 |
 | [cypherock/x1-btc](cypherock/x1-btc/0.6.3345/) | 0.6.3345 | yes | n/a | 744 / 1301 | 37.8% | 18 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |

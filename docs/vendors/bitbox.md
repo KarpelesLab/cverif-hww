@@ -231,6 +231,45 @@ and the secure-chip layers (ATECC608 via cryptoauthlib, Optiga Trust M), plus se
 fatfs and ctaes compiled through Cargo. Not linked from source: the QTouch libraries (closed
 Microchip blobs), newlib/libgcc, and Rust's `compiler_builtins`.
 
+### Committed results
+
+| target | version | cverif | mismatches |
+|---|---|---|---|
+| [`bitbox/bitbox02-multi`](../../results/bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | 469 proved, 90 bounded, 29 inconclusive, 169 unsupported; 9.8% of code bytes, 45.1% of the read source's statements and branches (cverif 0.2.9, one run, C and Rust, 3-hour deadline) | 27, all cverif false alarms (none a difference); 85 initialised objects compared, none differs |
+
+The image reproduces byte for byte, so a mismatch is cverif's reading of the source; each is
+triaged in the result's `findings.json`:
+
+- *Rust turns GCC's strict-aliasing rule off for the C* (cverif#258): 5 mismatches
+  (`usbdc_start`, `secp256k1_fe_impl_from_storage`, `lv_font_get_glyph_dsc_fmt_txt`, ...) and
+  3 inconclusive secp256k1 helpers, whose counterexamples overlap objects of different struct
+  types. Without the Rust inputs they are proved or bounded.
+- *GCC's `arm_acle.h`* (included by CMSIS's `cmsis_gcc.h`) switches off, for the whole unit,
+  cverif's fitting of statics to their callers and GCC's aliasing rule (cverif#262): 7 in the
+  ASF4 drivers (`_rand_sync_read_data`, the three `__NVIC_*` copies, `usbdc_cb_ctl_done`,
+  `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status`).
+- *Link-time optimisation* specialised external functions for their callers' arguments
+  (cverif#259): `mbedtls_md_free`/`_starts` (no `ctx == NULL` test), `util_utf8_copy`/`_strlcpy`
+  (no `dst_len == 0` test), `spi_mem_sector_erase` (no alignment test; its one caller aligns).
+- *The bundle*: units whose every function GCC inlined at link time (`atca_debug.c`,
+  `calib_counter.c`, `calib_info.c`, `atca_iface.c`, `calib_basic.c`, `pal_os_memory.c`) are
+  left out by `export_bundle.py`, which takes only the `-flto` units that define a function of
+  the ELF: 6 "binary returns without calling ..." (`calib_random`, `atecc_model`, ...). To fix
+  here: take every `-flto` unit the link reads.
+- `malloc`'s result not taken as aligned (cverif#261): `trinary_choice_create`.
+- `sd_erase_file_in_subdir`, `sd_load_bin`, `sd_write_bin`: GCC folds `strlen(fn) != 0` into
+  `fn[0] != 0`; the code matches the source, cverif reports at a critical section deep in the
+  mount path (cverif#265, not reduced).
+
+Coverage: almost none of the Rust is read: 36 crates are skipped, among them the top crate
+`bitbox02-rust-c` (`#[global_allocator]`), `bitbox02`, `util` and the bindgen crates
+(cverif#264), so the result covers the C (about a quarter of the image). Statics of the
+`-flto` units (`NAME.lto_priv.N`, or under an empty `STT_FILE`) cannot be located (cverif#260):
+81 unsupported, 16 inconclusive. `__attribute__((cleanup))` (the `UTIL_CLEANUP_*` zeroising
+helpers) is not modelled (cverif#263): 22 unsupported, `random_32_bytes`, `atecc_kdf` among
+them. The 3-hour deadline stopped four secp256k1 signing functions already at the work limit;
+none was left unstarted.
+
 ### Test verification (cverif 0.2.3, not committed)
 
 `bitbox/bitbox02-multi 9.30.0` was verified end to end with cverif 0.2.3 (2026-12-19, 32 jobs,
