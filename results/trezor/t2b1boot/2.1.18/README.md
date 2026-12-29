@@ -1,21 +1,21 @@
 # trezor/t2b1boot 2.1.18
 
-Verified on 2026-12-09 with cverif 0.1.10.
+Verified on 2026-12-29 with cverif 0.2.9.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 506 proved, 60 bounded, 5 inconclusive, 10 unsupported |
-| code bytes proved | 53276 of 97643 (54.6%) |
-| source statements and branches proved | 7231 of 8996 (80.4%) |
+| functions | 554 proved, 33 bounded |
+| code bytes proved | 58412 of 97626 (59.8%) |
+| source statements and branches proved | 7856 of 8996 (87.3%) |
 | initialised data | 110 objects compared, 0 differ |
 
 ## Constant time
 
-Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (5 marks placed; 60 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct`, `ct/trezor-se.ct` (5 marks placed; 85 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 6 bounded, 2 inconclusive, 3 proved.
+Claims: 2 inconclusive, 5 proved.
 
 
 ## Chain of evidence
