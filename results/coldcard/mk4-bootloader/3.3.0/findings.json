@@ -1,0 +1,23 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "coldcard/mk4-bootloader",
+ "version": "3.3.0",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published bootloader reproduces byte for byte",
+   "summary": "The bootloader element (at 0x08000000) of `2026-09-30T2026-v5.6.3-mk-coldcard-factory.dfu`, listed in Coinkite's `releases/signatures.txt` (PGP signature good, key `4589779A…5A2A5B10`), is byte-identical to `stm32/mk4-bootloader/releases/3.3.0/bootloader.bin` (sha256 `6bb9350a…c43c43618`) and to the local build: the tag `mk4-bootloader-3.3.0` (commit `e35f60ed`, the commit the release record `3.3.0.txt` and the version string `3.3.0 time=20260305.091240 git=master@e35f60ed` name), `make` with the release flags and GCC 10.3-2021.10 (Arm GNU Embedded), in a namespace without network. The image has no signature: it is the device's root of trust."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "82.5% of the code bytes proved; micro-ecc's arithmetic not read",
+   "summary": "cverif 0.2.9 (2026-12-29), one run over all units: 406 functions proved, 39 `BOUNDED`, 1 `INCONCLUSIVE`, 20 `UNSUPPORTED`, no mismatch; 82.5% of the counted code bytes, 83.7% of the C source's statements and branches; 45 initialised-data objects compared, none differs. Proved among others: `verify_firmware` (the main firmware's signature check), `pin_check_logged_in`, `ae_pair_unlock`, `flash_save_ae_serial` and `flash_burn` (the two cverif 0.2.3 false alarms of the test runs are gone, `uECC_vli_modMult_fast` is proved), `reset_entry` (`startup.S`). Not verified, as in the Q bootloader (`results/coldcard/q1-bootloader/1.1.0`): 18 micro-ecc functions (`uECC_verify`, `EccPoint_mult`, `uECC_vli_modInv`, `vli_mmod_fast_*`, `uECC_decompress`, ...), which unroll their inline assembly with `REPEAT(...)`, deferred macro expansion that cverif does not expand (KarpelesLab/cverif#276), `uECC_vli_mult` (inline assembly) and `enter_dfu` (`msr msp`). `BOUNDED` (39): among them `uECC_sign_deterministic`, `uECC_vli_modMult`, `se2_handle_bad_pin`, `se2_test_trick_pin`, `se2_pin_hash`, `pick_pairing_secret`, `mcu_key_pick`, `firewall_dispatch`, `fast_brick`, the SRAM and PSRAM wipes and HAL clock and SD routines. No function is marked for constant time: the bootloader's PIN and secure-element secrets have no `ct/` spec yet."
+  }
+ ]
+}
