@@ -297,6 +297,14 @@ core builds).
   ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78), fixed): `contract256_modm` is
   proved constant time.
 
+With cverif 0.2.9 (2026-12-29), `keepkey/keepkey-btconly 7.14.3`: 750 functions proved,
+75.1% of the code bytes, 70.1% of source statements and branches; 11 mismatches, all cverif
+false alarms: 3 new from the linker-placed `__stack_chk_guard`
+([cverif#272](https://github.com/KarpelesLab/cverif/issues/272)) and `generateOTP`, GCC's
+`strlen(s) == 0` folded into `s[0] == 0`
+([#265](https://github.com/KarpelesLab/cverif/issues/265), fixed after 0.2.9). Constant time:
+58 violations; the Cortex-M3 `umull` reports are back (low). The 0.1.10 run:
+
 `keepkey/keepkey-btconly 7.14.3` (cverif 0.1.10, 2026-12-08, one run over all units with
 `--compile-commands`): 737 functions proved, 73.3% of the code bytes (67.7% of source
 statements and branches; with 0.1.8: 727, 72.8%, 67.8%; with 0.1.5: 713, 69.9%, 60.9%). All
