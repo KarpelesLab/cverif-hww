@@ -6,6 +6,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 
 | target | version | reproducible | header hashes | proved functions | code bytes proved | mismatches | untriaged | cverif | date |
 |---|---|---|---|---|---|---|---|---|---|
+| [bitbox/bitbox02-btconly](bitbox/bitbox02-btconly/9.30.0/) | 9.30.0 | yes | n/a | 460 / 746 | 12.3% | 26 | 0 | 0.2.9 | 2026-12-29 |
 | [bitbox/bitbox02-multi](bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | yes | n/a | 469 / 784 | 9.8% | 27 | 0 | 0.2.9 | 2026-12-28 |
 | [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2623 / 2838 | 86.5% | 2 | 0 | 0.2.9 | 2026-12-28 |
 | [coldcard/q1](coldcard/q1/1.5.3Q/) | 1.5.3Q | yes | n/a | 2637 / 2854 | 87.3% | 1 | 0 | 0.2.9 | 2026-12-29 |

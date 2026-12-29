@@ -236,6 +236,7 @@ Microchip blobs), newlib/libgcc, and Rust's `compiler_builtins`.
 | target | version | cverif | mismatches |
 |---|---|---|---|
 | [`bitbox/bitbox02-multi`](../../results/bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | 469 proved, 90 bounded, 29 inconclusive, 169 unsupported; 9.8% of code bytes, 45.1% of the read source's statements and branches (cverif 0.2.9, one run, C and Rust, 3-hour deadline) | 27, all cverif false alarms (none a difference); 85 initialised objects compared, none differs |
+| [`bitbox/bitbox02-btconly`](../../results/bitbox/bitbox02-btconly/9.30.0/) | 9.30.0 | 460 proved, 90 bounded, 27 inconclusive, 143 unsupported; 12.3% of code bytes, 45.2% of the read source's statements and branches (cverif 0.2.9, one run, C and Rust, 8-hour deadline, ended in 1 h 40 min) | 26, all cverif false alarms, the Multi's (none a difference); 83 initialised objects compared, none differs |
 
 The image reproduces byte for byte, so a mismatch is cverif's reading of the source; each is
 triaged in the result's `findings.json`:
