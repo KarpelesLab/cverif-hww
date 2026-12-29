@@ -1,29 +1,30 @@
 # onekey/pro-bootloader 2.8.4
 
-Verified on 2026-12-09 with cverif 0.1.10.
+Verified on 2026-12-29 with cverif 0.2.9.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 888 proved, 119 bounded, 1 mismatch, 5 inconclusive, 1 unsupported |
-| code bytes proved | 196579 of 252228 (77.9%) |
-| source statements and branches proved | 14556 of 19958 (72.9%) |
+| functions | 933 proved, 78 bounded, 2 mismatch, 5 inconclusive, 1 unsupported |
+| code bytes proved | 213790 of 252224 (84.8%) |
+| source statements and branches proved | 17028 of 19958 (85.3%) |
 | initialised data | 748 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 unspecified-behaviour.
+Verdicts: 1 cverif-false-alarm, 1 unspecified-behaviour.
 
 - `flash_write_words` at 0x803b538: binary reads 4 byte(s) of the peripheral register at 0x52002110 (instruction at 0x803298e) where the source makes no such access (**unspecified-behaviour**, flash-word-uninit)
+- `recv_msg_async_parse` at 0x804540c: binary calls memcpy where the source is calling explicit_bzero (**cverif-false-alarm**, recv-parse-unexplained)
 
 ## Constant time
 
-Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/onekey-core.ct` (18 marks placed; 41 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/onekey-core.ct` (19 marks placed; 52 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 3 bounded, 4 inconclusive, 23 proved, 45 violation.
+Claims: 3 inconclusive, 24 proved, 47 violation.
 
 - `random32`: not constant time (**declassified-by-design**, ct-rejection-sampling)
 - `rng_read`: the condition of the branch `beq 0x803c66a` depends on secrets (embed/trezorhal/rng.c:41) (**declassified-by-design**, ct-rejection-sampling)
@@ -60,12 +61,14 @@ Claims: 3 bounded, 4 inconclusive, 23 proved, 45 violation.
 - `aes_encrypt_key128`: the address of a 4-byte load depends on secrets (vendor/trezor-crypto/aes/aeskey.c:91) (**timing-leak**, ct-aes-sbox)
 - `aes_encrypt`: the condition of the branch `beq 0x8026b82` depends on secrets (vendor/trezor-crypto/aes/aescrypt.c:104) (**spec-too-broad**, ct-aes-key-length)
 - `aes_decrypt`: the condition of the branch `beq 0x802789c` depends on secrets (vendor/trezor-crypto/aes/aescrypt.c:239) (**spec-too-broad**, ct-aes-key-length)
-- `aes_ecb_decrypt`: the condition of the branch `beq 0x802686c` depends on secrets (vendor/trezor-crypto/aes/aes_modes.c:203) (**declassified-by-design**, ct-se-wire)
+- `aes_ecb_decrypt`: not constant time (**declassified-by-design**, ct-se-wire)
 - `aes_cbc_encrypt`: not constant time (**spec-too-broad**, ct-aes-key-length)
 - `aes_cbc_decrypt`: the condition of the branch `beq 0x8026a08` depends on secrets (vendor/trezor-crypto/aes/aes_modes.c:363) (**declassified-by-design**, ct-se-wire)
 - `dwt_delay_ms`: `udiv r4, r1, r7` gets an operand that depends on secrets; on the Cortex-M7 it takes a number of cycles that nothing documents as fixed (embed/trezorhal/systick.c:117) (**cverif-false-alarm**, ct-global-store)
+- `mini_vsnprintf`: the condition of the branch `cbz r2, 0x803b928` depends on secrets (embed/trezorhal/mini_printf.c:133) (**cverif-false-alarm**, ct-coarse-memory)
+- `mini_snprintf`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `thd89_transmit_ex`: the condition of the branch `bne 0x8043280` depends on secrets (embed/trezorhal/thd89.c:572) (**declassified-by-design**, ct-se-wire)
-- `se_random_encrypted_ex`: the condition of the branch `bne 0x8043a06` depends on secrets (embed/trezorhal/se_thd89.c:324) (**declassified-by-design**, ct-se-wire)
+- `se_random_encrypted_ex`: the call to memcmp may read secrets from memory (stored there by this function, or by a call it gave secrets to), and memcmp is not checked as constant time for that (embed/trezorhal/se_thd89.c:330) (**declassified-by-design**, ct-se-wire)
 - `i2c_master_send`: the condition of the branch `beq 0x8042f9c` depends on secrets (embed/trezorhal/thd89.c:290) (**cverif-false-alarm**, ct-coarse-memory)
 - `i2c_master_recive`: the condition of the branch `beq 0x8043184` depends on secrets (embed/trezorhal/thd89.c:422) (**cverif-false-alarm**, ct-coarse-memory)
 - `cal_mac`: the condition of the branch `beq 0x8043784` depends on secrets (embed/trezorhal/se_thd89.c:139) (**declassified-by-design**, ct-se-wire)
