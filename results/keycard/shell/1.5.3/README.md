@@ -1,37 +1,37 @@
 # keycard/shell 1.5.3
 
-Verified on 2026-12-21 with cverif 0.2.4.
+Verified on 2026-12-29 with cverif 0.2.9.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 934 proved, 170 bounded, 9 mismatch, 15 inconclusive, 14 unsupported |
-| code bytes proved | 133288 of 216986 (61.4%) |
-| source statements and branches proved | 15935 of 22955 (69.4%) |
+| functions | 918 proved, 181 bounded, 9 mismatch, 21 inconclusive, 4 unsupported |
+| code bytes proved | 147159 of 217016 (67.8%) |
+| source statements and branches proved | 17149 of 22955 (74.7%) |
 | initialised data | 222 objects compared, 1 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 5 cverif-false-alarm, 4 unspecified-behaviour.
+Verdicts: 6 cverif-false-alarm, 3 unspecified-behaviour.
 
-- `value_encode_len` at 0x8009624: memory at return: 1-byte value stored at (mem0.32[r0] + 1): source gives 0xff, binary gives 0x0 for r0=0x12fffff4 r2=0x12fffff6 r3=0x1 mem[0x12fffff4]=0xfe mem[0x12fffff5]=0xff mem[0x12fffff6]=0xff mem[0x12fffff7]=0x12 mem[0x12fffffc]=0x38 mem[0x12fffffd]=0xb8 mem[0x12fffffe]=0xff mem[0x12ffffff]=0x10 (**unspecified-behaviour**, unsequenced-postincrement)
-- `vRestoreContextOfFirstTask` at 0x8009cc0: the binary has something other than padding at 0x8009ce8, where the source aligns (**cverif-false-alarm**, asm-align-nop-fill)
-- `SVC_Handler` at 0x8009dc0: the binary has something other than padding at 0x8009dd4, where the source aligns (**cverif-false-alarm**, asm-align-nop-fill)
+- `value_encode_len` at 0x8009624: memory at return: 1-byte value stored at (mem0.32[r0] + 1): source gives 0xfc, binary gives 0xfd for r0=0xf3fffff0 r2=0xf3fffff0 r3=0x1 mem[0x20000160]=0x00 mem[0xf3fffff0]=0xfb mem[0xf3fffff1]=0xff mem[0xf3fffff2]=0xff mem[0xf3fffff3]=0xf3 mem[0xf3fffff8]=0x58 mem[0xf3fffff9]=0xb8 mem[0xf3fffffa]=0x78 (**unspecified-behaviour**, unsequenced-postincrement)
 - `random_sampler_init` at 0x800b528: memory at return: 8-byte value stored at (8*r0 + r1 - 16): source gives 0xa2e8ba2f, binary gives 0xa2e8ba30 for r0=0x3 r1=0x80008000 r2=0x80008008 mem[0x20000160]=0x00 (**cverif-false-alarm**, fm-reciprocal)
-- `dialog_btc_amount` at 0x800d5b4: argument 1 of call #1 to strlen: source gives 0x20000200, binary gives 0x10000136 for r0=0x5b7fefe8 ret0:strlen=0xffe9 ret4:screen_fill_area=0x0 mem[0x108]=0x00 mem[0x109]=0x02 mem[0x10a]=0x00 mem[0x10b]=0x20 mem[0x307]=0x36 mem[0x308]=0x01 mem[0x309]=0x00 mem[0x30a]=0x10 (**unspecified-behaviour**, i18n-incompatible-declaration)
-- `eip712_find_field` at 0x801f6d8: binary returns without calling eip712_next_child (**cverif-false-alarm**, inlined-first-call)
-- `updater_usb_db_upgrade` at 0x802c918: memory at call #2 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x13, binary gives 0x0 for r0=0x2000019c ret0:memcpy=0x2007c138 mem[0xfc]=0xfb mem[0xfd]=0x00 mem[0xfe]=0x00 mem[0xff]=0x20 mem[0x20000160]=0x00 mem[0x200001a2]=0x00 mem[0x200001a4]=0x13 mem[0x200001a5]=0x00 (**unspecified-behaviour**, i18n-const-cached)
-- `psbt_write_record` at 0x802dc9c: memory at return: 1-byte value stored at (((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff5) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 11)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff6) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 10)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff7) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 9)]) :: (((r0 - mem0.32[(r0 + 8)]) == 0xfffffff8) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 8)])))) + 1): source gives 0xe6, binary gives 0xe7 for r0=0x4924d4 r1=0x4924dc mem[0x4924d8]=0x39 mem[0x4924d9]=0xde mem[0x4924da]=0x1d mem[0x4924db]=0x00 mem[0x4924dc]=0xe5 mem[0x4924dd]=0x24 mem[0x4924de]=0x49 mem[0x4924df]=0x00 (**unspecified-behaviour**, unsequenced-postincrement)
+- `ui_keycard_init_ok` at 0x8012ad0: memory at call #1 to ulSetInterruptMask: 4-byte value stored at 0x200001f8: source gives 0x2000, binary gives 0x301fff for mem[0x20000160]=0x00 mem[0x200001a8]=0x24 mem[0x200001a9]=0x00 mem[0x200001aa]=0x00 mem[0x200001ab]=0x20 mem[0x200001f0]=0xff mem[0x200001f1]=0x1f mem[0x200001f2]=0x30 (**cverif-false-alarm**, ui-info-lstr-reorder)
+- `ui_read_duress_pin` at 0x8012e5c: memory at call #1 to ulSetInterruptMask: 4-byte value stored at 0x200001f8: source gives 0x0, binary gives 0x80000000 for r0=0x40000206 mem[0x20000160]=0x00 mem[0x200001a8]=0x2c mem[0x200001a9]=0x00 mem[0x200001aa]=0x00 mem[0x200001ab]=0x20 mem[0x200001f0]=0x00 mem[0x200001f1]=0x00 mem[0x200001f2]=0x00 (**cverif-false-alarm**, ui-info-lstr-reorder)
+- `ui_read_mnemonic_len` at 0x8013208: memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x280801, binary gives 0x20040038 for r0=0x38adff7e r1=0x957ffff8 mem[0x20000160]=0x00 mem[0x200001a8]=0x18 mem[0x200001a8]=0xb8 mem[0x200001a9]=0x00 mem[0x200001a9]=0xaa mem[0x200001aa]=0x04 mem[0x200001aa]=0x08 mem[0x200001ab]=0x30 (**cverif-false-alarm**, ui-info-lstr-reorder)
+- `ui_backup_mnemonic` at 0x80136b0: memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x1000, binary gives 0xf for r0=0xfff0 r2=0xc0020006 stk0:1=0x1 mem[0x20000160]=0x00 mem[0x200001a8]=0x28 mem[0x200001a8]=0xd0 mem[0x200001a9]=0x1a mem[0x200001a9]=0xfe mem[0x200001aa]=0x40 mem[0x200001aa]=0xff mem[0x200001ab]=0x1f (**cverif-false-alarm**, ui-info-lstr-reorder)
+- `updater_usb_db_upgrade` at 0x802c918: argument 2 of call #3 to ui_info: source gives 0x0, binary gives 0xc404b070 for r0=0x20000a9c ret0:memcpy=0x2007c138 mem[0x20000160]=0x00 mem[0x200001a8]=0x10 mem[0x200001a8]=0x4c mem[0x200001a9]=0x05 mem[0x200001a9]=0xd2 mem[0x200001aa]=0x00 mem[0x200001aa]=0x17 mem[0x200001ab]=0x40 (**unspecified-behaviour**, i18n-const-cached)
+- `psbt_write_record` at 0x802dc9c: memory at return: 1-byte value stored at (((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff5) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 11)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff6) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 10)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff7) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 9)]) :: (((r0 - mem0.32[(r0 + 8)]) == 0xfffffff8) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 8)])))) + 1): source gives 0x22, binary gives 0x23 for r0=0x53111e10 r1=0x53111e18 mem[0x20000160]=0x00 mem[0x53111e14]=0xe3 mem[0x53111e15]=0xb4 mem[0x53111e16]=0x65 mem[0x53111e17]=0x0e mem[0x53111e18]=0x21 mem[0x53111e19]=0x1e mem[0x53111e1a]=0x11 (**unspecified-behaviour**, unsequenced-postincrement)
 - `HAL_DCMI_FrameEventCallback` at 0x803b2a8: binary omits the source's 4-byte read of the volatile object at mem0.32[r0] (**cverif-false-alarm**, static-array-param-alias)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct` (11 marks placed; 49 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 8 bounded, 12 proved, 11 violation.
+Claims: 1 bounded, 7 inconclusive, 12 proved, 11 violation.
 
 - `hal_sha256_init`: the address of a 4-byte load depends on secrets (**cverif-false-alarm**, ct-hal-hash-handle)
 - `hal_sha256_update`: the condition of the branch `beq 0x803b782` depends on secrets (/home/magicaltux/projects/cverif-hww/work/runs/keycard/shell/1.5.3/build/bundle/root/home/runner/work/keycard-shell/keycard-shell/stm32/Core/Src/stm32_crypto.c:61) (**cverif-false-alarm**, ct-hal-hash-handle)

@@ -18,7 +18,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 933 / 1235 | 83.7% | 13 | 0 | 0.2.9 | 2026-12-29 |
 | [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.9 | 2026-12-29 |
 | [keycard/shell-btc](keycard/shell-btc/1.5.3/) | 1.5.3 | yes | n/a | 845 / 1040 | 61.5% | 8 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
-| [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 934 / 1153 | 61.4% | 9 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
+| [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 918 / 1144 | 67.8% | 9 | 0 | 0.2.9 | 2026-12-29 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 1978 / 2488 | 86.0% | 1 | 0 | 0.2.5 | 2026-12-21 |
 | [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 933 / 1066 | 84.8% | 2 | 0 | 0.2.9 | 2026-12-29 |
 | [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4684 / 5451 | 73.2% | 18 | 0 | **0.1.10** (pin 0.2.5: rerun) | 2026-12-09 |

@@ -7,7 +7,8 @@ against `master` at commit `5190082e` (2026-12-01), tag `v1.5.3` (lightweight, c
 
 **Status (2026-12-21): results committed** for `keycard/shell` and `keycard/shell-btc` 1.5.3
 (cverif 0.2.4, all mismatches and constant-time violations triaged: no real difference, no
-timing leak); `keycard/shell-bootloader` committed 2026-12-29 (cverif 0.2.9). v1.5.3 reproduces, all three images; see
+timing leak); `keycard/shell-bootloader` committed 2026-12-29 and `keycard/shell` updated
+2026-12-29 (cverif 0.2.9, `-fhosted`, one new false alarm, #279). v1.5.3 reproduces, all three images; see
 section 6.
 
 **Verdict: high feasibility, the best new candidate.** The firmware is C only (STM32 HAL,
@@ -145,7 +146,7 @@ Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per ima
 
 | target | units | proved | bounded | inconclusive | unsupported | mismatch | ct-violation | code bytes proved |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keycard/shell` | 172 | 934 | 170 | 15 | 14 | 9 | 11 | 61.4% |
+| `keycard/shell` (cverif 0.2.9) | 172 | 918 | 181 | 21 | 4 | 9 | 11 | 67.8% |
 | `keycard/shell-btc` | 167 | 845 | 154 | 12 | 10 | 8 | 11 | 61.5% |
 | `keycard/shell-bootloader` (cverif 0.2.9) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
 
@@ -174,6 +175,14 @@ none is a real difference and none is a timing leak:
   other 2 are PBKDF2's `first` flag (`pbkdf2_hmac_sha256_Update`, as on the Trezor images,
   #74). The spec is right as it is (the marks are trezor-crypto's entry points with the key
   and message secret); the code under them branches only on lengths.
+- **cverif 0.2.9** (`keycard/shell`, 2026-12-29, run with `-fhosted` since no unit is built
+  with `-ffreestanding` or `-fno-builtin` and nothing in the image records it; 8-hour deadline):
+  `vRestoreContextOfFirstTask`, `SVC_Handler` and `eip712_find_field` are no longer reported,
+  and `dialog_btc_amount` is `BOUNDED`. Four `ui_*` functions are new mismatches: GCC loads the
+  second `LSTR` of an inlined `ui_info` after storing the first into `g_ui_cmd`, which C allows
+  since `p[116]` cannot reach a field of an object that `p` would start outside of (false alarm,
+  #279). 21 `LSTR` users that 0.2.4 proved, mostly without exploring a path, are `BOUNDED`:
+  those proofs rested on the incompatible declaration being taken as undefined.
 - The one initialised object that differs is `FW_SIGNATURE`, the signature the vendor fills in
   after the link (data).
 - Coverage: the vendor builds with `-O2 -fno-strict-aliasing -ffast-math` and without `-g`;
