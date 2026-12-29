@@ -250,9 +250,13 @@ def run_group(i, g, a, image, outdir):
     with open(cmdf, "w") as f:
         f.write("\0".join(cmd))
     t0 = time.time()
+    # cverif --progress: a line as each function starts and ends, so that a run that hangs
+    # shows which functions are running (not in groupN.cmd: no effect on the results)
+    progress = ["--progress", os.path.join(outdir, "group%d.progress.jsonl" % i)]
     with open(os.path.join(outdir, "group%d.txt" % i), "w") as out, \
             open(os.path.join(outdir, "group%d.err" % i), "w") as err:
-        rc = subprocess.call(cmd, stdout=out, stderr=err, preexec_fn=limit_memory)
+        rc = subprocess.call(cmd[:1] + progress + cmd[1:], stdout=out, stderr=err,
+                             preexec_fn=limit_memory)
     dt = time.time() - t0
     with open(os.path.join(outdir, "group%d.exit" % i), "w") as f:
         f.write("%d\n" % rc)
