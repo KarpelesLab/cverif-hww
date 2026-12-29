@@ -451,8 +451,12 @@ t_extract() {
 }
 
 t_verify() {
+    # -fhosted: no unit is built with -ffreestanding or -fno-builtin (GCC takes the C
+    # library's functions as its built-ins), but the image has no debug information to
+    # record it, so cverif 0.2.9 otherwise checks both ways and leaves ~40 functions
+    # proved only for a hosted build "not_sure".
     # shellcheck disable=SC2086
-    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" ${HWW_VERIFY_ARGS:-}
+    hwwpy verify --run "$RUN" --cverif "$(cverif_bin)" --jobs "$HWW_JOBS" --extra=-fhosted ${HWW_VERIFY_ARGS:-}
 }
 
 t_report() {
