@@ -178,7 +178,7 @@ none is a real difference and none is a timing leak:
   and message secret); the code under them branches only on lengths.
 - **cverif 0.2.9** (`keycard/shell` 2026-12-29 and `keycard/shell-btc` 2026-12-30, the same in both; run with `-fhosted` since no unit is built
   with `-ffreestanding` or `-fno-builtin` and nothing in the image records it; 8-hour deadline):
-  `vRestoreContextOfFirstTask`, `SVC_Handler` and `eip712_find_field` are no longer reported,
+  `vRestoreContextOfFirstTask`, `SVC_Handler` and (multi-coin only) `eip712_find_field` are no longer reported,
   and `dialog_btc_amount` is `BOUNDED`. Four `ui_*` functions are new mismatches: GCC loads the
   second `LSTR` of an inlined `ui_info` after storing the first into `g_ui_cmd`, which C allows
   since `p[116]` cannot reach a field of an object that `p` would start outside of (false alarm,
