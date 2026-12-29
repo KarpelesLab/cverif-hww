@@ -233,6 +233,14 @@ or may not still reproduce; not tried.
 
 ### Verification
 
+With cverif 0.2.9 (2026-12-29, same run shape): 933 functions proved, 83.7% of the code
+bytes, 77.7% of source statements and branches; 13 mismatches, all cverif false alarms or the
+`memcheck` case below; 4 are new, `parseType` and three `confirm`/`review` wrappers, each a
+store or callee cverif lets reach the linker-placed `__stack_chk_guard`
+([cverif#272](https://github.com/KarpelesLab/cverif/issues/272), as on the Trezor One).
+Constant time: 55 violations; the multipliers explore paths again, so the Cortex-M3 `umull`
+reports are back (low, as below). The 0.1.10 run:
+
 `keepkey/keepkey 7.14.2` (cverif 0.1.10, 2026-12-08, one run over all units with
 `--compile-commands`): 959 functions proved, 80.4% of the code bytes (70.4% of source
 statements and branches; with 0.1.8: 946, 78.5%, 72.0%). All 1230 initialised-data objects
