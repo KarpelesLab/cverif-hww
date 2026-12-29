@@ -1,0 +1,23 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "coldcard/q1-bootloader",
+ "version": "1.1.0",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published bootloader reproduces byte for byte",
+   "summary": "The bootloader element (at 0x08000000) of `2026-09-30T2025-v1.5.3Q-q1-coldcard-factory.dfu`, listed in Coinkite's `releases/signatures.txt` (PGP signature good, key `4589779A…5A2A5B10`), is byte-identical to `stm32/q1-bootloader/releases/1.1.0/bootloader.bin` (sha256 `62aaa45a…c8f2384b`) and to the local build: the tag `q-bootloader-1.1.0` (commit `28926acd`, the commit the release record `1.1.0.txt` and the version string `1.1.0 time=20250415.093631 git=master@28926acd` name), `make` with the release flags and GCC 10.3-2021.10 (Arm GNU Embedded), in a namespace without network. The image has no signature: it is the device's root of trust."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "87.8% of the code bytes proved; micro-ecc's arithmetic not read",
+   "summary": "cverif 0.2.9 (2026-12-29), one run over the 34 units: 413 functions proved, 33 `BOUNDED`, 1 `INCONCLUSIVE`, 20 `UNSUPPORTED`, no mismatch; 87.8% of the counted code bytes, 87.9% of the C source's statements and branches; 41 initialised-data objects compared, none differs. Proved among others: `verify_firmware` (the main firmware's signature check), `pin_check_logged_in`, `ae_pair_unlock`, `flash_save_ae_serial` and `flash_burn` (the two cverif 0.2.3 false alarms of the test runs are gone, `uECC_vli_modMult_fast` is proved), `reset_entry` and the fault handlers (`startup.S`, read since the bundle writes the assembler's `--defsym` values as `.set`). Not verified: 19 micro-ecc functions (`uECC_verify`, `EccPoint_mult`, `uECC_vli_modInv`, `vli_mmod_fast_*`, `uECC_decompress`, ...), which use `REPEAT(...)` to unroll their inline assembly through deferred macro expansion that cverif does not expand (KarpelesLab/cverif#276), and `uECC_vli_mult` (inline assembly) and `enter_dfu` (`msr msp`). `BOUNDED` (33): among them `uECC_sign_deterministic`, `uECC_vli_modMult`, `se2_handle_bad_pin`, `se2_test_trick_pin`, `firewall_dispatch`, the SRAM and PSRAM wipes and HAL clock and SD routines. No function is marked for constant time: the bootloader's PIN and secure-element secrets have no `ct/` spec yet."
+  }
+ ]
+}

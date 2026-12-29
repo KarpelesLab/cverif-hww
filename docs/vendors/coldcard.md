@@ -250,6 +250,8 @@ Results (cverif 0.2.3 test runs, not committed: results are pinned to an older c
 | `coldcard/mk4-bootloader` | 3.3.0 | byte-identical (also 3.2.1) | 300 proved, 44 bounded, 87 inconclusive, 26 unsupported, 2 mismatch; 63.2% of code bytes (1800 s deadline, loaded machine) |
 | `coldcard/q1-bootloader` | 1.1.0 | byte-identical (also 1.0.4) | 384 proved, 40 bounded, 11 inconclusive, 23 unsupported, 2 mismatch; 82.2% of code bytes (1800 s deadline) |
 
+Committed with cverif 0.2.9: [`coldcard/q1-bootloader` 1.1.0](../../results/coldcard/q1-bootloader/1.1.0/), 413 proved, 33 bounded, 1 inconclusive, 20 unsupported, no mismatch; 87.8% of code bytes. The two false alarms below are gone (`flash_save_ae_serial` and `uECC_vli_modMult_fast` proved); micro-ecc's `REPEAT`-unrolled arithmetic (19 functions, `uECC_verify` among them) is not read ([cverif#276](https://github.com/KarpelesLab/cverif/issues/276)). `coldcard/mk4-bootloader` is running.
+
 Both mismatches, in both bootloaders, are cverif false alarms (not filed yet):
 
 - `flash_save_ae_serial`: the flash-programming routine `flash_burn` is in `.ramfunc`
