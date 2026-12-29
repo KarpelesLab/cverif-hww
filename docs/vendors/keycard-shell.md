@@ -7,7 +7,7 @@ against `master` at commit `5190082e` (2026-12-01), tag `v1.5.3` (lightweight, c
 
 **Status (2026-12-21): results committed** for `keycard/shell` and `keycard/shell-btc` 1.5.3
 (cverif 0.2.4, all mismatches and constant-time violations triaged: no real difference, no
-timing leak); `keycard/shell-bootloader` queued. v1.5.3 reproduces, all three images; see
+timing leak); `keycard/shell-bootloader` committed 2026-12-29 (cverif 0.2.9). v1.5.3 reproduces, all three images; see
 section 6.
 
 **Verdict: high feasibility, the best new candidate.** The firmware is C only (STM32 HAL,
@@ -147,7 +147,11 @@ Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per ima
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `keycard/shell` | 172 | 934 | 170 | 15 | 14 | 9 | 11 | 61.4% |
 | `keycard/shell-btc` | 167 | 845 | 154 | 12 | 10 | 8 | 11 | 61.5% |
-| `keycard/shell-bootloader` | | | | | | | | queued |
+| `keycard/shell-bootloader` (cverif 0.2.9) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
+
+The bootloader's `verify_firmware` and `hal_ecdsa_verify` are proved; its one differing
+initialised object is `FW_PUB`, the 64 random bytes the release CI writes as the firmware key
+after the link (`fw-pub-random`).
 
 Every mismatch and constant-time violation is triaged in the `findings.json` of each result;
 none is a real difference and none is a timing leak:

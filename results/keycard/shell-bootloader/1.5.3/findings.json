@@ -1,0 +1,31 @@
+{
+ "schema": "cverif-hww/findings/1",
+ "target": "keycard/shell-bootloader",
+ "version": "1.5.3",
+ "findings": [
+  {
+   "id": "reproducible",
+   "kind": "reproducibility",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published bootloader reproduces, its 64-byte key aside",
+   "summary": "The release CI's procedure (`.github/workflows/build.yml`, as for the firmware, `results/keycard/shell/1.5.3`, `reproducible`) at tag `v1.5.3` (commit `8b2d0562`, the head of the successful `build.yml` run of the release, run 43204378878) gives `build/shellos-bootloader.bin` equal to the published `shellos-bootloader-20261112-1.5.3.bin` (sha256 `696d273e…cdbdf4c6`, the release's hash file and GitHub's digest) with the 64-byte firmware verification key zeroed on both sides (sha256 `0e2cec03…45d3836a`)."
+  },
+  {
+   "id": "fw-pub-random",
+   "kind": "integrity",
+   "severity": "info",
+   "confidence": "high",
+   "title": "The published bootloader's firmware key is random bytes: a development build",
+   "summary": "`FW_PUB` (`bootloader/bootloader.c:12`, `const uint8_t FW_PUB[64]` in section `.fw_verification_key`, at 0x0800024c) is the key `verify_firmware` checks the firmware's signature with (`hal_ecdsa_verify(&secp256k1, FW_PUB, ...)`). The source leaves it zero; `tools/bootloader-perso.py` writes `deployment/bootloader-pubkey.txt` into it after the link, and the release CI fills that file with `openssl rand -hex 64` (`build.yml`, \"Create deployment directory with signing keys\"). So the published bootloader holds 64 random bytes (`ecccff5f…7bfe3ad2`), not the production key, and would reject the published firmware; it is not the bootloader on devices, whose key is not published. cverif reports the object as the one initialised object of 12 that differs (\"FW_PUB: initial value differs at offset 0: source has 0x00, binary has 0xec\"): data the build adds by design, not a difference in code."
+  },
+  {
+   "id": "coverage",
+   "kind": "coverage",
+   "severity": "info",
+   "confidence": "high",
+   "title": "56.0% of the code bytes proved; the signature check proved",
+   "summary": "cverif 0.2.9 (2026-12-29), one run over the 50 units: 72 functions proved, 8 `BOUNDED`, 2 `INCONCLUSIVE` (`HAL_RCC_GetSysClockFreq`, `HAL_RCC_GetHCLKFreq`: prover gave up), none `UNSUPPORTED`, no mismatch; 56.0% of the counted code bytes, 68.8% of the C source's statements and branches. Proved: `verify_firmware`, `hal_ecdsa_verify`, `HAL_PKA_ECDSAVerif`, `HAL_PKA_ECDSAVerif_IsValidSignature`, `hal_init_bootloader`, `hal_teardown_bootloader`, `hal_boot_type`. `BOUNDED`: `main`, `PKA_ECDSAVerif_Set` (path limit, 0 paths), `hal_sha256_update`, `hal_flash_switch_firmware`, `HAL_FLASHEx_OBProgram` and the RCC clock setup. The bootloader holds no secret; no function is marked for constant time."
+  }
+ ]
+}
