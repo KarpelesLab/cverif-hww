@@ -1,7 +1,7 @@
 {
  "target": "trezor/t3t1boot",
  "version": "2.1.16",
- "date": "2026-12-08",
+ "date": "2026-12-29",
  "published": {
   "url": "https://data.trezor.io/bootloader/t3t1/bootloader-t3t1-2.1.16.bin",
   "file": "bootloader-t3t1-2.1.16.bin",
@@ -107,32 +107,33 @@
   ]
  },
  "cverif": {
-  "version": "0.1.10",
+  "version": "0.2.9",
   "work_limit": "default",
-  "timeout": "10800"
+  "timeout": "28800"
  },
  "verify": {
   "groups": 1,
   "function_counts": {
-   "proved": 606,
-   "unsupported": 12,
-   "bounded": 65,
-   "inconclusive": 6
+   "proved": 653,
+   "bounded": 35,
+   "inconclusive": 4,
+   "unsupported": 4
   },
-  "functions": 689,
-  "binary_proved_bytes": 62720,
-  "binary_counted_bytes": 124958,
-  "binary_coverage": 50.192864802573666,
-  "source_proved": 8259,
+  "functions": 696,
+  "binary_proved_bytes": 70404,
+  "binary_counted_bytes": 124945,
+  "binary_coverage": 56.347993116971466,
+  "source_proved": 9255,
   "source_total": 10538,
-  "data_compared": 128,
+  "data_compared": 129,
   "data_issues": 0,
   "mismatches": [],
   "constant_time": {
    "specs": [
     "trezor-crypto",
     "secp256k1-zkp",
-    "trezor-storage"
+    "trezor-storage",
+    "trezor-se"
    ],
    "marked": [
     {
@@ -164,9 +165,14 @@
     "aes_cbc_decrypt",
     "aes_cbc_encrypt",
     "aes_decrypt",
+    "aes_decrypt_key",
+    "aes_decrypt_key128",
+    "aes_decrypt_key192",
     "aes_decrypt_key256",
     "aes_encrypt",
+    "aes_encrypt_key",
     "aes_encrypt_key128",
+    "aes_encrypt_key192",
     "aes_encrypt_key256",
     "consteq",
     "curve25519_scalarmult",
@@ -186,7 +192,15 @@
     "ed25519_sign",
     "ed25519_sign_ext",
     "ed25519_sign_keccak",
+    "gcm_auth_header",
+    "gcm_compute_tag",
+    "gcm_decrypt",
+    "gcm_decrypt_message",
+    "gcm_encrypt",
+    "gcm_encrypt_message",
+    "gcm_init_and_key",
     "generate_k_rfc6979",
+    "hash_to_curve_optiga",
     "hmac_drbg_generate",
     "hmac_drbg_init",
     "hmac_sha256",
@@ -196,6 +210,13 @@
     "init_rfc6979",
     "is_not_wipe_code",
     "mcu_pin_stretch",
+    "optiga_pin_reset_hmac_counter",
+    "optiga_pin_set",
+    "optiga_pin_stretch_cmac_ecdh",
+    "optiga_pin_stretch_common",
+    "optiga_pin_stretch_hmac",
+    "optiga_pin_stretch_hmac_offline",
+    "optiga_pin_verify",
     "pbkdf2_hmac_sha256",
     "pbkdf2_hmac_sha512",
     "point_multiply",
@@ -214,6 +235,11 @@
     "secp256k1_keypair_create",
     "secp256k1_keypair_xonly_tweak_add",
     "secp256k1_schnorrsig_sign32",
+    "tropic_pin_reset_slots",
+    "tropic_pin_set",
+    "tropic_pin_set_kek_masks",
+    "tropic_pin_stretch",
+    "tropic_pin_unmask_kek",
     "xchacha20poly1305_init",
     "zkp_bip340_get_public_key",
     "zkp_bip340_sign_digest",
@@ -225,16 +251,15 @@
    ],
    "dropped": [],
    "counts": {
-    "proved": 2,
     "inconclusive": 2,
-    "bounded": 6
+    "proved": 3
    },
    "functions": [
     {
      "name": "sha256_Transform",
      "address": "0xc0147c0",
-     "claim": "proved",
-     "note": "constant time",
+     "claim": "inconclusive",
+     "note": "constant time not checked (no completed path)",
      "checked_for": null,
      "violation": null
     },
@@ -242,14 +267,14 @@
      "name": "sha512_Transform",
      "address": "0xc014b40",
      "claim": "inconclusive",
-     "note": "constant time not established",
+     "note": "constant time not checked (no completed path)",
      "checked_for": null,
      "violation": null
     },
     {
      "name": "memzero",
      "address": "0xc014766",
-     "claim": "inconclusive",
+     "claim": "proved",
      "note": "constant time",
      "checked_for": null,
      "violation": null
@@ -263,50 +288,10 @@
      "violation": null
     },
     {
-     "name": "memcpy",
-     "address": "0xc029a56",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "memset",
-     "address": "0xc029abc",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "__aeabi_memcpy",
-     "address": "0xc029b0e",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "__aeabi_memcpy4",
-     "address": "0xc029b32",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "__aeabi_memclr",
-     "address": "0xc029b70",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
-     "checked_for": null,
-     "violation": null
-    },
-    {
-     "name": "__aeabi_memclr4",
-     "address": "0xc029b8a",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only",
+     "name": "explicit_bzero",
+     "address": "0xc029c56",
+     "claim": "proved",
+     "note": "constant time",
      "checked_for": null,
      "violation": null
     }
@@ -317,9 +302,9 @@
  "findings": {
   "verdicts": {},
   "ct_verdicts": {},
-  "findings": 6,
+  "findings": 7,
   "by_severity": {
-   "info": 6
+   "info": 7
   }
  }
 }
