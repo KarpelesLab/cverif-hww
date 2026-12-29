@@ -1,29 +1,21 @@
 # trezor/t3w1boot 2.1.16
 
-Verified on 2026-12-09 with cverif 0.1.10.
+Verified on 2026-12-29 with cverif 0.2.9.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 933 proved, 95 bounded, 1 mismatch, 11 inconclusive, 15 unsupported |
-| code bytes proved | 103257 of 208603 (49.5%) |
-| source statements and branches proved | 13715 of 17099 (80.2%) |
-| initialised data | 180 objects compared, 1 differ |
-
-### Mismatches
-
-Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
-
-Verdicts: 1 cverif-false-alarm.
-
-- `npm1300_i2c_callback` at 0xc03ce00: argument 1 of call #1 to logf: source gives 0x3fd8ed23, binary gives 0x3fd8ed24 for r0=0xec r1=0x100020 ret0:logf=0xfd64151c mem[0x100]=0x06 mem[0x101]=0x00 mem[0x102]=0x00 mem[0x103]=0x00 mem[0x121]=0x09 mem[0x124]=0x01 mem[0x125]=0x17 mem[0x126]=0x5f (**cverif-false-alarm**, single-precision-constant)
+| functions | 983 proved, 56 bounded, 15 inconclusive, 8 unsupported |
+| code bytes proved | 116302 of 208587 (55.8%) |
+| source statements and branches proved | 15390 of 17100 (90.0%) |
+| initialised data | 181 objects compared, 1 differ |
 
 ## Constant time
 
-Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct` (4 marks placed; 61 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
+Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct`, `ct/trezor-se.ct` (4 marks placed; 86 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 7 bounded, 2 inconclusive, 2 proved.
+Claims: 2 inconclusive, 3 proved.
 
 
 ## Chain of evidence
