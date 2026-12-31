@@ -200,8 +200,8 @@ address	size	name	status	group	detail	ct
 0x800577e	24	uECC_vli_set	proved	0		
 0x8005796	42	uECC_vli_cmp_unsafe	proved	0		
 0x80057c0	26	uECC_vli_rshift1	proved	0		
-0x80057da	320	uECC_vli_modMult	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins budget; calls compared first: call #7 to uECC_vli_set: local uECC_vli_mmod.tmp#5@2 is reachable by the callee but its place in the binary's frame is unknown	
-0x800591a	32	uECC_vli_modMult_fast	proved	0		
+0x80057da	320	uECC_vli_modMult	unsupported	0	call #1 to uECC_vli_mult: local uECC_vli_modMult.product#5@1 is reachable by the callee but its place in the binary's frame is unknown	
+0x800591a	32	uECC_vli_modMult_fast	unsupported	0	call #1 to uECC_vli_mult: local uECC_vli_modMult_fast.product#4@1 is reachable by the callee but its place in the binary's frame is unknown	
 0x800593a	8	uECC_vli_modSquare_fast	proved	0		
 0x8005942	62	apply_z	proved	0		
 0x8005980	40	uECC_vli_nativeToBytes	proved	0		
@@ -210,39 +210,42 @@ address	size	name	status	group	detail	ct
 0x8005a2a	4	HMAC_update	proved	0		
 0x8005a2e	94	HMAC_finish	proved	0		
 0x8005a8c	36	update_V	proved	0		
-0x8005afe	142	bits2int	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
-0x8005b8c	48	uECC_vli_cmp	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
+0x8005ab0	78	uECC_vli_sub	proved	0		
+0x8005afe	142	bits2int	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins body-too-large; calls compared first: memory at return: 4-byte value stored at (r0 + 4*sext32((sext17(mem0.16[(r3 + 2)]) + zext17(sext5((sext17(mem0.16[(r3 + 2)]) + 31)[16:16])) + 31)[16:5]) - 4): prover gave up	
+0x8005b8c	48	uECC_vli_cmp	proved	0		
 0x8005bbc	120	uECC_generate_random_int	proved	0		
-0x8005c7e	88	regularize_k	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005cd6	58	omega_mult_secp256k1	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005d10	124	vli_mmod_fast_secp256k1	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005d8c	408	vli_mmod_fast_secp256r1	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005f24	114	mod_sqrt_default	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005f96	54	vli_modInv_update	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x8005fcc	256	uECC_vli_modInv	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
-0x80060cc	46	uECC_vli_modAdd	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
+0x8005c34	74	uECC_vli_add	proved	0		
+0x8005c7e	88	regularize_k	proved	0		
+0x8005cd6	58	omega_mult_secp256k1	proved	0		
+0x8005d10	124	vli_mmod_fast_secp256k1	proved	0		
+0x8005d8c	408	vli_mmod_fast_secp256r1	bounded	0	work limit; 4 paths proved; induction budget: work limit (base case, cut at 0x8005f0c); joins no-cut-pair; calls compared first: binary calls uECC_vli_cmp_unsafe where the source is calling <trap>	
+0x8005f24	114	mod_sqrt_default	proved	0		
+0x8005f96	54	vli_modInv_update	proved	0		
+0x8005fcc	256	uECC_vli_modInv	proved	0		
+0x80060cc	46	uECC_vli_modAdd	proved	0		
 0x80060fa	46	x_side_secp256k1	proved	0		
-0x8006144	268	XYcZ_addC	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
-0x8006250	192	XYcZ_add	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
-0x8006310	406	EccPoint_mult	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
+0x8006128	28	uECC_vli_modSub	proved	0		
+0x8006144	268	XYcZ_addC	proved	0		
+0x8006250	192	XYcZ_add	proved	0		
+0x8006310	406	EccPoint_mult	bounded	0	loop bound (40 branches per path); 152 paths proved; induction unsupported-shape: a stack address changes in the loop in a way that is not understood (step, cut at 0x8006392); joins unsupported-shape; calls compared first: binary calls XYcZ_addC where the source is calling uECC_vli_testBit	
 0x80064a6	84	EccPoint_compute_public_key	proved	0		
 0x80064fc	420	uECC_sign_with_k	proved	0		
-0x80066a0	238	double_jacobian_secp256k1	unsupported	0	calls uECC_vli_add: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:80)	
-0x800678e	90	x_side_default	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
-0x80067e8	332	double_jacobian_default	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
+0x80066a0	238	double_jacobian_secp256k1	proved	0		
+0x800678e	90	x_side_default	proved	0		
+0x80067e8	332	double_jacobian_default	proved	0		
 0x8006934	12	uECC_set_rng	proved	0		
 0x8006940	8	uECC_secp256r1	proved	0		
 0x8006948	8	uECC_secp256k1	proved	0		
 0x8006950	128	uECC_make_key	proved	0		
 0x80069d0	200	uECC_shared_secret	proved	0		
 0x8006a98	42	uECC_compress	proved	0		
-0x8006ac2	106	uECC_decompress	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
+0x8006ac2	106	uECC_decompress	mismatch	0	binary stores 4 byte(s) at (SP0 + 4*sext32(mem0.8[r2]) - 60) which may lie in its caller's frame (instruction at 0x8005af2)	
 0x8006b2c	132	uECC_valid_point	proved	0		
 0x8006bb0	50	uECC_valid_public_key	proved	0		
 0x8006be2	130	uECC_compute_public_key	proved	0		
 0x8006c64	86	uECC_sign	proved	0		
 0x8006cba	412	uECC_sign_deterministic	bounded	0	path limit; 152 paths proved; induction unsupported-shape: a stack address changes in the loop in a way that is not understood (step, cut at 0x8006cee 0x8006da4 0x8006da6 0x8006dce); joins no-cut-pair	
-0x8006e56	762	uECC_verify	unsupported	0	calls uECC_vli_sub: expected ')' but found 'REPEAT_SOME' (micro-ecc/asm_arm.inc:133)	
+0x8006e56	762	uECC_verify	bounded	0	path limit; 536 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x8007054); joins body-too-large	
 0x8007150	4	HAL_GetTick	proved	0		
 0x8007154	4	HAL_InitTick	proved	0		
 0x8007158	36	HAL_PWREx_GetVoltageRange	proved	0		
@@ -378,7 +381,7 @@ address	size	name	status	group	detail	ct
 0x800b444	6	HAL_OSPI_SetTimeout	proved	0		
 0x800b44a	4	HAL_OSPI_GetError	proved	0		
 0x800b44e	4	HAL_OSPI_GetState	proved	0		
-0x800b454	848	HAL_OSPIM_Config	bounded	0	work limit; 62 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x800b47a)	
+0x800b454	848	HAL_OSPIM_Config	bounded	0	work limit; 65 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x800b47a)	
 0x800b7a4	40	I2C_TransferConfig	proved	0		
 0x800b7cc	132	I2C_IsAcknowledgeFailed	proved	0		
 0x800b850	84	I2C_WaitOnFlagUntilTimeout	proved	0		

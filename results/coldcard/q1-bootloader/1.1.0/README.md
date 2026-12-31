@@ -1,15 +1,23 @@
 # coldcard/q1-bootloader 1.1.0
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 413 proved, 33 bounded, 1 inconclusive, 20 unsupported |
-| code bytes proved | 59907 of 68219 (87.8%) |
-| source statements and branches proved | 6926 of 7883 (87.9%) |
+| functions | 428 proved, 36 bounded, 1 mismatch, 1 inconclusive, 4 unsupported |
+| code bytes proved | 63525 of 68219 (93.1%) |
+| source statements and branches proved | 7255 of 7887 (92.0%) |
 | initialised data | 41 objects compared, 0 differ |
+
+### Mismatches
+
+Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
+
+Verdicts: 1 cverif-false-alarm.
+
+- `uECC_decompress` at 0x8006d4e: binary stores 4 byte(s) at (SP0 + 4*sext32(mem0.8[r2]) - 60) which may lie in its caller's frame (instruction at 0x8005d7e) (**cverif-false-alarm**, uecc-arbitrary-curve)
 
 ## Chain of evidence
 

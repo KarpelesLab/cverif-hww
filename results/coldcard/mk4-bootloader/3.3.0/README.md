@@ -1,15 +1,23 @@
 # coldcard/mk4-bootloader 3.3.0
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 406 proved, 39 bounded, 1 inconclusive, 20 unsupported |
-| code bytes proved | 49553 of 60054 (82.5%) |
-| source statements and branches proved | 6517 of 7790 (83.7%) |
+| functions | 421 proved, 42 bounded, 1 mismatch, 1 inconclusive, 4 unsupported |
+| code bytes proved | 53171 of 60054 (88.5%) |
+| source statements and branches proved | 6846 of 7794 (87.8%) |
 | initialised data | 45 objects compared, 0 differ |
+
+### Mismatches
+
+Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
+
+Verdicts: 1 cverif-false-alarm.
+
+- `uECC_decompress` at 0x8006ac2: binary stores 4 byte(s) at (SP0 + 4*sext32(mem0.8[r2]) - 60) which may lie in its caller's frame (instruction at 0x8005af2) (**cverif-false-alarm**, uecc-arbitrary-curve)
 
 ## Chain of evidence
 
