@@ -1,7 +1,7 @@
 {
  "target": "keepkey/keepkey-btconly",
  "version": "7.14.3",
- "date": "2026-12-29",
+ "date": "2026-12-31",
  "published": {
   "url": "https://github.com/keepkey/keepkey-firmware/releases/download/v7.14.3/firmware.keepkey.bitcoin-only.bin",
   "file": "firmware.keepkey.bitcoin-only.bin",
@@ -171,83 +171,33 @@
   ]
  },
  "cverif": {
-  "version": "0.2.9",
+  "version": "0.2.10",
   "work_limit": "default",
   "timeout": "28800"
  },
  "verify": {
   "groups": 1,
   "function_counts": {
-   "proved": 750,
+   "proved": 749,
    "bounded": 88,
-   "inconclusive": 63,
-   "mismatch": 11,
+   "inconclusive": 77,
    "ct-violation": 58,
-   "unsupported": 2
+   "unsupported": 2,
+   "mismatch": 1
   },
-  "functions": 972,
-  "binary_proved_bytes": 268369,
-  "binary_counted_bytes": 357431,
-  "binary_coverage": 75.08274324275175,
-  "source_proved": 11238,
+  "functions": 975,
+  "binary_proved_bytes": 270015,
+  "binary_counted_bytes": 357433,
+  "binary_coverage": 75.54282900571576,
+  "source_proved": 11362,
   "source_total": 16024,
   "data_compared": 999,
   "data_issues": 0,
   "mismatches": [
    {
-    "name": "generateOTP",
-    "address": "0x806ee10",
-    "detail": "binary calls explicit_bzero where the source is calling strlen"
-   },
-   {
-    "name": "confirm",
-    "address": "0x8070d94",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "confirm_with_custom_button_request",
-    "address": "0x8070f78",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "confirm_with_custom_layout",
-    "address": "0x8070ff8",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "confirm_address_with_custom_layout",
-    "address": "0x807108c",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "confirm_without_button_request",
-    "address": "0x8071120",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "review",
-    "address": "0x8071194",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "review_without_button_request",
-    "address": "0x8071228",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "review_immediate",
-    "address": "0x807129c",
-    "detail": "binary calls __stack_chk_fail where the source is executing `svc 4`"
-   },
-   {
-    "name": "ripemd160_Final",
-    "address": "0x807d020",
-    "detail": "binary calls __stack_chk_fail where the source is calling memcpy"
-   },
-   {
     "name": "strrchr",
     "address": "0x808d4dc",
-    "detail": "return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x1000 mem[0x0]=0x00 mem[0x1]=0x10 mem[0x2]=0x00 mem[0x3]=0x01 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x28 mem[0xffffffff]=0x00"
+    "detail": "return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x100 mem[0x0]=0x00 mem[0x1]=0x04 mem[0x2]=0x00 mem[0x3]=0x02 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x20 mem[0xffffffff]=0x00"
    }
   ],
   "constant_time": {
@@ -455,17 +405,16 @@
    ],
    "dropped": [],
    "counts": {
-    "proved": 41,
-    "bounded": 12,
-    "inconclusive": 13,
+    "inconclusive": 28,
+    "proved": 38,
     "violation": 58
    },
    "functions": [
     {
      "name": "sha256_Transform",
      "address": "0x8078118",
-     "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for the secrets of caller sha256_Final, sha256_Update, update_k, update_v too",
+     "claim": "inconclusive",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
       "sha256_Final",
       "sha256_Update",
@@ -488,8 +437,8 @@
     {
      "name": "sha256_Update",
      "address": "0x807830c",
-     "claim": "bounded",
-     "note": "constant time on the explored paths only, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_sha256, hmac_sha256_Final, hmac_sha256_Init, sha256_Raw, update_k",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha256",
       "hmac_sha256_Final",
@@ -502,8 +451,8 @@
     {
      "name": "sha256_Final",
      "address": "0x807842c",
-     "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_sha256_Final, sha256_Raw, update_k",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha256_Final",
       "sha256_Raw",
@@ -514,8 +463,8 @@
     {
      "name": "sha256_Raw",
      "address": "0x80784f4",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha256_Init"
      ],
@@ -985,7 +934,7 @@
      "violation": {
       "reason": "the condition of the branch `cbz r0, 0x8081a78` depends on secrets",
       "address": 134748756,
-      "witness": "true with secret *(u32 *)(k + 32) = 0xffffffff, *(u32 *)0x220001b4 = 0x80000000, *(u32 *)(k + 28) = 0x1fffffff, *(u32 *)0x220001b0 = 0xe0000000, *(u32 *)(k + 24) = 0x1fffffff, *(u32 *)0x220001ac = 0xe0000000; false with secret *(u32 *)(k + 32) = 0x400902e, *(u32 *)0x220001b4 = 0xa1a80f01, *(u32 *)(k + 28) = 0x4400081f, *(u32 *)0x220001b0 = 0x80410a0, *(u32 *)(k + 24) = 0x80000000, *(u32 *)0x220001ac = 0x60001400 (public: curve = 0x22000128, k = 0x80000038)",
+      "witness": "true with secret *(u32 *)(k + 32) = 0xbfffffff, *(u32 *)0x2018184 = 0x40000000, *(u32 *)(k + 28) = 0x1fffffff, *(u32 *)0x2018180 = 0xe0000000, *(u32 *)(k + 24) = 0x1fffffff, *(u32 *)0x201817c = 0xe0000000; false with secret *(u32 *)(k + 32) = 0x2090280, *(u32 *)0x2018184 = 0x44840022, *(u32 *)(k + 28) = 0xc040611f, *(u32 *)0x2018180 = 0x249b0020, *(u32 *)(k + 24) = 0x10021220, *(u32 *)0x201817c = 0x182040 (public: curve = 0x20180f8, k = 0x1010220)",
       "symbol": "point_multiply",
       "symbol_offset": 32,
       "file": "/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey-btconly/7.14.3/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/bignum.c",
@@ -1191,7 +1140,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134754138,
-      "witness": "0x80afb1c with secret key[19] = 0x80, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0; 0x80af91c with secret key[19] = 0x0, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0 (public: key = 0x803f8e0, cx = 0x803f81c)",
+      "witness": "0x80afb1c with secret key[19] = 0x80, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0; 0x80af91c with secret key[19] = 0x0, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0 (public: key = 0xe100100, cx = 0x10003c)",
       "symbol": "aes_decrypt_key256",
       "symbol_offset": 74
      }
@@ -1231,8 +1180,8 @@
     {
      "name": "hmac_sha256_Init",
      "address": "0x8077360",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha256"
      ],
@@ -1241,8 +1190,8 @@
     {
      "name": "hmac_sha256_Final",
      "address": "0x80773f0",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha256"
      ],
@@ -1251,8 +1200,8 @@
     {
      "name": "hmac_sha256",
      "address": "0x8077450",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": null,
      "violation": null
     },
@@ -1341,8 +1290,8 @@
     {
      "name": "hmac_drbg_init",
      "address": "0x80779a8",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "init_rfc6979"
      ],
@@ -1351,8 +1300,8 @@
     {
      "name": "hmac_drbg_reseed",
      "address": "0x8077930",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_drbg_init"
      ],
@@ -1361,8 +1310,8 @@
     {
      "name": "hmac_drbg_generate",
      "address": "0x8077a4c",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "generate_rfc6979"
      ],
@@ -1371,8 +1320,8 @@
     {
      "name": "update_k",
      "address": "0x80777e8",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_drbg_generate",
       "hmac_drbg_reseed"
@@ -1382,8 +1331,8 @@
     {
      "name": "update_v",
      "address": "0x80777a4",
-     "claim": "proved",
-     "note": "constant time, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets), checked for caller hmac_drbg_generate, hmac_drbg_reseed",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_drbg_generate",
       "hmac_drbg_reseed"
@@ -1462,8 +1411,8 @@
     {
      "name": "init_rfc6979",
      "address": "0x8083c8c",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
@@ -1472,8 +1421,8 @@
     {
      "name": "generate_rfc6979",
      "address": "0x8083d20",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "generate_k_rfc6979"
      ],
@@ -1482,8 +1431,8 @@
     {
      "name": "generate_k_rfc6979",
      "address": "0x8083d54",
-     "claim": "bounded",
-     "note": "constant time limited by callee coverage, for the runs that do not end in __stack_chk_fail (whether they do may depend on the secrets)",
+     "claim": "inconclusive",
+     "note": "constant time not established",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
@@ -1539,7 +1488,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x8081502` depends on secrets",
       "address": 134747352,
-      "witness": "false with secret *(u32 *)0x2003198 = 0x80000000; true with secret *(u32 *)0x2003198 = 0x0 (public: curve = 0x20030e4)",
+      "witness": "false with secret *(u32 *)0x2c81a5a8 = 0x4000000; true with secret *(u32 *)0x2c81a5a8 = 0x0 (public: curve = 0x2c81a4f4)",
       "symbol": "point_jacobian_add",
       "symbol_offset": 160,
       "file": "/home/magicaltux/projects/cverif-hww/work/runs/keepkey/keepkey-btconly/7.14.3/build/bundle/root/root/keepkey-firmware/deps/crypto/trezor-firmware/crypto/ecdsa.c",
@@ -2004,7 +1953,7 @@
  },
  "findings": {
   "verdicts": {
-   "cverif-false-alarm": 11
+   "cverif-false-alarm": 1
   },
   "ct_verdicts": {
    "timing-leak": 36,
