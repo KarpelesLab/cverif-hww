@@ -145,6 +145,20 @@ def groups_of(bundle):
     return out
 
 
+def hosted_flag(g):
+    """-fhosted where no C unit of the group is built with -ffreestanding or -fno-builtin*
+    (GCC then takes the C library's functions as its built-ins). An image without debug
+    information records neither way, and cverif then checks such functions both ways and
+    leaves those proved only as built-ins "not_sure" (Keycard Shell, Cypherock X1 with 0.2.9
+    and 0.2.10). Where the image records it, the flag agrees with the record."""
+    for e in g["entries"]:
+        if e["file"].endswith((".s", ".S")):
+            continue
+        if any(x == "-ffreestanding" or x.startswith("-fno-builtin") for x in e["arguments"]):
+            return []
+    return ["-fhosted"]
+
+
 def rust_args(bundle, outdir, tag):
     """cverif's Rust options for a bundle with Rust (BUNDLE/rust/rust.json, export_rust.py),
     none otherwise or with HWW_RUST=0. The absolute paths in Cargo's messages and metadata
@@ -231,7 +245,7 @@ def run_group(i, g, a, image, outdir):
     compdb = os.path.join(outdir, "group%d.compdb.json" % i)
     with open(compdb, "w") as f:
         json.dump(g["entries"], f, indent=1)
-    cmd += a.extra + g["flags"] + g.get("rust", []) + ["--compile-commands", compdb]
+    cmd += a.extra + g["flags"] + g.get("rust", []) + hosted_flag(g) + ["--compile-commands", compdb]
     cmdf = os.path.join(outdir, "group%d.cmd" % i)
     if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
         # cverif's results don't depend on -j: a finished run of the same command is kept
