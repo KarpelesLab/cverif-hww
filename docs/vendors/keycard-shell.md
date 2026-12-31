@@ -7,9 +7,9 @@ against `master` at commit `5190082e` (2026-12-01), tag `v1.5.3` (lightweight, c
 
 **Status (2026-12-21): results committed** for `keycard/shell` and `keycard/shell-btc` 1.5.3
 (cverif 0.2.4, all mismatches and constant-time violations triaged: no real difference, no
-timing leak); `keycard/shell-bootloader` committed 2026-12-29 and `keycard/shell` updated
-2026-12-29 and `keycard/shell-btc` 2026-12-30 (cverif 0.2.9, `-fhosted`, one new false alarm,
-#279). v1.5.3 reproduces, all three images; see
+timing leak); `keycard/shell-bootloader` committed 2026-12-29 (cverif 0.2.9); `keycard/shell` and
+`keycard/shell-btc` updated 2026-12-31 (cverif 0.2.10; no real difference, no timing leak; false
+alarms #279, now fixed, and #294). v1.5.3 reproduces, all three images; see
 section 6.
 
 **Verdict: high feasibility, the best new candidate.** The firmware is C only (STM32 HAL,
@@ -147,8 +147,8 @@ Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per ima
 
 | target | units | proved | bounded | inconclusive | unsupported | mismatch | ct-violation | code bytes proved |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `keycard/shell` (cverif 0.2.9) | 172 | 918 | 181 | 21 | 4 | 9 | 11 | 67.8% |
-| `keycard/shell-btc` (cverif 0.2.9) | 167 | 829 | 162 | 19 | 5 | 9 | 11 | 67.5% |
+| `keycard/shell` (cverif 0.2.10) | 172 | 924 | 177 | 22 | 4 | 6 | 11 | 68.3% |
+| `keycard/shell-btc` (cverif 0.2.10) | 167 | 834 | 161 | 19 | 5 | 5 | 11 | 68.0% |
 | `keycard/shell-bootloader` (cverif 0.2.9) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
 
 The bootloader's `verify_firmware` and `hal_ecdsa_verify` are proved; its one differing
@@ -184,6 +184,12 @@ none is a real difference and none is a timing leak:
   since `p[116]` cannot reach a field of an object that `p` would start outside of (false alarm,
   #279). 21 (22 in the Bitcoin-only image) `LSTR` users that 0.2.4 proved, mostly without exploring a path, are `BOUNDED`:
   those proofs rested on the incompatible declaration being taken as undefined.
+- **cverif 0.2.10** (both images, 2026-12-31, `-fhosted` and `--compiler gcc-15.2.1`): #279 is
+  fixed (`ui_keycard_init_ok` proved, `ui_read_duress_pin` `BOUNDED`); `ui_read_mnemonic_len` and
+  `ui_backup_mnemonic` remain, now for GCC reusing `*i18n_strings` across a call
+  (`i18n-const-cached`); the unsequenced `value_encode_len` and `psbt_write_record` are proved. New
+  in the multi-coin image: `core_btc_usb_sign_psbt`, where the copy into `g_mem_heap` is taken to
+  change `g_core` (false alarm, #294).
 - The one initialised object that differs is `FW_SIGNATURE`, the signature the vendor fills in
   after the link (data).
 - Coverage: the vendor builds with `-O2 -fno-strict-aliasing -ffast-math` and without `-g`;

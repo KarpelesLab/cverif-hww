@@ -31,7 +31,7 @@ address	size	name	status	group	detail	ct
 0x80094d4	108	zcbor_multi_decode	proved	0		
 0x8009540	40	zcbor_present_decode	proved	0		
 0x8009568	4	zcbor_new_decode_state	proved	0		
-0x800956c	132	value_encode_len	mismatch	0	memory at return: 1-byte value stored at (mem0.32[r0] + 1): source gives 0x1f, binary gives 0x20 for r0=0x1ffffff4 r2=0x1ffffff7 r3=0x1 mem[0x1ffffff4]=0xfe mem[0x1ffffff5]=0xff mem[0x1ffffff6]=0xff mem[0x1ffffff7]=0x1f mem[0x1ffffffc]=0xff mem[0x1ffffffd]=0xff mem[0x1ffffffe]=0x7f mem[0x1fffffff]=0x1f	
+0x800956c	132	value_encode_len	proved	0		
 0x80095f0	142	str_encode	proved	0		
 0x8009680	164	list_map_end_encode	proved	0		
 0x8009724	56	zcbor_int32_encode	proved	0		
@@ -71,10 +71,10 @@ address	size	name	status	group	detail	ct
 0x8009dc8	164	prvAddCurrentTaskToDelayedList	proved	0		
 0x800a18c	260	prvIdleTask	bounded	0	path limit; 24 paths proved; induction step-failed: binary calls vPortEnterCritical, which the source does not call at this point (step, cut at 0x800a1c8 0x800a1c8); joins no-cut-pair	
 0x800a290	476	xTaskCreateStatic	proved	0		
-0x800a46c	64	vTaskDelay	bounded	0	work limit; 35 paths proved; induction budget: work limit (base case, cut at 0x800a108 0x800a122 0x8009e8c); joins no-cut-pair; calls compared first: binary reads 4 byte(s) of the volatile object at 0x20000060 (instruction at 0x800a122) where the source does not	
+0x800a46c	64	vTaskDelay	bounded	0	work limit; 76 paths proved; induction budget: work limit (base case, cut at 0x800a108 0x800a122 0x8009e8c); joins no-cut-pair; calls compared first: binary reads 4 byte(s) of the volatile object at 0x20000060 (instruction at 0x800a122) where the source does not	
 0x800a4ac	104	vTaskStartScheduler	unsupported	0	uses `xIdleTaskHandle`, which could not be located in the binary (no symbol, or several candidates)	
 0x800a514	104	vTaskStepTick	proved	0		
-0x800a57c	40	xTaskIncrementTick	bounded	0	work limit; 33 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair	
+0x800a57c	40	xTaskIncrementTick	bounded	0	work limit; 70 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair	
 0x800a5a4	132	vTaskSwitchContext	proved	0		
 0x800a628	204	vTaskSuspend	proved	0		
 0x800a6f4	68	eTaskConfirmSleepModeStatus	proved	0		
@@ -82,7 +82,7 @@ address	size	name	status	group	detail	ct
 0x800a744	132	ulTaskGenericNotifyTake	proved	0		
 0x800a7c8	180	xTaskGenericNotifyWait	proved	0		
 0x800a87c	344	xTaskGenericNotify	proved	0		
-0x800a9d4	356	xTaskGenericNotifyFromISR	bounded	0	work limit; 71 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair	
+0x800a9d4	356	xTaskGenericNotifyFromISR	bounded	0	work limit; 71 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair	
 0x800ab38	300	vTaskGenericNotifyGiveFromISR	proved	0		
 0x800ac64	6	fast_fabsf	proved	0		
 0x800ac6c	8	tlv_open	proved	0		
@@ -104,7 +104,7 @@ address	size	name	status	group	detail	ct
 0x800b694	220	fountain_part_indexes	bounded	0	work limit; 2 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: binary calls xoshiro256_next_int, which the source does not call at this point	
 0x800b770	112	ur_xor	proved	0		
 0x800b7e0	222	ur_process_simple	proved	0		
-0x800b8c0	232	ur_encode_part	bounded	0	work limit; 6 paths proved; induction budget: work limit (base case, cut at 0x800b934); joins budget; calls compared first: binary calls <indirect call> where the source divides, and its code is not proved to divide: a call through a pointer	
+0x800b8c0	232	ur_encode_part	bounded	0	work limit; 10 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x800b934); joins budget; calls compared first: binary calls <indirect call> where the source divides, and its code is not proved to divide: a call through a pointer	
 0x800b9a8	1630	ur_process_part	bounded	0	work limit; 807 paths proved; induction budget: work limit (step, cut at 0x800b9e6 0x800ba34 0x800ba26); joins no-cut-pair	
 0x800c008	82	ur_out_init	proved	0		
 0x800c05c	232	ur_encode_next	bounded	0	path limit; 443 paths proved; induction step-failed: argument 1 of call #2 to cbor_encode_ur_part: source passes the address of ur_encode_next.<alloca>#2@1~0, binary passes (SP0 - 8*zext32((mem0.32[(r0 + 24)] + 7)[31:3]) - 8*zext32((mem0.32[(r0 + 24)] + 39)[31:3]) - 56) instead of (SP0 - 8*zext32((mem0.32[(r0 + 24)] + 7)[31:3]) - 8*zext32((mem0.32[(r0 + 24)] + 39)[31:3]) - 64) (step, cut at 0x800c130); joins no-cut-pair	
@@ -164,11 +164,11 @@ address	size	name	status	group	detail	ct
 0x800d604	34	dialog_pager_colors	proved	0		
 0x800d628	36	dialog_number_picker	proved	0		
 0x800d64c	336	dialog_ordered_point	proved	0		
-0x800d79c	828	dialog_confirm_btc_summary	bounded	0	work limit; 0 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (23 call stacks): the others have no cut point; events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x800d7cc 0x800da96); joins no-cut-pair; calls compared first: argument 1 of call #5 to strlen: source gives 0x802003, binary gives 0x80103	
-0x800dad8	1324	dialog_confirm_btc_inouts	bounded	0	path limit; 1 paths proved; induction base-failed: argument 2 of call #8 to screen_draw_string: source gives 0x0, binary gives 0x1010000 for r0=0x43ffef4 r1=0x22 r10=0x1 r11=0x1 r4=0x1 r5=0x1 r6=0x1 r7=0x1 r8=0x1 r9=0x1 ret0:screen_fill_area=0x0 ret10:screen_fill_area=0x1 ret10:strcpy=0x4c01802 ret10:strlen=0x2 ret11:screen_draw_string=0x0 ret11:screen_fill_area=0x1 ret11:strlen=0x1 ret12:screen_draw_string=0x0 ret12:screen_fill_area=0x1 ret13:screen_draw_string=0x0 ret13:screen_fill_area=0x0 ret13:strlen=0x0 ret14:screen_draw_string=0x0 ret15:strlen=0x0 ret17:screen_fill_area=0x0 ret18:screen_draw_string=0x0 ret19:script_output_to_address=0x0 ret1:screen_draw_string=0x0 ret20:strcpy=0x4c017fc ret20:strlen=0x4 ret21:strlen=0xa ret2:u32toa=0x4c03874 ret3:strlen=0x3 ret6:screen_fill_area=0x0 ret7:screen_draw_string=0x0 ret8:strcpy=0x4c017fc ret8:strlen=0x3 ret9:memcpy=0x4c017fc ret9:strlen=0x2 mem[0x44003b4]=0x02 mem[0x44003b5]=0x00 mem[0x44003b6]=0x00 mem[0x44003b7]=0x00 mem[0x44003b8]=0x02 mem[0x44003b9]=0x00 mem[0x44003ba]=0x00 mem[0x44003bb]=0x00 (base case, cut at 0x800dd56); joins no-cut-pair	
-0x800e004	316	dialog_confirm_bip322	bounded	0	path limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join; calls compared first: argument 2 of call #4 to screen_draw_string: source gives 0x81226107, binary gives 0x68840807	
+0x800d79c	828	dialog_confirm_btc_summary	bounded	0	work limit; 0 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (23 call stacks): the others have no cut point; events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x800d7cc 0x800da96); joins base-failed; calls compared first: argument 1 of call #5 to strlen: source gives 0x800204, binary gives 0xe0000	
+0x800dad8	1324	dialog_confirm_btc_inouts	bounded	0	path limit; 1 paths proved; induction base-failed: argument 2 of call #8 to screen_draw_string: source gives 0x800818c, binary gives 0x46802240 for r0=0x45cd1f4 r1=0x16 ret0:screen_fill_area=0x0 ret13:screen_fill_area=0x0 ret17:screen_fill_area=0x0 ret19:script_output_to_address=0x0 ret1:screen_draw_string=0x0 ret2:u32toa=0x67fffff2 ret3:strlen=0x2 ret6:screen_fill_area=0x0 mem[0x45cdcf4]=0xed mem[0x45cdcf5]=0xff mem[0x45cdcf6]=0xff mem[0x45cdcf7]=0x67 mem[0x45cdd04]=0x81 mem[0x45cdd05]=0x00 mem[0x45cdd06]=0x80 mem[0x45cdd07]=0x80 (base case, cut at 0x800dd56); joins no-cut-pair	
+0x800e004	316	dialog_confirm_bip322	bounded	0	path limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join; calls compared first: argument 2 of call #4 to screen_draw_string: source gives 0x8180415f, binary gives 0x6c00005f	
 0x800e140	208	dialog_confirm_btc_tx	proved	0		
-0x800e210	572	dialog_confirm_msg	bounded	0	path limit; 0 paths proved; induction loop-limit: a path round a loop of the source needed more than 160 branch decisions; no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 1 of call #6 to dialog_title_colors: source gives 0x19071119, binary gives 0xff0003	
+0x800e210	572	dialog_confirm_msg	bounded	0	path limit; 0 paths proved; induction loop-limit: a path round a loop of the source needed more than 160 branch decisions; no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 1 of call #6 to dialog_title_colors: source gives 0x8008a, binary gives 0xc00	
 0x800e44c	184	dialog_display_paged_text	bounded	0	path limit; 634 paths proved; induction step-failed: local dialog_display_paged_text.ctx#3@1 (offset 4) at call #3 to screen_draw_text_offset: source gives 0x2200000, binary gives 0x28120000 for ret1:screen_fill_area~1=0x0 ret3:dialog_wait_paged~1=0x8 mem[0x20000160]=0x00 mem[0x200001f8]=0x64 mem[0x200001f9]=0xfe mem[0x200001fa]=0x00 mem[0x200001fb]=0x00 (step, cut at 0x800e498); joins step-failed	
 0x800e504	252	dialog_info	proved	0		
 0x800e600	128	dialog_prompt	proved	0		
@@ -183,12 +183,12 @@ address	size	name	status	group	detail	ct
 0x800ebe4	252	input_mnemonic_lookup	proved	0		
 0x800ece0	508	input_secret_entry	bounded	0	path limit; 59 paths proved; induction step-failed: argument 2 of call #3 to icon_draw: source gives 0x7, binary gives 0x0 for r0=0x7ec00000 r1=0x80000008 r2=0x80000000 r3=0x0 ret0:dialog_nav_hints_colors~1=0x0 ret10:icon_draw~1=0x0 ret11:screen_fill_area~1=0x0 ret12:icon_draw~1=0x0 ret13:xTaskGenericNotifyWait~1=0x1 ret1:screen_fill_area~1=0x0 ret2:icon_draw~1=0x0 ret2:screen_draw_centered_string=0x6 ret3:screen_fill_area~1=0x0 ret4:icon_draw~1=0x0 ret5:screen_fill_area~1=0x0 ret6:icon_draw~1=0x0 ret7:screen_fill_area~1=0x0 ret8:icon_draw~1=0x0 ret9:screen_fill_area~1=0x0 mem[0x20000160]=0x00 mem[0x200001bd]=0x00 (step, cut at 0x800ed78); joins body-too-large	
 0x800eedc	5132	input_keyboard	bounded	0	path limit; 0 paths proved; induction body-too-large: branch depth limit (step, cut at 0x800f22c 0x800f81c 0x800eef8 0x800ef12 0x800f1f8 0x800f20c 0x800f350 0x800f788 0x800f798 0x800f222); joins base-failed	
-0x80102e8	548	input_mnemonic_get_word	bounded	0	path limit; 0 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #9 to input_render_text_field: source gives 0x20bd0f00, binary gives 0x0	
+0x80102e8	548	input_mnemonic_get_word	bounded	0	path limit; 0 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #9 to input_render_text_field: source gives 0x44b900, binary gives 0x0	
 0x801050c	192	input_secret	bounded	0	step limit (--max-steps 20000); 56 paths proved; induction loop-limit: a path round a loop of the source needed more than 160 branch decisions; no-looping-path: no explored path goes round a loop of the source twice; joins body-too-large; calls compared first: argument 1 of call #2 to input_secret_entry: source gives 0x2009024, binary gives 0x91e20012	
 0x80105cc	76	input_mnemonic	proved	0		
-0x8010618	428	input_display_mnemonic	bounded	0	work limit; 277 paths proved; induction body-too-large: branch depth limit (step, cut at 0x801065e 0x8010684 0x801068e); joins body-too-large	
+0x8010618	428	input_display_mnemonic	bounded	0	work limit; 235 paths proved; induction body-too-large: branch depth limit (step, cut at 0x801065e 0x8010684 0x801068e); joins body-too-large	
 0x80107c4	220	input_string	proved	0		
-0x80108a0	432	input_number_direct	bounded	0	path limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: argument 2 of call #6 to input_render_text_field: source gives 0x0, binary gives 0x9	
+0x80108a0	432	input_number_direct	bounded	0	path limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins base-failed; calls compared first: argument 2 of call #6 to input_render_text_field: source gives 0x1002, binary gives 0x400c	
 0x8010a50	252	input_number	bounded	0	path limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-join; calls compared first: binary calls <indirect call> where the source is calling screen_fill_area	
 0x8010b4c	132	menu_scan	proved	0		
 0x8010bd0	6	menu_draw_inverted	proved	0		
@@ -199,7 +199,7 @@ address	size	name	status	group	detail	ct
 0x8010fd0	96	ui_progressbar_render	proved	0		
 0x8011030	352	settings_ui_lcd_brightness	bounded	0	path limit; 368 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80110f4 0x80110c2); joins no-cut-pair	
 0x8011190	152	settings_ui_update_progress	proved	0		
-0x8011228	228	settings_ui_devinfo	bounded	0	path limit; 0 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x80112b4); joins base-failed; calls compared first: argument 2 of call #3 to screen_draw_string: source gives 0x0, binary gives 0x1010000	
+0x8011228	228	settings_ui_devinfo	bounded	0	path limit; 0 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x80112b4); joins base-failed; calls compared first: argument 2 of call #3 to screen_draw_string: source gives 0x0, binary gives 0x87	
 0x801130c	60	ui_qrscan	proved	0		
 0x8011348	68	ui_qrscan_tx	proved	0		
 0x801138c	100	ui_menu	proved	0		
@@ -219,7 +219,7 @@ address	size	name	status	group	detail	ct
 0x8011768	72	ui_keycard_wrong_card	proved	0		
 0x80117b0	72	ui_keycard_old_card	proved	0		
 0x80117f8	2	ui_keycard_not_initialized	proved	0		
-0x80117fc	100	ui_keycard_init_ok	mismatch	0	memory at call #1 to ulSetInterruptMask: 4-byte value stored at 0x200001f8: source gives 0x2000, binary gives 0x301fff for mem[0x20000160]=0x00 mem[0x200001a8]=0x24 mem[0x200001a9]=0x00 mem[0x200001aa]=0x00 mem[0x200001ab]=0x20 mem[0x200001f0]=0xff mem[0x200001f1]=0x1f mem[0x200001f2]=0x30	
+0x80117fc	100	ui_keycard_init_ok	proved	0		
 0x8011860	2	ui_keycard_init_failed	proved	0		
 0x8011864	2	ui_keycard_no_keys	proved	0		
 0x8011868	2	ui_keycard_ready	proved	0		
@@ -234,11 +234,11 @@ address	size	name	status	group	detail	ct
 0x8011980	88	ui_keycard_wrong_pin	proved	0		
 0x80119d8	20	ui_keycard_wrong_puk	proved	0		
 0x80119ec	72	ui_keycard_not_genuine	proved	0		
-0x8011a34	124	ui_prompt_try_puk	bounded	0	work limit; 1 paths proved; induction budget: work limit while looking for a path through the loop; joins budget; calls compared first: memory at call #3 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0x0, binary gives 0xa80000	
+0x8011a34	124	ui_prompt_try_puk	bounded	0	work limit; 1 paths proved; induction budget: work limit while looking for a path through the loop; joins budget; calls compared first: memory at call #3 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0x73000000, binary gives 0x0	
 0x8011ab0	72	ui_confirm_factory_reset	proved	0		
 0x8011af8	72	ui_keycard_no_pairing_slots	proved	0		
 0x8011b40	72	ui_read_pin	proved	0		
-0x8011b88	152	ui_read_duress_pin	mismatch	0	memory at call #1 to ulSetInterruptMask: 4-byte value stored at 0x200001f8: source gives 0x0, binary gives 0x80000000 for r0=0x40000206 mem[0x20000160]=0x00 mem[0x200001a8]=0x2c mem[0x200001a9]=0x00 mem[0x200001aa]=0x00 mem[0x200001ab]=0x20 mem[0x200001f0]=0x00 mem[0x200001f1]=0x00 mem[0x200001f2]=0x00	
+0x8011b88	152	ui_read_duress_pin	bounded	0	work limit; 25 paths proved; induction budget: work limit while looking for a path through the loop; joins budget; calls compared first: memory at call #5 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0x2, binary gives 0x1	
 0x8011c20	72	ui_read_puk	proved	0		
 0x8011c68	84	ui_read_pairing	proved	0		
 0x8011cbc	84	ui_read_string	proved	0		
@@ -246,12 +246,12 @@ address	size	name	status	group	detail	ct
 0x8011d64	60	ui_read_number_direct	proved	0		
 0x8011da0	68	ui_seed_loaded	proved	0		
 0x8011de4	72	ui_bad_seed	proved	0		
-0x8011e2c	264	ui_scan_mnemonic	bounded	0	work limit; 160 paths proved; induction budget: work limit before any attempt; joins no-cut-pair; calls compared first: memory at call #4 to xTaskGenericNotify: 4-byte value stored at r1: source gives 0x0, binary gives 0x3	
-0x8011f34	396	ui_read_mnemonic_len	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x82040, binary gives 0x18030234 for r0=0x5b0e017e r1=0x2b28417c mem[0x1040039c]=0x40 mem[0x1040039d]=0x20 mem[0x1040039e]=0x08 mem[0x1040039f]=0x00 mem[0x200000f0]=0x34 mem[0x200000f1]=0x02 mem[0x200000f2]=0x03 mem[0x200000f3]=0x18	
+0x8011e2c	264	ui_scan_mnemonic	proved	0		
+0x8011f34	396	ui_read_mnemonic_len	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x1008108, binary gives 0x140200 for r0=0x4ffbf7d6 r1=0xdcc5585e mem[0x1013bd5c]=0x00 mem[0x1013bd5d]=0x02 mem[0x1013bd5e]=0x14 mem[0x1013bd5f]=0x00 mem[0x20000160]=0x00 mem[0x200001a8]=0x70 mem[0x200001a8]=0x88 mem[0x200001a9]=0x02	
 0x80120c0	164	ui_read_mnemonic_verify	proved	0		
-0x8012164	164	ui_read_bip39	bounded	0	path limit; 828 paths proved; induction budget: work limit while looking for a path through the loop; joins step-failed; calls compared first: binary calls xTaskGenericNotify where the source is calling ui_info	
-0x8012208	468	ui_read_slip39	bounded	0	work limit; 2 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: memory at call #6 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0xac01001, binary gives 0x400	
-0x80123dc	792	ui_backup_mnemonic	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x1040, binary gives 0x4000108 for r0=0xfff0 r2=0xc0020006 stk0:1=0x1 mem[0x20000160]=0x00 mem[0x200001a8]=0x30 mem[0x200001a8]=0xd0 mem[0x200001a9]=0x21 mem[0x200001a9]=0xfe mem[0x200001aa]=0x40 mem[0x200001aa]=0xff mem[0x200001ab]=0x1f	
+0x8012164	164	ui_read_bip39	proved	0		
+0x8012208	468	ui_read_slip39	bounded	0	work limit; 2 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: memory at call #6 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0x7470040, binary gives 0x8000010	
+0x80123dc	792	ui_backup_mnemonic	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x14, binary gives 0x0 for r0=0x56c407e2 r2=0xb0000006 stk0:1=0x1 mem[0x20000160]=0x00 mem[0x200001a8]=0x28 mem[0x200001a8]=0xf0 mem[0x200001a9]=0x25 mem[0x200001a9]=0x7e mem[0x200001aa]=0x80 mem[0x200001aa]=0xff mem[0x200001ab]=0x20	
 0x80126f4	68	ui_confirm_export_key	proved	0		
 0x8012738	60	ui_settings_brightness	proved	0		
 0x8012774	52	ui_update_progress	proved	0		
@@ -270,7 +270,7 @@ address	size	name	status	group	detail	ct
 0x8013088	32	fs_find	proved	0		
 0x80130a8	28	fs_iterate	proved	0		
 0x80130c4	72	fs_write	proved	0		
-0x801310c	160	fs_erase	bounded	0	work limit; 214 paths proved; induction step-failed: binary calls _fs_commit_block, which the source does not call at this point (step, cut at 0x801314c 0x801311a); joins body-too-large; calls compared first: local _fs_iterate_page.to_skip#5@3 (offset 0) at call #2 to _fs_erase_entries: source gives 0x0, binary gives 0x1	
+0x801310c	160	fs_erase	bounded	0	work limit; 287 paths proved; induction step-failed: binary calls _fs_commit_block, which the source does not call at this point (step, cut at 0x801314c 0x801311a); joins body-too-large; calls compared first: local _fs_iterate_page.to_skip#5@3 (offset 0) at call #2 to _fs_erase_entries: source gives 0x0, binary gives 0x1	
 0x80131ac	80	fs_erase_all	proved	0		
 0x80131fc	84	fs_format	proved	0		
 0x8013250	40	key_read_private	proved	0		
@@ -312,18 +312,18 @@ address	size	name	status	group	detail	ct
 0x801424c	336	fitness_all	bounded	0	work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: argument 3 of call #2 to fitness_capstone: source gives 0xfffffff9, binary gives 0xfffffff7	
 0x801439c	76	poly_add	proved	0		
 0x80143e8	192	reserved_cell	bounded	0	path limit; 513 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8014428); joins no-cut-pair	
-0x80144a8	382	berlekamp_massey	bounded	0	work limit; 8 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80144f8 0x8014546 0x8014500); joins body-too-large	
+0x80144a8	382	berlekamp_massey	bounded	0	work limit; 4 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80144f8 0x8014546 0x8014500); joins body-too-large	
 0x8014628	124	format_syndromes	bounded	0	path limit; 0 paths proved; induction step-failed: memory at a loop head: 1-byte value stored at (r1 + hv1.c2.32): source gives 0x3, binary gives 0x8 for r1=0x1e0021 mem[0x1e0021]=0x09 mem[0x803fa44]=0x01 mem[0x803fa4d]=0x0a mem[0x803fa4d]=0x0a mem[0x20000160]=0x00 (step, cut at 0x801464e 0x801465a); joins no-cut-pair	
 0x80146a4	204	block_syndromes	bounded	0	work limit; 22 paths proved; induction body-too-large: branch depth limit (step, cut at 0x80146e0 0x80146ea 0x80146be 0x801472e); joins no-cut-pair	
 0x8014770	444	flood_fill_seed	bounded	0	work limit; 22 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair	
 0x801492c	116	region_code	bounded	0	path limit; 34 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-cut-pair	
-0x8014c78	2308	test_grouping	bounded	0	work limit; 4 paths proved; induction budget: work limit (step, cut at 0x8014cce); joins no-cut-pair; calls compared first: argument 1 of call #1 to fast_fabsf: source gives 0x5e36c273, binary gives 0x5e36c274	
+0x8014c78	2308	test_grouping	bounded	0	work limit; 4 paths proved; induction budget: work limit (step, cut at 0x8014cce); joins budget; calls compared first: argument 1 of call #1 to fast_fabsf: source gives 0x429aae4e, binary gives 0x429aae4d	
 0x801557c	364	read_format	bounded	0	work limit; 2 paths proved; induction step-failed: argument 1 of call #1 to format_syndromes: source gives 0x5412, binary gives 0x5410 for r0=0xf7ff6fd8 r1=0x6be0804d r2=0x1 mem[0x20000160]=0x00 mem[0xf7ff6ff8]=0x05 mem[0xf7ff6ff9]=0x80 mem[0xf7ff6ffa]=0x00 mem[0xf7ff6ffb]=0x00 (step, cut at 0x8015594 0x80155ba 0x8015608); joins no-cut-pair	
 0x80156e8	190	quirc_threshold	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join	
 0x80157a8	42	quirc_begin	proved	0		
 0x80157d4	716	quirc_end	bounded	0	path limit; 0 paths proved; induction body-too-large: branch depth limit (step, cut at 0x801581e); joins no-join	
 0x8015aa0	320	quirc_extract	bounded	0	work limit; 2 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: argument 3 of call #3 to perspective_map: source gives 0x0, binary gives 0x1	
-0x8015be0	2772	quirc_decode	bounded	0	time limit; work limit; 4 paths proved; induction budget: work limit before any attempt; joins no-cut-pair; calls compared first: return value: source gives 0x40, binary gives 0x3	
+0x8015be0	2772	quirc_decode	bounded	0	time limit; 4 paths proved; induction budget: work limit before any attempt; joins no-join; calls compared first: return value: source gives 0x40, binary gives 0x3	
 0x80166b4	8	quirc_set_image	proved	0		
 0x80166bc	10	quirc_count	proved	0		
 0x80166c8	108	getAlignmentPatternPositions	proved	0		
@@ -345,7 +345,7 @@ address	size	name	status	group	detail	ct
 0x8018910	464	qrout_display_msg	bounded	0	path limit; 658 paths proved; induction body-too-large: branch depth limit (step, cut at 0x8018984); joins dynamic-object	
 0x8018ae0	132	qrscan_decode	proved	0		
 0x8018b64	232	qrscan_deserialize	proved	0		
-0x8018c4c	672	qrscan_scan	bounded	0	time limit; 165 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
+0x8018c4c	672	qrscan_scan	bounded	0	time limit; 151 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-join	
 0x8018eec	240	keypad_scan_tick	proved	0		
 0x8018fdc	386	application_info_parse	proved	0		
 0x8019160	86	application_status_parse	proved	0		
@@ -436,7 +436,7 @@ address	size	name	status	group	detail	ct
 0x801c7dc	98	ethereum_address_checksum	proved	0		
 0x801c840	160	address_format	proved	0		
 0x801c8e0	88	_prefix_eq	proved	0		
-0x801c938	676	address_uri_parse	bounded	0	work limit; 282 paths proved; induction budget: work limit (step, cut at 0x801c97c 0x801c954 0x801c98a 0x801c9a8 0x801c96a 0x801c954 0x801c954 0x801c96a 0x801ca56 0x801ca12); joins no-cut-pair	
+0x801c938	676	address_uri_parse	bounded	0	work limit; 282 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x801c97c 0x801c954 0x801c98a 0x801c9a8 0x801c96a 0x801c954 0x801c954 0x801c96a 0x801ca56 0x801ca12); joins no-cut-pair	
 0x801cbdc	58	aes_encrypt_cbc	bounded	0	loop bound (40 branches per path); 400 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x801cbf6 0x801cbfa 0x801cbf0); joins body-too-large	
 0x801cc18	58	aes_decrypt_cbc	bounded	0	loop bound (40 branches per path); 400 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x801cc32 0x801cc36 0x801cc2c); joins body-too-large	
 0x801cc54	60	aes_cbc_mac	bounded	0	loop bound (40 branches per path); 400 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x801cc6e 0x801cc74 0x801cc68); joins body-too-large	
@@ -495,17 +495,17 @@ address	size	name	status	group	detail	ct
 0x801fcd0	112	ripemd160	proved	0		
 0x801fd40	184	script_output_to_address	proved	0		
 0x801fdf8	100	bech32_polymod_step	proved	0		
-0x801fe5c	280	bech32_encode	bounded	0	time limit; 3 paths proved; induction step-failed: argument 1 of call #1 to bech32_polymod_step: source gives 0x0, binary gives 0xffffffff for r0=0x880ff3ad r1=0x77a1b979 r2=0x3a22ff r3=0x3c mem[0x3a2304]=0x01 mem[0x3a2305]=0x00 mem[0x803d4fd]=0x70 mem[0x1807493c]=0x00 mem[0x20000160]=0x00 mem[0x77a1b979]=0x00 (step, cut at 0x801fe80 0x801febc 0x801feee 0x801fe96); joins no-join	
-0x801ff74	424	bech32_decode	bounded	0	work limit; 666 paths proved; induction step-failed: binary calls bech32_polymod_step, which the source does not call at this point (step, cut at 0x801ff9e 0x802000e); joins no-cut-pair	
+0x801fe5c	280	bech32_encode	bounded	0	time limit; 3 paths proved; induction step-failed: argument 1 of call #1 to bech32_polymod_step: source gives 0x0, binary gives 0xffffffff for r0=0x8807d009 r1=0xf7cbd008 r2=0xa4d8fffe r3=0xfffffffc mem[0x803d514]=0x63 mem[0x1805db40]=0x00 mem[0x20000160]=0x00 mem[0xa4d90003]=0x18 mem[0xa4d90004]=0x00 mem[0xf7cbd008]=0x00 (step, cut at 0x801fe80 0x801febc 0x801feee 0x801fe96); joins no-join	
+0x801ff74	424	bech32_decode	bounded	0	path limit; 666 paths proved; induction step-failed: binary calls bech32_polymod_step, which the source does not call at this point (step, cut at 0x801ff9e 0x802000e); joins no-cut-pair	
 0x802011c	214	segwit_addr_encode	proved	0		
 0x80201f4	222	segwit_addr_decode	proved	0		
 0x80202d4	52	sha1_Init	proved	0		
 0x8020308	648	sha1_Transform	proved	0		
-0x80206ac	8	sha1_Update	bounded	0	work limit; 35 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at (r0 + 32): source gives 0x1005a08, binary gives 0xa0c4a084 for r0=0xff8e0088 r1=0xfbfe78f r2=0x50001845 mem[0x20000160]=0x00 mem[0x3f8e0068]=0x84 mem[0x3f8e0069]=0xa0 mem[0x3f8e006a]=0xc4 mem[0x3f8e006b]=0xa0 mem[0xff8e004e]=0x08 mem[0xff8e004f]=0x5a mem[0xff8e0050]=0x00 (step, cut at 0x80205dc 0x8020610 0x802063c); joins no-cut-pair	
+0x80206ac	8	sha1_Update	bounded	0	work limit; 35 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at (r0 + 32): source gives 0x90228101, binary gives 0x60002000 for r0=0xdffffff8 r1=0xedffffbf r2=0x600007d mem[0x1e03bc1b]=0x00 mem[0x1e03bc1c]=0x20 mem[0x1e03bc1d]=0x00 mem[0x1e03bc1e]=0x60 mem[0x20000160]=0x00 mem[0xdfffffc0]=0x01 mem[0xdfffffc1]=0x81 mem[0xdfffffc2]=0x22 (step, cut at 0x80205dc 0x8020610 0x802063c); joins no-cut-pair	
 0x80206b4	176	sha1_Final	proved	0		
 0x8020764	60	soft_sha256_Init	proved	0		
 0x80207a0	436	sha256_Transform	proved	0		proved
-0x8020954	320	soft_sha256_Update	bounded	0	work limit; 35 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at (r0 + 40): source gives 0x1001018, binary gives 0x1016 for r0=0x7ffffc08 r1=0xf1760007 r2=0x8c0030 mem[0x20000160]=0x00 mem[0x7ffffbec]=0x18 mem[0x7ffffbed]=0x10 mem[0x7ffffbee]=0x00 mem[0x7ffffbef]=0x01 mem[0x7ffffbf1]=0x16 mem[0x7ffffbf2]=0x10 mem[0x7ffffbf3]=0x00 (step, cut at 0x8020a48 0x802099c 0x80209c8); joins no-cut-pair	bounded
+0x8020954	320	soft_sha256_Update	bounded	0	work limit; 51 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at (r0 + 40): source gives 0x1802082, binary gives 0x5e1041 for r0=0xffffff08 r1=0xcdffffdf r2=0x80000067 mem[0x20000160]=0x00 mem[0x7ffffe72]=0x41 mem[0x7ffffe73]=0x10 mem[0x7ffffe74]=0x5e mem[0x7ffffe75]=0x00 mem[0xfffffed5]=0x82 mem[0xfffffed6]=0x20 mem[0xfffffed7]=0x80 (step, cut at 0x8020a48 0x802099c 0x80209c8); joins no-cut-pair	bounded
 0x8020a94	190	soft_sha256_Final	proved	0		proved
 0x8020b54	44	sha256_Raw	ct-violation	0	gives secrets to hal_sha256_finish, which is not constant time for the secrets its callers give it: `ldr r2, [r0, #4]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0x8035a52 <hal_sha256_finish+0xe> (source /home/magicaltux/projects/cverif-hww/work/runs/keycard/shell-btc/1.5.3/build/bundle/root/home/runner/work/keycard-shell/keycard-shell/stm32/Core/Src/stm32_crypto.c:118): true with secret *(u32 *)0x401217d4 = 0x1; false with secret *(u32 *)0x401217d4 = 0x0 (public: ctx = 0x401217d4)	violation
 0x8020b80	80	sha512_Init	proved	0		proved
@@ -572,13 +572,13 @@ address	size	name	status	group	detail	ct
 0x8024458	232	core_addresses_verify	proved	0		
 0x8024540	116	core_wait_event	proved	0		
 0x80245b4	500	core_usb_run	proved	0		
-0x80247a8	212	core_connect_wallet	bounded	0	work limit; 7 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: argument 1 of call #2 to ui_menu: source gives 0x80000000, binary gives 0x7fffffff	
+0x80247a8	212	core_connect_wallet	bounded	0	work limit; 7 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: argument 1 of call #2 to ui_menu: source gives 0x80000, binary gives 0x7ffff	
 0x80249dc	608	core_openpgp_format_unix_time_utc	bounded	0	loop bound (40 branches per path); 403 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8024a1c 0x8024a22 0x8024a3c); joins no-cut-pair	
 0x8024c3c	144	core_openpgp_prepare_key	proved	0		
 0x8024ccc	2304	core_openpgp_qr_run	bounded	0	path limit; 705 paths proved; induction body-too-large: branch depth limit (step, cut at 0x8024dc4 0x8024f16 0x8024dbc 0x8024db2); joins no-cut-pair	
 0x80255cc	40	core_openpgp_run	bounded	0	path limit; 705 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x80255d8); joins unsupported-shape	
 0x80255f4	84	multisig_session_open	proved	0		
-0x8025648	264	multisig_pick_entry	bounded	0	path limit; 571 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x80256b0); joins no-cut-pair; calls compared first: argument 1 of call #4 to ui_menu: source gives 0x87840000, binary gives 0x0	
+0x8025648	264	multisig_pick_entry	bounded	0	path limit; 571 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x80256b0); joins no-cut-pair; calls compared first: argument 1 of call #4 to ui_menu: source gives 0x51c10000, binary gives 0x0	
 0x8025750	66	multisig_pick	proved	0		
 0x8025794	52	multisig_verify_match	proved	0		
 0x80257c8	196	core_multisig_import	bounded	0	work limit; 5 paths proved; induction no-source-loop: the function's own body has no loop, and a callee it follows has one only where every argument is a constant (xTaskGenericNotify): what bounds it is the number of its paths; joins budget; calls compared first: binary calls xTaskGenericNotify where the source is calling ui_info	
@@ -599,15 +599,15 @@ address	size	name	status	group	detail	ct
 0x80264ac	84	settings_commit	proved	0		
 0x8026500	52	settings_lcd_brightness	proved	0		
 0x8026534	176	settings_set_off_time	proved	0		
-0x80265e4	112	settings_factory_reset	bounded	0	path limit; 828 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: argument 2 of call #3 to ui_info: source gives 0x80000000, binary gives 0x7fffffff	
+0x80265e4	112	settings_factory_reset	bounded	0	path limit; 828 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: argument 2 of call #3 to ui_info: source gives 0x80000000, binary gives 0x7fffffff	
 0x8026654	116	settings_usb_onoff	proved	0		
 0x80266c8	80	settings_help_onoff	proved	0		
 0x8026718	156	append_fw_version	proved	0		
 0x80267b4	240	device_info	proved	0		
-0x80268a4	116	device_elabel	bounded	0	work limit; 2 paths proved; induction step-failed: binary calls ulSetInterruptMask, which the source does not call at this point (step, cut at 0x80268ce); joins budget; calls compared first: argument 1 of call #5 to ui_prompt: source gives 0x100840, binary gives 0xa00c6100	
+0x80268a4	116	device_elabel	bounded	0	work limit; 2 paths proved; induction step-failed: binary calls ulSetInterruptMask, which the source does not call at this point (step, cut at 0x80268ce); joins budget; calls compared first: argument 1 of call #5 to ui_prompt: source gives 0x10201, binary gives 0x80182400	
 0x8026918	28	device_help	proved	0		
-0x8026934	524	updater_usb_fw_upgrade	bounded	0	path limit; 51 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large; calls compared first: argument 2 of call #170 to ui_info: source gives 0x0, binary gives 0x10004288	
-0x8026b40	372	updater_usb_db_upgrade	mismatch	0	argument 2 of call #3 to ui_info: source gives 0x0, binary gives 0xc404c000 for r0=0xa000019c ret0:memcpy=0x2007c138 mem[0x20000160]=0x00 mem[0x200001a8]=0x4c mem[0x200001a8]=0xbc mem[0x200001a9]=0x07 mem[0x200001a9]=0xd2 mem[0x200001aa]=0x00 mem[0x200001aa]=0x17 mem[0x200001ab]=0x20	
+0x8026934	524	updater_usb_fw_upgrade	bounded	0	path limit; 51 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; joins body-too-large; calls compared first: argument 2 of call #170 to ui_info: source gives 0x40800004, binary gives 0x2600202	
+0x8026b40	372	updater_usb_db_upgrade	mismatch	0	argument 2 of call #3 to ui_info: source gives 0x8, binary gives 0x100004 for r0=0x2007c33c ret0:memcpy=0x2007c138 mem[0xa20]=0x04 mem[0xa21]=0x00 mem[0xa22]=0x10 mem[0xa23]=0x00 mem[0x17d4f8]=0x08 mem[0x17d4f9]=0x00 mem[0x17d4fa]=0x00 mem[0x17d4fb]=0x00	
 0x8026cb4	20	device_update_sw	proved	0		
 0x8026cc8	68	_camera_load_regs	proved	0		
 0x8026d0c	272	camera_start	proved	0		
@@ -619,27 +619,27 @@ address	size	name	status	group	detail	ct
 0x8026fd0	36	compactsize_length	proved	0		
 0x8026ff4	62	compactsize_write	proved	0		
 0x8027034	76	compactsize_read	proved	0		
-0x8027080	1176	multisig_parse_text	bounded	0	work limit; 147 paths proved; induction budget: work limit (step, cut at 0x80270a6 0x80270b6 0x802710c 0x8027106); joins no-cut-pair	
+0x8027080	1176	multisig_parse_text	bounded	0	work limit; 140 paths proved; induction budget: work limit (step, cut at 0x80270a6 0x80270b6 0x802710c 0x8027106); joins no-cut-pair	
 0x8027518	210	multisig_serialize	bounded	0	work limit; 14 paths proved; induction step-failed: binary calls memcpy, which the source does not call at this point (step, cut at 0x8027542 0x802758a 0x802759a); joins budget	
 0x80275ec	264	multisig_deserialize	inconclusive	0	memory at return: 4-byte value stored at (r2 + 61): prover gave up	
-0x80276f4	808	multisig_to_text	bounded	0	work limit; 367 paths proved; induction base-failed: local multisig_to_text.mb#4@1 (offset 0) at call #6 to u32toa: prover gave up (base case, cut at 0x8027806); joins budget	
+0x80276f4	808	multisig_to_text	bounded	0	work limit; 399 paths proved; induction base-failed: local multisig_to_text.mb#4@1 (offset 0) at call #6 to u32toa: prover gave up (base case, cut at 0x8027806); joins budget	
 0x8027a1c	896	multisig_derive_address	bounded	0	path limit; 978 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8027a60); joins no-cut-pair	
 0x8027d9c	164	multisig_crypto_init	proved	0		
 0x8027e40	26	multisig_crypto_encrypt	proved	0		
 0x8027e5c	26	multisig_crypto_decrypt	proved	0		
 0x8027e78	6	multisig_crypto_wipe	proved	0		
 0x8027e80	68	tx_counter	proved	0		
-0x8027ec4	188	psbt_write_record	mismatch	0	memory at return: 1-byte value stored at (((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff5) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 11)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff6) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 10)]) :: ((((r0 - mem0.32[(r0 + 8)]) == 0xfffffff7) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 9)]) :: (((r0 - mem0.32[(r0 + 8)]) == 0xfffffff8) ? (mem0.8[(r1 + 8)] + 1) : mem0.8[(r0 + 8)])))) + 1): source gives 0x6c, binary gives 0x6d for r0=0x72f87e58 r1=0x72f87e60 mem[0x20000160]=0x00 mem[0x72f87e5c]=0xc5 mem[0x72f87e5d]=0xdb mem[0x72f87e5e]=0x81 mem[0x72f87e5f]=0x2d mem[0x72f87e60]=0x6b mem[0x72f87e61]=0x7e mem[0x72f87e62]=0xf8	
+0x8027ec4	188	psbt_write_record	proved	0		
 0x8027f80	8	psbt_size	proved	0		
 0x8027f88	20	psbt_init	proved	0		
 0x8027f9c	58	psbt_finalize	proved	0		
-0x8027fd8	604	psbt_read	bounded	0	step limit (--max-steps 20000); 135 paths proved; induction budget: step limit (--max-steps 20000) (step, cut at 0x8028028); joins no-cut-pair; calls compared first: binary calls compactsize_peek_length where the source is calling memcmp	
+0x8027fd8	604	psbt_read	bounded	0	step limit (--max-steps 20000); 74 paths proved; induction budget: step limit (--max-steps 20000) (step, cut at 0x8028028); joins no-cut-pair; calls compared first: binary calls compactsize_peek_length where the source is calling memcmp	
 0x8028234	96	psbt_write_global_record	proved	0		
 0x8028294	58	psbt_new_input_record_set	proved	0		
 0x80282d0	58	psbt_new_output_record_set	proved	0		
 0x802830c	68	psbt_write_input_record	proved	0		
 0x8028350	68	psbt_write_output_record	proved	0		
-0x8028394	668	psbt_btc_tx_parse	bounded	0	work limit; 811 paths proved; induction budget: work limit (step, cut at 0x802845c 0x802851e 0x802853e); joins no-cut-pair; calls compared first: local psbt_btc_tx_parse.tx#4@1 (offset 4) at call #14 to <indirect call>: prover gave up	
+0x8028394	668	psbt_btc_tx_parse	bounded	0	work limit; 811 paths proved; induction budget: work limit (step, cut at 0x802845c 0x802851e); joins no-cut-pair; calls compared first: local psbt_btc_tx_parse.tx#4@1 (offset 4) at call #14 to <indirect call>: prover gave up	
 0x8028630	96	btc_psbt_prevtx_output	proved	0		
 0x8028690	468	btc_psbt_input_record	proved	0		
 0x8028864	204	btc_psbt_output_record	proved	0		
@@ -673,7 +673,7 @@ address	size	name	status	group	detail	ct
 0x80299f4	504	HAL_ADC_Init	bounded	0	path limit; 448 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0x8029a50); joins base-failed	
 0x8029bec	244	HAL_ADC_PollForConversion	proved	0		
 0x8029ce0	6	HAL_ADC_GetValue	proved	0		
-0x8029ce8	1296	HAL_ADC_ConfigChannel	bounded	0	path limit; 1107 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0x8029f52); joins base-failed	
+0x8029ce8	1296	HAL_ADC_ConfigChannel	bounded	0	path limit; 1107 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0x8029f52); joins no-cut-pair	
 0x802a1f8	260	ADC_ConversionStop	proved	0		
 0x802a2fc	196	ADC_Enable	proved	0		
 0x802a3c0	244	HAL_ADC_Start	proved	0		
@@ -712,7 +712,7 @@ address	size	name	status	group	detail	ct
 0x802b38c	410	HAL_DMA_IRQHandler	bounded	0	path limit; 252 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins base-failed	
 0x802b528	4	HAL_DMA_GetError	proved	0		
 0x802b52c	58	HAL_DMA_ConfigChannelAttributes	proved	0		
-0x802b568	216	DMA_List_FindNode	bounded	0	work limit; 135 paths proved; induction step-failed: memory at return: 4-byte value stored at (r2 + 4): source gives 0x80e00000, binary gives 0x80e0dffb for r0=0x80e08000 r1=0x0 r2=0x80e07ffc mem[0x20000160]=0x00 mem[0x80e00004]=0x00 mem[0x80e00005]=0x00 mem[0x80e00006]=0x00 mem[0x80e00007]=0x80 mem[0x80e00008]=0x03 mem[0x80e00104]=0x00 mem[0x80e00105]=0x00 (step, cut at 0x802b5dc 0x802b5a6); joins step-failed	
+0x802b568	216	DMA_List_FindNode	bounded	0	loop bound (40 branches per path); 171 paths proved; induction step-failed: memory at return: 4-byte value stored at (r2 + 4): source gives 0xf4110000, binary gives 0xfffb0000 for r0=0x7411e004 r1=0x0 r2=0xf411e004 mem[0x20000160]=0x00 mem[0x7411e004]=0xfe mem[0x7411e005]=0xdf mem[0x7411e006]=0x11 mem[0x7411e007]=0xf4 mem[0x7411e00c]=0x01 mem[0x7411e00d]=0x00 mem[0x7411e00e]=0x00 (step, cut at 0x802b5dc 0x802b5a6); joins step-failed	
 0x802b640	524	HAL_DMAEx_List_Init	proved	0		
 0x802b84c	204	HAL_DMAEx_List_Start_IT	proved	0		
 0x802b918	368	HAL_DMAEx_List_BuildNode	bounded	0	path limit; 1103 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins body-too-large	
@@ -777,7 +777,7 @@ address	size	name	status	group	detail	ct
 0x802de94	34	HAL_PKA_ECDSASign	proved	0		
 0x802deb8	568	PKA_ECDSAVerif_Set	bounded	0	path limit; 0 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0x802d7a8); joins base-failed; calls compared first: argument 1 of call #1 to PKA_Memcpy_u8_to_u32: source gives 0xfffdfdf8, binary gives 0xfffe0000	
 0x802e0f0	28	HAL_PKA_ECDSAVerif	proved	0		
-0x802e10c	354	PKA_PointCheck_Set	bounded	0	path limit; 960 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x802d7a8 0x802d7a8 0x802d7a8); joins base-failed; calls compared first: argument 1 of call #1 to PKA_Memcpy_u8_to_u32: source gives 0x464, binary gives 0x56c	
+0x802e10c	354	PKA_PointCheck_Set	bounded	0	path limit; 960 paths proved; induction events: the binary returns where the source reaches a loop head (base case, cut at 0x802d7a8 0x802d7a8 0x802d7a8); joins base-failed; calls compared first: argument 1 of call #1 to PKA_Memcpy_u8_to_u32: source gives 0xfffffccc, binary gives 0xfffffdd4	
 0x802e270	42	HAL_PKA_PointCheck	proved	0		
 0x802e29c	412	PKA_ECCMul_Set	bounded	0	path limit; 556 paths proved; induction body-too-large: too many paths through a loop body (base case, cut at 0x802d7a8); joins base-failed; calls compared first: argument 1 of call #1 to PKA_Memcpy_u8_to_u32: source gives 0x7ffff390, binary gives 0x80000000	
 0x802e438	34	HAL_PKA_ECCMul	proved	0		
