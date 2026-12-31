@@ -1,7 +1,7 @@
 {
  "target": "bitbox/bitbox02-btconly",
  "version": "9.30.0",
- "date": "2026-12-29",
+ "date": "2027-01-01",
  "published": {
   "release_url": "https://github.com/BitBoxSwiss/bitbox02-firmware/releases/tag/firmware/v9.30.0",
   "published_at": "2026-12-10T10:01:16Z",
@@ -39,7 +39,7 @@
   "sha256": "6a70af6c83bcb047b431866b86c5a81dafdb859a17a486424ff9d63d2bfffa4c",
   "unsigned_sha256": "ff28d3eb0eaf3bdbb4440fe5a525e8ea5a1e0fbc3d8de345f3de16cdfea6f697",
   "nova_same_unsigned": true,
-  "assertion_master_commit": "418aae95932198c77cdf9a00f82f334a6f8fd26b",
+  "assertion_master_commit": "7fb722c4d585019850fbc4038e1e1bc50a5a9f89",
   "assertion_signatures": [
    {
     "signer": "benma",
@@ -222,7 +222,7 @@
  "build": {
   "relink_identical": null,
   "map_from_build": true,
-  "translation_units": 146,
+  "translation_units": 184,
   "inputs_without_source": 40,
   "toolchains": [
    "arm-none-eabi-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203",
@@ -230,42 +230,37 @@
   ]
  },
  "cverif": {
-  "version": "0.2.9",
+  "version": "0.2.10",
   "work_limit": "default",
   "timeout": "28800"
  },
  "verify": {
   "groups": 1,
   "function_counts": {
-   "unsupported": 143,
-   "proved": 460,
-   "bounded": 90,
-   "inconclusive": 27,
-   "mismatch": 26
+   "unsupported": 122,
+   "bounded": 114,
+   "proved": 718,
+   "mismatch": 23,
+   "inconclusive": 24
   },
-  "functions": 746,
-  "binary_proved_bytes": 61778,
-  "binary_counted_bytes": 500353,
-  "binary_coverage": 12.346883100531025,
-  "source_proved": 6790,
-  "source_total": 15007,
-  "data_compared": 83,
+  "functions": 1001,
+  "binary_proved_bytes": 108394,
+  "binary_counted_bytes": 502464,
+  "binary_coverage": 21.572490765507577,
+  "source_proved": 11915,
+  "source_total": 18241,
+  "data_compared": 256,
   "data_issues": 0,
   "mismatches": [
    {
-    "name": "lv_font_get_glyph_dsc_fmt_txt",
-    "address": "0x113e0",
-    "detail": "memory at return: 4-byte value stored at (r1 + 20): source gives 0x20, binary gives 0x0 for r0=0x20004a0c r1=0x79b0004 r2=0x9 mem[0x20021a4]=0x01 mem[0x20021a5]=0x00 mem[0x20021a6]=0x00 mem[0x20021a7]=0x00 mem[0x20021a8]=0xec mem[0x20021a9]=0xff mem[0x20021aa]=0x96 mem[0x20021ab]=0x07"
-   },
-   {
     "name": "util_utf8_copy",
     "address": "0x117e8",
-    "detail": "binary calls rust_util_bytes, which the source does not call at this point"
+    "detail": "binary calls _RNvNtNtCs5vsvttNGqS8_4core3str8converts9from_utf8, which the source does not call at this point"
    },
    {
     "name": "util_utf8_strlcpy",
     "address": "0x1184c",
-    "detail": "memory at return: 1-byte value stored at r0: source gives 0x3, binary gives 0x0 for r0=0x1bf7f r1=0x0 mem[0x1bf7f]=0x03"
+    "detail": "memory at return: 1-byte value stored at r0: source gives 0x80, binary gives 0x0 for r0=0x8000003e r1=0x0 r2=0x0 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 mem[0x8000003e]=0x80"
    },
    {
     "name": "spi_mem_sector_erase",
@@ -273,114 +268,104 @@
     "detail": "binary writes 4 byte(s) of the peripheral register at 0x41008014 (instruction at 0x10366) where the source makes no such access"
    },
    {
-    "name": "sd_write_bin",
-    "address": "0x11e80",
-    "detail": "binary executes `mrs primask` where the source is calling strlen"
+    "name": "_gpio_set_pin_function",
+    "address": "0x1279c",
+    "detail": "binary omits the source's 1-byte read of the volatile object at (zext32(r0[4:0]) + 128*zext32(r0[12:5]) + 1090551872)"
    },
    {
-    "name": "sd_load_bin",
-    "address": "0x11f04",
-    "detail": "binary executes `mrs primask` where the source is calling strlen"
+    "name": "gpio_set_pin_direction",
+    "address": "0x12818",
+    "detail": "memory at return: 4-byte value stored at (128*zext32(r0:8[7:5]) + 1090551812): source gives 0x0, binary gives 0x1 for mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00"
    },
    {
-    "name": "sd_erase_file_in_subdir",
-    "address": "0x12088",
-    "detail": "binary executes `mrs primask` where the source is calling strlen"
+    "name": "screen_print_debug",
+    "address": "0x12ed4",
+    "detail": "value written to the volatile object at 0xe000e014: source writes 0xf387c0, binary writes 0xffffff"
    },
    {
-    "name": "trinary_input_char_set_alphabet",
-    "address": "0x14ecc",
-    "detail": "memory at call #1 to sniprintf: 2-byte value stored at (((((r0 - mem0.32[(r0 + 12)]) == 0x1e7) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x277) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x278) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x279) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27a) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x273) ? 0 : (((r0 - mem0.32[(... + 12)]) == 0x274) ? 0 : (((r0 - mem0.32[...]) == 0x275) ? 0 : (((... - ...) == 0x276) ? 0 : ((... == ...) ? 0 : (... ? ... : ...))))))))))) :: ((((r0 - mem0.32[(r0 + 12)]) == 0x1e8) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x278) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x279) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27a) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27b) ? 0 : (((r0 - mem0.32[(... + 12)]) == 0x274) ? 0 : (((r0 - mem0.32[...]) == 0x275) ? 0 : (((... - ...) == 0x276) ? 0 : ((... == ...) ? 0 : (... ? ... : ...)))))))))) :: ((((r0 - mem0.32[(r0 + 12)]) == 0x1e9) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x279) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27a) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27b) ? 0 : (((r0 - mem0.32[(... + 12)]) == 0x27c) ? 0 : (((r0 - mem0.32[...]) == 0x275) ? 0 : (((... - ...) == 0x276) ? 0 : ((... == ...) ? 0 : (... ? ... : ...))))))))) :: (((r0 - mem0.32[(r0 + 12)]) == 0x1ea) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27a) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27b) ? 0 : (((r0 - mem0.32[(r0 + 12)]) == 0x27c) ? 0 : (((r0 - mem0.32[(... + 12)]) == 0x27d) ? 0 : (((r0 - mem0.32[...]) == 0x276) ? 0 : (((... - ...) == 0x277) ? 0 : ((... == ...) ? 0 : (... ? ... : ...)))))))))))) + 504): source gives 0x1, binary gives 0x0 for r0=0x102001e8 r1=0xaeefed24 ret1:strlen=0x0 mem[0x102001f4]=0x00 mem[0x102001f5]=0x00 mem[0x102001f6]=0x20 mem[0x102001f7]=0x10"
+    "name": "hww_setup",
+    "address": "0x133e4",
+    "detail": "binary traps (the access at 0x13436 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source does not"
    },
    {
-    "name": "trinary_choice_create",
-    "address": "0x1668c",
-    "detail": "binary traps (the access at 0x166ac is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling malloc"
+    "name": "memory_multisig_set_by_hash",
+    "address": "0x13724",
+    "detail": "binary calls memcmp where the source is calling strlen"
+   },
+   {
+    "name": "_on_event",
+    "address": "0x14db4",
+    "detail": "memory at the call of __stack_chk_fail: 4-byte value stored at (mem0.32[(r1 + 12)] + 506): source gives 0x0, binary gives 0x4 for r0=0xd4a0017c r1=0x53f00178 ret0:strlen=0x1 mem[0x20000e4c]=0xd8 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 mem[0x200062fc]=0xff mem[0x200062fc]=0xff mem[0x200062fd]=0xff"
+   },
+   {
+    "name": "screen_process_waiting_switch_to_logo",
+    "address": "0x1613c",
+    "detail": "memory at return: 4-byte value stored at (ret3:malloc + 8): source gives 0x0, binary gives 0x832e00 for ret2:malloc=0xef0 ret3:malloc=0x848080 mem[0xe064]=0x01 mem[0x848084]=0x00 mem[0x848085]=0x00 mem[0x848086]=0x00 mem[0x848087]=0x00 mem[0x848088]=0x3e mem[0x848089]=0x2e mem[0x84808a]=0x83"
+   },
+   {
+    "name": "_ble_clear_product",
+    "address": "0x1721c",
+    "detail": "binary calls rust_util_bytes_mut where the source is calling rust_da14531_set_product"
    },
    {
     "name": "mbedtls_md_starts",
     "address": "0x17854",
-    "detail": "return value: source gives 0xffffaf00, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x00 mem[0x2]=0x00 mem[0x3]=0x80 mem[0x80000004]=0x05"
+    "detail": "return value: source gives 0xffffaf00, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x00 mem[0x2]=0x00 mem[0x3]=0x80 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00"
    },
    {
-    "name": "atecc_monotonic_increments_remaining",
-    "address": "0x1adc8",
-    "detail": "binary returns without calling calib_counter_read"
+    "name": "da14531_protocol_format",
+    "address": "0x1934c",
+    "detail": "binary calls rust_util_bytes_mut where the source is calling rust_da14531_protocol_format"
    },
    {
-    "name": "atecc_model",
-    "address": "0x1ae68",
-    "detail": "binary returns without calling calib_info"
+    "name": "atecc_setup",
+    "address": "0x1a58c",
+    "detail": "memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x20 for r0=0x4c139879 ret0:malloc=0x20000098 ret1:malloc=0x0 mem[0x20000098]=0x20 mem[0x20000099]=0x00 mem[0x2000009a]=0x00 mem[0x2000009b]=0x00 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00"
    },
    {
     "name": "mbedtls_md_free",
     "address": "0x1bb48",
-    "detail": "memory at return: 4-byte value stored at r0: source gives 0x100, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x01 mem[0x2]=0x00 mem[0x3]=0x00"
+    "detail": "memory at return: 4-byte value stored at r0: source gives 0x10000, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x00 mem[0x2]=0x01 mem[0x3]=0x00 mem[0x10004]=0xa1 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00"
    },
    {
-    "name": "optiga_crypt_hmac_verify",
-    "address": "0x1d5ac",
-    "detail": "binary returns without calling pal_os_memset"
+    "name": "mbedtls_md_update",
+    "address": "0x1bcf0",
+    "detail": "return value: source gives 0xffffaf00, binary gives 0x0 for r0=0x0 r1=0xf62e5b3e r2=0x0 mem[0x0]=0x60 mem[0x1]=0xfb mem[0x2]=0x2e mem[0x3]=0x76 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00"
    },
    {
-    "name": "calib_execute_command",
-    "address": "0x1ed5c",
-    "detail": "binary returns without calling atwake"
+    "name": "mbedtls_md_hmac_reset",
+    "address": "0x1bd88",
+    "detail": "binary traps (the access at 0x17872 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source does not"
    },
    {
-    "name": "calib_random",
-    "address": "0x1efd0",
-    "detail": "binary returns without calling atca_trace"
+    "name": "mbedtls_md_finish",
+    "address": "0x1bdb0",
+    "detail": "binary calls memset, which the source does not call at this point"
    },
    {
-    "name": "secp256k1_fe_impl_from_storage",
-    "address": "0x6d79a",
-    "detail": "memory at return: 4-byte value stored at (r0 + 4): source gives 0x23052c0, binary gives 0x23052e0 for r0=0x36188410 r1=0x36188410 mem[0x36188410]=0x00 mem[0x36188411]=0x00 mem[0x36188412]=0x00 mem[0x36188413]=0x80 mem[0x36188414]=0x4b mem[0x36188415]=0xc1 mem[0x36188416]=0x08 mem[0x36188417]=0x00"
+    "name": "optiga_comms_transceive",
+    "address": "0x1c944",
+    "detail": "binary calls <indirect call>, which the source does not call at this point"
    },
    {
-    "name": "_rand_sync_read_data",
-    "address": "0x76b9c",
-    "detail": "binary omits the source's 1-byte read of the volatile object at (mem0.32[r0] + 10)"
+    "name": "optiga_ops_util_read_metadata_sync",
+    "address": "0x1ce4c",
+    "detail": "return value: source gives 0x303, binary gives 0x305 for r0=0x7b8 r2=0x0 r3=0x1f003c22 mem[0x7cc]=0x0c mem[0x7cd]=0x54 mem[0x7ce]=0x2f mem[0x7cf]=0x00 mem[0x7d8]=0x01 mem[0x7d9]=0x00 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00"
    },
    {
-    "name": "_usb_d_dev_ep_trans",
-    "address": "0x77f8c",
-    "detail": "memory at `dmb` (event #4): 4-byte value stored at 0x20007e2c: source gives 0x51fd03ff, binary gives 0x11fd03ff for r0=0x20007e3c mem[0x20007e38]=0x35 mem[0x20007e39]=0x02 mem[0x20007e3a]=0x00 mem[0x20007e3b]=0x00 mem[0x20007e3c]=0xff mem[0x20007e3d]=0x03 mem[0x20007e3e]=0xfd mem[0x20007e3f]=0x11"
+    "name": "optiga_ops_util_write_metadata_sync",
+    "address": "0x1d0c8",
+    "detail": "return value: source gives 0x303, binary gives 0x305 for r0=0x40000070 r2=0x0 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 mem[0x40000084]=0x3c mem[0x40000085]=0x00 mem[0x40000086]=0x00 mem[0x40000087]=0x00"
    },
    {
-    "name": "_usb_d_dev_ep_get_status",
-    "address": "0x780d0",
-    "detail": "memory at return: 4-byte value stored at r1: source gives 0x3f185148, binary gives 0x3f185948 for r1=0x20007e28 mem[0x20007e30]=0x48 mem[0x20007e31]=0x49 mem[0x20007e32]=0x18 mem[0x20007e33]=0x3f mem[0x20007e3f]=0x08"
+    "name": "da14531_protocol_poll",
+    "address": "0x1dad4",
+    "detail": "binary calls rust_util_bytes_mut where the source is calling rust_bytequeue_try_put_slice"
    },
    {
-    "name": "__NVIC_EnableIRQ",
-    "address": "0x78328",
-    "detail": "memory at return: 4-byte value stored at (4*zext32(sext27(r0:16[15:5])) - 536813312): source gives 0x0, binary gives 0x1 for any input"
-   },
-   {
-    "name": "__NVIC_DisableIRQ",
-    "address": "0x78340",
-    "detail": "binary executes `dsb`, which the source does not do at this point"
-   },
-   {
-    "name": "__NVIC_ClearPendingIRQ",
-    "address": "0x78360",
-    "detail": "memory at return: 4-byte value stored at (4*zext32(sext27(r0:16[15:5])) - 536812928): source gives 0x0, binary gives 0x1 for any input"
-   },
-   {
-    "name": "usbdc_cb_ctl_done",
-    "address": "0x78e44",
-    "detail": "memory at return: 1-byte value stored at 0x200080e6: source gives 0x3, binary gives 0x4 for r2=0x200080e4 mem[0x200080d8]=0x00 mem[0x200080d9]=0x00 mem[0x200080da]=0x00 mem[0x200080db]=0x00 mem[0x200080e4]=0x00 mem[0x200080e5]=0x09 mem[0x200080e6]=0x00 mem[0x200080e7]=0x80"
-   },
-   {
-    "name": "usbdc_start",
-    "address": "0x792ac",
-    "detail": "memory at return: 1-byte value stored at 0x200080e8: source gives 0xa4, binary gives 0x24 for r0=0x200080cc mem[0x200080cc]=0xf0 mem[0x200080cd]=0xff mem[0x200080ce]=0x00 mem[0x200080cf]=0x20 mem[0x200080d3]=0xa4 mem[0x200080e6]=0x00 mem[0x2000fff7]=0x24"
-   },
-   {
-    "name": "_mci_sync_start_read_blocks",
-    "address": "0x79a1c",
-    "detail": "binary reads 2 byte(s) of the volatile object at (mem0.32[r0] + 50) (instruction at 0x79974) where the source does not"
+    "name": "f_opendir",
+    "address": "0x6babc",
+    "detail": "argument 2 of call #3 to clst2sect: source gives 0x401000, binary gives 0x40000000 for r0=0x1a06df9c r1=0xa4e81cc6 ret0:mount_volume=0x0 ret1:follow_path=0x0 ret2:clst2sect=0x0 ret2:move_window=0x0 ret3:ld_32=0x8000000 mem[0x1a06df9c]=0xbc mem[0x1a06df9d]=0xdf mem[0x1a06df9e]=0x06 mem[0x1a06df9f]=0x1a mem[0x1a06dfa2]=0x90 mem[0x1a06dfa4]=0x07 mem[0x1a06dfa5]=0x10 mem[0x1a06dfa6]=0x40"
    }
   ],
   "constant_time": {
@@ -398,148 +383,8 @@
   },
   "skipped_units": [
    {
-    "unit": "/bb02/src/rust/../../external/vendor/bech32/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bech32/src/primitives/hrp.rs: unresolved attribute on macro 'define_hrp_const'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/bitcoin-internals/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bitcoin-internals/src/error/input_string.rs: ambiguous Rust macro fragment boundary"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/bitfield/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bitfield/src/lib.rs: unresolved attribute on macro 'bitfield_fields'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/der/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/der/src/asn1/bit_string.rs: ambiguous Rust macro fragment"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/deranged/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/deranged/src/lib.rs: incomplete Rust item on line 1831"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/noise-protocol/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/noise-protocol/src/lib.rs: unsupported Rust #[macro_use] import"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/num-traits/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/num-traits/src/lib.rs: unexpanded Rust attribute 'should_panic'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/portable-atomic/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/portable-atomic/src/lib.rs: unsupported Rust macro fragment 'vis'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/time-core/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/time-core/src/unit.rs: ambiguous Rust macro fragment boundary"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/typenum/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/typenum/src/gen/op.rs: unresolved attribute on macro 'op'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/zeroize/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/zeroize/src/lib.rs: unsupported attributes on item macro 'impl_zeroize_with_default!'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/hybrid-array/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/hybrid-array/src/traits.rs: unsupported attribute path 'diagnostic::...'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/time/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/time/src/ext/numerical_duration.rs: unsupported attribute path 'diagnostic::...'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/base58ck/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/base58ck/src/lib.rs: unknown Rust macro dependency 'alloc'"
-   },
-   {
     "unit": "/bb02/src/rust/../../external/vendor/bip39/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bip39/src/lib.rs: unexpanded Rust derive"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/bitcoin/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bitcoin/src/lib.rs: unknown Rust macro dependency 'alloc'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/num-bigint/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/num-bigint/src/lib.rs: unknown Rust macro dependency 'alloc'"
-   },
-   {
-    "unit": "/bb02/src/rust/util/src/lib.rs",
-    "reason": "/bb02/src/rust/util/src/lib.rs: unsupported Rust #[macro_use] import"
-   },
-   {
-    "unit": "/bb02/src/rust/bitbox02/src/lib.rs",
-    "reason": "/bb02/src/rust/bitbox02/src/lib.rs: unknown Rust macro dependency 'alloc'"
-   },
-   {
-    "unit": "/bb02/src/rust/bitbox02-rust-c/src/lib.rs",
-    "reason": "/bb02/src/rust/bitbox02-rust-c/src/c_alloc.rs: unexpanded Rust attribute 'global_allocator'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/bitcoin-units/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bitcoin-units/src/lib.rs: ambiguous Rust macro fragment boundary"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/hex-conservative-0.2.1/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/hex-conservative-0.2.1/src/lib.rs: unresolved or private Rust glob import 'core::*'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/pin-project-lite/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/pin-project-lite/src/lib.rs: ambiguous Rust Drop import"
-   },
-   {
-    "unit": "/bb02/src/rust/bitbox-i18n/src/lib.rs",
-    "reason": "/bb02/src/rust/bitbox-i18n/src/lib.rs: unsupported Rust item macro 'include!'"
-   },
-   {
-    "unit": "/bb02/src/rust/bitbox-securechip-sys/src/lib.rs",
-    "reason": "/bb02/src/rust/bitbox-securechip-sys/src/lib.rs: a declaration on line 10 may shadow a primitive type"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/bitcoin_hashes/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/bitcoin_hashes/src/lib.rs: unresolved or private Rust glob import 'core::*'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/crc/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/crc/src/lib.rs: unsupported Cargo glob item 'crc_catalog::Algorithm'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/futures-lite/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/futures-lite/src/lib.rs: unsupported Rust item macro 'pin_project!'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/secp256k1/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/secp256k1/src/lib.rs: cyclic Rust glob imports"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/cortex-m/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/cortex-m/src/lib.rs: unsupported Cargo glob item 'embedded_hal::prelude::_embedded_hal_PwmPin'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/hmac/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/hmac/src/lib.rs: unsupported Rust macro fragment 'vis'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/sha2/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/sha2/src/lib.rs: unsupported Rust macro fragment 'vis'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/poly1305/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/poly1305/src/lib.rs: unsupported Rust type 'Poly1305'"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/x25519-dalek/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/x25519-dalek/src/lib.rs: unsupported Rust type 'SharedSecret'"
-   },
-   {
-    "unit": "/bb02/src/rust/bitbox02-sys/src/lib.rs",
-    "reason": "/bb02/src/rust/bitbox02-sys/src/lib.rs: a declaration on line 27 may shadow a primitive type"
-   },
-   {
-    "unit": "/bb02/src/rust/../../external/vendor/chacha20poly1305/src/lib.rs",
-    "reason": "/bb02/src/rust/../../external/vendor/chacha20poly1305/src/lib.rs: expected a name, found '::'"
+    "reason": "/bb02/src/rust/../../external/vendor/bip39/src/lib.rs: unexpanded Rust derive 'Zeroize'"
    },
    {
     "unit": "/bb02/src/qtouch/qtouch.c",
@@ -549,12 +394,12 @@
  },
  "findings": {
   "verdicts": {
-   "cverif-false-alarm": 26
+   "cverif-false-alarm": 23
   },
   "ct_verdicts": {},
-  "findings": 14,
+  "findings": 20,
   "by_severity": {
-   "info": 14
+   "info": 20
   }
  }
 }

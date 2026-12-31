@@ -33,7 +33,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "One run, C only in practice: 12.3% of the code bytes proved",
-   "summary": "cverif 0.2.9 (2026-12-29) verified the image in one run, as the Multi (146 C units through `--compile-commands`, the Rust through the Cargo inputs, Cortex-M4F, `-j 64`, `--memory-limit 84G`, 30-minute limit per function, 8-hour deadline; it ended in about 1 h 40 min, nothing cut): 460 proved, 90 `BOUNDED`, 27 `INCONCLUSIVE`, 143 `UNSUPPORTED`, 26 mismatches, all cverif false alarms, the Multi's (below; `calib_read_zone`, reported there, is not in this build's mismatches); 61778 of 500353 counted code bytes (12.3%), 45.2% of the read source's statements and branches; 83 initialised objects compared, none differs. As on the Multi the bundle lacks the `-flto` units GCC inlined everywhere (`lto-units-not-bundled`): the exporter is fixed (cverif-hww 6a048d4), but a run with them is blocked by KarpelesLab/cverif#268, so this run uses the old bundle. The findings below carried from the Multi keep its function counts; the functions are this image's."
+   "summary": "cverif 0.2.10 (2027-01-01): 718 functions proved, 114 `BOUNDED`, 24 `INCONCLUSIVE`, 122 `UNSUPPORTED`, 23 mismatch(es) (`util_utf8_copy`, `util_utf8_strlcpy`, `spi_mem_sector_erase`, `_gpio_set_pin_function`, `gpio_set_pin_direction`, `screen_print_debug`, `hww_setup`, `memory_multisig_set_by_hash`, `screen_process_waiting_switch_to_logo`, `_ble_clear_product`, `mbedtls_md_starts`, `da14531_protocol_format`, `atecc_setup`, `mbedtls_md_free`, `mbedtls_md_update`, `mbedtls_md_hmac_reset`, `mbedtls_md_finish`, `optiga_comms_transceive`, `optiga_ops_util_read_metadata_sync`, `optiga_ops_util_write_metadata_sync`, `da14531_protocol_poll`, `f_opendir`); 21.6% of the counted code bytes, 65.3% of the C source's statements and branches; 256 initialised-data objects compared, 0 reported. Rebuilt with the exporter fixed (6a048d4): 184 units (146 before; the image still reproduces). Run with `-fhosted` and `--compiler gcc-15.2.1`, no deadline cut; 21 of the 23 mismatches as on the Multi, plus `hww_setup` (`malloc-alignment`) and `f_opendir` (`fatfs-overlap`). Before: cverif 0.2.9 (2026-12-29) verified the image in one run, as the Multi (146 C units through `--compile-commands`, the Rust through the Cargo inputs, Cortex-M4F, `-j 64`, `--memory-limit 84G`, 30-minute limit per function, 8-hour deadline; it ended in about 1 h 40 min, nothing cut): 460 proved, 90 `BOUNDED`, 27 `INCONCLUSIVE`, 143 `UNSUPPORTED`, 26 mismatches, all cverif false alarms, the Multi's (below; `calib_read_zone`, reported there, is not in this build's mismatches); 61778 of 500353 counted code bytes (12.3%), 45.2% of the read source's statements and branches; 83 initialised objects compared, none differs. As on the Multi the bundle lacks the `-flto` units GCC inlined everywhere (`lto-units-not-bundled`): the exporter is fixed (cverif-hww 6a048d4), but a run with them is blocked by KarpelesLab/cverif#268, so this run uses the old bundle. The findings below carried from the Multi keep its function counts; the functions are this image's."
   },
   {
    "id": "rust-skipped",
@@ -109,7 +109,7 @@
    "confidence": "high",
    "cverif_issue": 258,
    "title": "Reading Rust turned GCC's strict-aliasing rule off for the C: overlaps of differently typed objects",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `rust-aliasing-off`; its figures). Every counterexample places a pointer argument on an object of another struct type: `usbdc_start`'s `desces` on the static `usbdc` itself (`usb/device/usbdc.c:946-965`: the binary loads `desces->sod` before storing `usbdc.desces.ls_fs`, `ldr r2, [r0]` at `0x8e436` before `str r0, [r3]` at `0x8e438`), `secp256k1_fe_impl_from_storage`'s `r` on `a` (a `secp256k1_fe` on a `secp256k1_fe_storage`: the binary keeps `a->n[0]` in a register across the store to `r->n[0]`, `0x827a2`-`0x827b6`), `lv_font_get_glyph_dsc_fmt_txt`'s `dsc_out` on the font's descriptors, `trinary_input_char_set_alphabet`'s component data on the component, `_mci_sync_start_read_blocks`'s `dst` on `mci_dev` (the binary keeps `mci_sync_block_size` across the `uint32_t` store `_mci_sync_read_word` makes, `ldrh r7, [r0, #16]` at `0x8eba0`). The units are built with `-Os`, so GCC applies its strict-aliasing rule, under which these overlaps do not happen. cverif 0.2.9 turns the rule off for the whole program as soon as it reads a Rust raw-pointer access (KarpelesLab/cverif#258; the run says `aliasing: no type-based assumption`). Re-run without the Rust inputs: `usbdc_start`, `secp256k1_fe_impl_from_storage` and `lv_font_get_glyph_dsc_fmt_txt` are PROVED \"assuming strict-aliasing (GCC's rule: the units' options turn it on)\", `_mci_sync_start_read_blocks` and `trinary_input_char_set_alphabet` `BOUNDED` with no difference found.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `rust-aliasing-off`; its figures). Every counterexample places a pointer argument on an object of another struct type: `usbdc_start`'s `desces` on the static `usbdc` itself (`usb/device/usbdc.c:946-965`: the binary loads `desces->sod` before storing `usbdc.desces.ls_fs`, `ldr r2, [r0]` at `0x8e436` before `str r0, [r3]` at `0x8e438`), `secp256k1_fe_impl_from_storage`'s `r` on `a` (a `secp256k1_fe` on a `secp256k1_fe_storage`: the binary keeps `a->n[0]` in a register across the store to `r->n[0]`, `0x827a2`-`0x827b6`), `lv_font_get_glyph_dsc_fmt_txt`'s `dsc_out` on the font's descriptors, `trinary_input_char_set_alphabet`'s component data on the component, `_mci_sync_start_read_blocks`'s `dst` on `mci_dev` (the binary keeps `mci_sync_block_size` across the `uint32_t` store `_mci_sync_read_word` makes, `ldrh r7, [r0, #16]` at `0x8eba0`). The units are built with `-Os`, so GCC applies its strict-aliasing rule, under which these overlaps do not happen. cverif 0.2.9 turns the rule off for the whole program as soon as it reads a Rust raw-pointer access (KarpelesLab/cverif#258; the run says `aliasing: no type-based assumption`). Re-run without the Rust inputs: `usbdc_start`, `secp256k1_fe_impl_from_storage` and `lv_font_get_glyph_dsc_fmt_txt` are PROVED \"assuming strict-aliasing (GCC's rule: the units' options turn it on)\", `_mci_sync_start_read_blocks` and `trinary_input_char_set_alphabet` `BOUNDED` with no difference found. With cverif 0.2.10 no longer reported (`usbdc_start`, `secp256k1_fe_impl_from_storage`, `lv_font_get_glyph_dsc_fmt_txt`, `trinary_input_char_set_alphabet`, `_mci_sync_start_read_blocks`: bounded, proved).",
    "functions": [
     "usbdc_start",
     "secp256k1_fe_impl_from_storage",
@@ -126,7 +126,7 @@
    "confidence": "high",
    "cverif_issue": 262,
    "title": "ASF4 units: GCC's arm_acle.h (through CMSIS) switches off caller fitting and the strict-aliasing rule",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `unit-facts-arm-acle`; its figures). Two kinds of report in the ASF4 drivers (built without LTO, `-Os`). (1) Static functions GCC compiled for the arguments their callers pass: `_rand_sync_read_data` (`hal/src/hal_rand_sync.c:73`) is called only with `n_bits` 8 and 32, and GCC dropped the loop for `n_bits > 32` (`0x8bd26`: `dev->n_bits == 0` goes straight to one `_rand_sync_read_one`); the out-of-line `__NVIC_EnableIRQ`, `__NVIC_DisableIRQ`, `__NVIC_ClearPendingIRQ` (CMSIS `core_cm4.h`, copies in `hpl/sercom/hpl_sercom.c`) are called only with a `uint8_t` IRQ number (`uxtb r0, r4` before each call in `_usart_async_init`, `0x8d7ae`-`0x8d7be`), and GCC dropped the `IRQn >= 0` test; cverif's counterexamples are `n_bits = 64` and `IRQn = -32768`. (2) `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status`: counterexamples place `req` on the static `usbdc`, `trans` and `stat` on the static `dev_inst`, overlaps GCC's strict-aliasing rule excludes (e.g. the binary loads `req->wValue` once, `ldrh r2, [r2, #2]` at `0x8dfe2`, where the source reads it again after storing `usbdc.cfg_value`). cverif fits statics to their callers and applies GCC's rule, but not in a unit that includes GCC's `arm_acle.h` (`cmsis_gcc.h` includes it): an inline helper there that calls another one using an ARM built-in switches both off for the whole unit (KarpelesLab/cverif#262; a two-line reproducer for the fitting). Re-run without the Rust inputs (KarpelesLab/cverif#258) and with an empty `arm_acle.h` first on the include path: `_rand_sync_read_data` PROVED \"for n_bits in {8, 32}: all callers\", the three `__NVIC_*` PROVED \"as called from _usart_async_init\", `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status` PROVED.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `unit-facts-arm-acle`; its figures). Two kinds of report in the ASF4 drivers (built without LTO, `-Os`). (1) Static functions GCC compiled for the arguments their callers pass: `_rand_sync_read_data` (`hal/src/hal_rand_sync.c:73`) is called only with `n_bits` 8 and 32, and GCC dropped the loop for `n_bits > 32` (`0x8bd26`: `dev->n_bits == 0` goes straight to one `_rand_sync_read_one`); the out-of-line `__NVIC_EnableIRQ`, `__NVIC_DisableIRQ`, `__NVIC_ClearPendingIRQ` (CMSIS `core_cm4.h`, copies in `hpl/sercom/hpl_sercom.c`) are called only with a `uint8_t` IRQ number (`uxtb r0, r4` before each call in `_usart_async_init`, `0x8d7ae`-`0x8d7be`), and GCC dropped the `IRQn >= 0` test; cverif's counterexamples are `n_bits = 64` and `IRQn = -32768`. (2) `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status`: counterexamples place `req` on the static `usbdc`, `trans` and `stat` on the static `dev_inst`, overlaps GCC's strict-aliasing rule excludes (e.g. the binary loads `req->wValue` once, `ldrh r2, [r2, #2]` at `0x8dfe2`, where the source reads it again after storing `usbdc.cfg_value`). cverif fits statics to their callers and applies GCC's rule, but not in a unit that includes GCC's `arm_acle.h` (`cmsis_gcc.h` includes it): an inline helper there that calls another one using an ARM built-in switches both off for the whole unit (KarpelesLab/cverif#262; a two-line reproducer for the fitting). Re-run without the Rust inputs (KarpelesLab/cverif#258) and with an empty `arm_acle.h` first on the include path: `_rand_sync_read_data` PROVED \"for n_bits in {8, 32}: all callers\", the three `__NVIC_*` PROVED \"as called from _usart_async_init\", `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status` PROVED. With cverif 0.2.10 no longer reported (`_rand_sync_read_data`, `__NVIC_EnableIRQ`, `__NVIC_DisableIRQ`, `__NVIC_ClearPendingIRQ`, `usbdc_cb_ctl_done`, `_usb_d_dev_ep_trans`, `_usb_d_dev_ep_get_status`: proved).",
    "functions": [
     "_rand_sync_read_data",
     "__NVIC_EnableIRQ",
@@ -145,13 +145,22 @@
    "confidence": "high",
    "cverif_issue": 259,
    "title": "Link-time optimisation compiled external functions for their callers' arguments",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `lto-ipa-callers`; its figures). These functions are external in the source but referenced only from `-flto` objects, so GCC's link-time optimiser treated them as local and specialised them for the arguments every caller passes, keeping their names: `mbedtls_md_free` and `mbedtls_md_starts` (mbedtls `md.c`) lost their `ctx == NULL` test (`0x1fae8`: the first instruction loads `ctx->md_info`), `util_utf8_copy` and `util_utf8_strlcpy` (`src/util.c:50-78`) their `dst_len == 0` test (every caller passes the size of an array), `spi_mem_sector_erase` (`src/memory/spi_mem.c:138-140`) its `sector_addr & 0xfff` test (its one caller, `spi_mem_protected_area_write`, passes a 4 KiB-aligned address: `bic.w fp, r6, #4080; bic.w fp, fp, #15` at `0x1266c`, plus a multiple of `0x1000`). Each counterexample is an argument no caller passes (`ctx = 0`, `dst_len = 0`, an unaligned sector). cverif fits only `static` functions to their callers (KarpelesLab/cverif#259, with a three-file reproducer). The code does what the source says for every call the image makes.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `lto-ipa-callers`; its figures). These functions are external in the source but referenced only from `-flto` objects, so GCC's link-time optimiser treated them as local and specialised them for the arguments every caller passes, keeping their names: `mbedtls_md_free` and `mbedtls_md_starts` (mbedtls `md.c`) lost their `ctx == NULL` test (`0x1fae8`: the first instruction loads `ctx->md_info`), `util_utf8_copy` and `util_utf8_strlcpy` (`src/util.c:50-78`) their `dst_len == 0` test (every caller passes the size of an array), `spi_mem_sector_erase` (`src/memory/spi_mem.c:138-140`) its `sector_addr & 0xfff` test (its one caller, `spi_mem_protected_area_write`, passes a 4 KiB-aligned address: `bic.w fp, r6, #4080; bic.w fp, fp, #15` at `0x1266c`, plus a multiple of `0x1000`). Each counterexample is an argument no caller passes (`ctx = 0`, `dst_len = 0`, an unaligned sector). cverif fits only `static` functions to their callers (KarpelesLab/cverif#259, with a three-file reproducer). The code does what the source says for every call the image makes. With cverif 0.2.10, as on the Multi, also `_gpio_set_pin_function`, `gpio_set_pin_direction`, `screen_print_debug`, `optiga_ops_util_read_metadata_sync`, `optiga_ops_util_write_metadata_sync`, `optiga_comms_transceive`, `mbedtls_md_update`, `mbedtls_md_finish`, `mbedtls_md_hmac_reset`.",
    "functions": [
     "mbedtls_md_free",
     "mbedtls_md_starts",
     "util_utf8_copy",
     "util_utf8_strlcpy",
-    "spi_mem_sector_erase"
+    "spi_mem_sector_erase",
+    "_gpio_set_pin_function",
+    "gpio_set_pin_direction",
+    "screen_print_debug",
+    "optiga_ops_util_read_metadata_sync",
+    "optiga_ops_util_write_metadata_sync",
+    "optiga_comms_transceive",
+    "mbedtls_md_update",
+    "mbedtls_md_finish",
+    "mbedtls_md_hmac_reset"
    ]
   },
   {
@@ -162,9 +171,10 @@
    "confidence": "high",
    "cverif_issue": 261,
    "title": "malloc's result taken as possibly unaligned",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `malloc-alignment`; its figures). `trinary_choice_create` (`src/ui/components/trinary_choice.c:59-63`) clears the 8-byte block `malloc` returns with `strd r8, r8, [r0]` (`0x16774`); cverif reports a trap on an address that is not a multiple of 4. `malloc`'s result is aligned for any object type (8 bytes on ARM EABI); cverif does not assume it (KarpelesLab/cverif#261). Still reported without the Rust inputs.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `malloc-alignment`; its figures). `trinary_choice_create` (`src/ui/components/trinary_choice.c:59-63`) clears the 8-byte block `malloc` returns with `strd r8, r8, [r0]` (`0x16774`); cverif reports a trap on an address that is not a multiple of 4. `malloc`'s result is aligned for any object type (8 bytes on ARM EABI); cverif does not assume it (KarpelesLab/cverif#261). Still reported without the Rust inputs. With cverif 0.2.10 also `hww_setup` (`src/usb/usb_processing.c:171`): the counterexample's `realloc` returns `0x1f7b3fb1`, and the binary's word access through it traps (\"binary traps (the access at 0x13436 is at an address that is not a multiple of 4 ...)\"): the same missing alignment guarantee, for `realloc`.",
    "functions": [
-    "trinary_choice_create"
+    "trinary_choice_create",
+    "hww_setup"
    ]
   },
   {
@@ -174,7 +184,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "Units whose every function GCC inlined at link time are missing from the bundle",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `lto-units-not-bundled`; its figures). \"binary returns without calling X\" where `X` is `atca_trace` (`calib_random`, `calib_read_zone`), `atwake` (`calib_execute_command`), `calib_counter_read` (`atecc_monotonic_increments_remaining`), `calib_info` (`atecc_model`) or `pal_os_memset` (`optiga_crypt_hmac_verify`). Each `X` is defined in an `-flto` unit the link pulled in (the map lists `libcryptoauthlib.a(atca_debug.c.obj)`, `calib_counter.c.obj`, `calib_info.c.obj`, `atca_iface.c.obj`, `calib_basic.c.obj`; `optiga/pal/pal_os_memory.c.obj`) but whose functions GCC inlined everywhere, so none is left in the ELF. `lib/container/export_bundle.py` takes, for an LTO link, only the `-flto` units that define a function the ELF has, so these units are not in the bundle and cverif, without their source, expects the call (e.g. `atca_trace` is `return status;`, inlined away in `calib_random`, `0x20550`). A limitation of cverif-hww's bundle, not of the image or of cverif. The exporter now takes every `-flto` unit the link reads (cverif-hww 6a048d4: 187 units, the rebuild still identical), but with them cverif 0.2.9 reads `DWORD` (FatFs) as `unsigned int` in every unit once `optiga/pal/pal.c` is among them, and 758 of 784 functions are `UNSUPPORTED` (KarpelesLab/cverif#268); the result committed here is the one with the 150-unit bundle, until that is fixed.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `lto-units-not-bundled`; its figures). \"binary returns without calling X\" where `X` is `atca_trace` (`calib_random`, `calib_read_zone`), `atwake` (`calib_execute_command`), `calib_counter_read` (`atecc_monotonic_increments_remaining`), `calib_info` (`atecc_model`) or `pal_os_memset` (`optiga_crypt_hmac_verify`). Each `X` is defined in an `-flto` unit the link pulled in (the map lists `libcryptoauthlib.a(atca_debug.c.obj)`, `calib_counter.c.obj`, `calib_info.c.obj`, `atca_iface.c.obj`, `calib_basic.c.obj`; `optiga/pal/pal_os_memory.c.obj`) but whose functions GCC inlined everywhere, so none is left in the ELF. `lib/container/export_bundle.py` takes, for an LTO link, only the `-flto` units that define a function the ELF has, so these units are not in the bundle and cverif, without their source, expects the call (e.g. `atca_trace` is `return status;`, inlined away in `calib_random`, `0x20550`). A limitation of cverif-hww's bundle, not of the image or of cverif. The exporter now takes every `-flto` unit the link reads (cverif-hww 6a048d4: 187 units, the rebuild still identical), but with them cverif 0.2.9 reads `DWORD` (FatFs) as `unsigned int` in every unit once `optiga/pal/pal.c` is among them, and 758 of 784 functions are `UNSUPPORTED` (KarpelesLab/cverif#268); the result committed here is the one with the 150-unit bundle, until that is fixed. With cverif 0.2.10 no longer reported (`calib_random`, `calib_execute_command`, `atecc_monotonic_increments_remaining`, `atecc_model`, `optiga_crypt_hmac_verify`: proved).",
    "functions": [
     "calib_random",
     "calib_execute_command",
@@ -192,11 +202,90 @@
    "confidence": "medium",
    "cverif_issue": 265,
    "title": "SD file functions: GCC's strlen(fn) != 0 → fn[0] != 0, reported at a critical section deep in the mount path",
-   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `sd-strlen-pending`; its figures). `sd_erase_file_in_subdir`, `sd_load_bin`, `sd_write_bin` (`src/sd.c:176-231`, `:389-400`) begin with `!strlens(fn)` (`fn == NULL ? 0 : strlen(fn)`), which GCC compiles as `fn == NULL || fn[0] == 0` (`cbz r0` / `ldrb r3, [r0]; cbz r3`, e.g. `0x120ca`-`0x120d6`), then call the static `_mount`, `_open`/`_delete_file`, `f_read`/`f_write`, `f_close` and `_unmount` in the source's order, with the source's tests on `data`, `length` (`length - 1 < 1024`), `buffer`, `length_out` and `f_size` (read against the code by hand). cverif reports \"binary executes `mrs primask` where the source is calling strlen\": the source side has already taken the call (with the fact `strlen(fn) == 0` iff `fn[0] == 0`) and followed `_mount` down to the card-detect read in `sd_mmc_select_slot`, where the binary's `gpio_get_pin_level` enters a critical section. The report does not depend on the Rust inputs or on `arm_acle.h`; not reduced (KarpelesLab/cverif#265, with the real-image reproduction). Confidence medium only because the cause is not isolated.",
+   "summary": "As on the Multi (`results/bitbox/bitbox02-multi/9.30.0`, `sd-strlen-pending`; its figures). `sd_erase_file_in_subdir`, `sd_load_bin`, `sd_write_bin` (`src/sd.c:176-231`, `:389-400`) begin with `!strlens(fn)` (`fn == NULL ? 0 : strlen(fn)`), which GCC compiles as `fn == NULL || fn[0] == 0` (`cbz r0` / `ldrb r3, [r0]; cbz r3`, e.g. `0x120ca`-`0x120d6`), then call the static `_mount`, `_open`/`_delete_file`, `f_read`/`f_write`, `f_close` and `_unmount` in the source's order, with the source's tests on `data`, `length` (`length - 1 < 1024`), `buffer`, `length_out` and `f_size` (read against the code by hand). cverif reports \"binary executes `mrs primask` where the source is calling strlen\": the source side has already taken the call (with the fact `strlen(fn) == 0` iff `fn[0] == 0`) and followed `_mount` down to the card-detect read in `sd_mmc_select_slot`, where the binary's `gpio_get_pin_level` enters a critical section. The report does not depend on the Rust inputs or on `arm_acle.h`; not reduced (KarpelesLab/cverif#265, with the real-image reproduction). Confidence medium only because the cause is not isolated. With cverif 0.2.10 no longer reported (`sd_erase_file_in_subdir`, `sd_load_bin`, `sd_write_bin`: proved).",
    "functions": [
     "sd_erase_file_in_subdir",
     "sd_load_bin",
     "sd_write_bin"
+   ]
+  },
+  {
+   "id": "rust-folded-bytes",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "rust_util_bytes and rust_util_bytes_mut merged at one address: the C caller's call not paired",
+   "summary": "As on the Multi (`bitbox/bitbox02-multi` 9.30.0, cverif 0.2.10): `rust_util_bytes` and `rust_util_bytes_mut` (`src/rust/util/src/bytes.rs:145`, `:160`) have the same body and are merged by the Rust build at `0x7b1ec` (two `T` symbols, 10 bytes). The C callers' source has the Rust body followed (`bytes.rs:146`). The binary's call to `0x7b1ec` is named after the other function, and cverif does not pair it: \"binary calls rust_util_bytes_mut where the source is calling rust_da14531_set_product\" (`_ble_clear_product`, `src/system.c:19`), \"... rust_da14531_protocol_format\" (`da14531_protocol_format`), \"... rust_bytequeue_try_put_slice\" (`da14531_protocol_poll`). The binary makes the calls the source makes, in order (`0x17302`, `0x19662`/`0x1966c`). Other callers of the pair are proved (`atecc_stretch_password`, `atecc_init_new_password`, `_app_string`). Not reduced (a C-only alias pair is proved); KarpelesLab/cverif#297.",
+   "functions": [
+    "_ble_clear_product",
+    "da14531_protocol_format",
+    "da14531_protocol_poll"
+   ],
+   "cverif_issue": 297
+  },
+  {
+   "id": "malloc-block-unescaped",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "atecc_setup: a new block's memory compared at the next malloc, where GCC dropped part of its memset",
+   "summary": "As on the Multi (`bitbox/bitbox02-multi` 9.30.0, cverif 0.2.10): `atecc_setup` (`src/atecc/atecc.c:388`, with cryptoauthlib's `newATCADevice`, `atca_device.c:50-59`, inlined) clears the new `atca_device` with `memset` and then stores `mCommands` and `mIface` into its first 8 bytes. GCC clears only bytes 8..23 (`adds r0, #8; movs r2, #16; bl memset` at `0x1ab72`): nothing can read the first 8 before they are stored, as the block has not escaped. cverif compares the block at the next `malloc`: \"memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x8\". Reduced; KarpelesLab/cverif#296.",
+   "functions": [
+    "atecc_setup"
+   ],
+   "cverif_issue": 296
+  },
+  {
+   "id": "stack-guard-callee",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "_on_event: the stack guard taken to change across the calls before the epilogue check",
+   "summary": "As on the Multi (`bitbox/bitbox02-multi` 9.30.0, cverif 0.2.10): `_on_event.lto_priv.0` (`src/ui/components/trinary_input_char.c:188`, `_alphabet_selected` inlined: `strlen`, `memset`, the indirect `character_chosen_cb`) is reported \"memory at the call of __stack_chk_fail\", on a path where `__stack_chk_guard` (`0x200078c8`, a C object set once at start-up) differs before and after the calls (`ff ff fb bf` / `ff ff fb be`). Nothing in the program writes the guard after start-up. The pattern of KarpelesLab/cverif#272 (Trezor One, KeepKey), reported there for 0.2.10.",
+   "functions": [
+    "_on_event"
+   ],
+   "cverif_issue": 272
+  },
+  {
+   "id": "strlens-folded",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memory_multisig_set_by_hash: strlen(name) != 0 folded into name[0] != 0",
+   "summary": "As on the Multi (`bitbox/bitbox02-multi` 9.30.0, cverif 0.2.10): `memory_multisig_set_by_hash` (`src/memory/memory.c:973`) tests `!strlens(name)` (`#define strlens(s) ((s) == NULL ? 0 : strlen(s))`). GCC tests `name[0]` (`ldrb r3, [r7, #0]` at `0x13762`) and calls `memcmp` first: \"binary calls memcmp where the source is calling strlen\". The fold of KarpelesLab/cverif#265, fixed in 0.2.10 for the `sd_*` functions, which are proved now. A reduction with the same macro is proved; reported on #265.",
+   "functions": [
+    "memory_multisig_set_by_hash"
+   ],
+   "cverif_issue": 265
+  },
+  {
+   "id": "malloc-overlap-static",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "screen_process_waiting_switch_to_logo: a new block placed at the live waiting screen",
+   "summary": "As on the Multi (`bitbox/bitbox02-multi` 9.30.0, cverif 0.2.10): `screen_process_waiting_switch_to_logo` (`src/ui/screen_process.c:35`, `waiting_switch_to_logo` and the image component's creation inlined): the counterexample's fourth `malloc` returns `0x2288`, the address of the live waiting screen the static `waiting_screen` points to (`memory at waiting_screen.1 (0x20000e58): 88 22 00 00`), and the stored image position differs only there. A block `malloc` returns cannot be an object still held. The pattern of KarpelesLab/cverif#217 (fixed for the cases reduced then); not reduced (a simple reduction is proved); reported on #217. Confidence medium: the source and binary values in the explanation are long expressions not checked by hand beyond the overlap.",
+   "functions": [
+    "screen_process_waiting_switch_to_logo"
+   ],
+   "cverif_issue": 217
+  },
+  {
+   "id": "fatfs-overlap",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "f_opendir: the filesystem object placed over the directory object and a local",
+   "summary": "New with cverif 0.2.10: FatFs's `f_opendir` (`depend/fatfs/source/ff.c:4732`, `dir_sdi` inlined) is reported \"argument 2 of call #3 to clst2sect: source gives 0x401000, binary gives 0x40000000\". The counterexample places `dp->obj.fs` (the mounted `FATFS`) 32 bytes before the `DIR` `dp` itself (`dp - dp->obj.fs == -32` after call #2), and the file-name buffer over the function's local `lbuf`, so the source's stores through one rewrite the other's fields. Distinct objects cannot overlap. Not reduced.",
+   "functions": [
+    "f_opendir"
    ]
   }
  ]
