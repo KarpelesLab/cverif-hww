@@ -1,31 +1,30 @@
 # trezor/t3b1 2.13.1
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2013 proved, 139 bounded, 3 mismatch, 29 inconclusive, 8 unsupported |
-| code bytes proved | 1021104 of 1381353 (73.9%) |
-| source statements and branches proved | 33245 of 39150 (84.9%) |
+| functions | 2015 proved, 131 bounded, 2 mismatch, 41 inconclusive, 9 unsupported |
+| code bytes proved | 1020518 of 1381353 (73.9%) |
+| source statements and branches proved | 33172 of 39151 (84.7%) |
 | initialised data | 7798 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 2 cverif-false-alarm, 1 real-difference.
+Verdicts: 1 cverif-false-alarm, 1 real-difference.
 
 - `init_linker_sections` at 0xc064374: binary reads 4 byte(s) of the volatile object at 0x30034ad0 (instruction at 0xc06437c) where the source does not (**real-difference**, init-linker-canary)
-- `secp256k1_ec_pubkey_parse` at 0xc0b7d38: binary calls secp256k1_fe_impl_negate_unchecked, which the source does not call at this point (**cverif-false-alarm**, pubkey-parse-callee-clobber)
 - `mod_trezorcrypto_shamir_interpolate` at 0xc0bfa3c: binary traps (the access at 0xc0cbc7a is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump (**cverif-false-alarm**, shamir-malloc-alignment)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct`, `ct/secp256k1-zkp.ct`, `ct/trezor-storage.ct`, `ct/trezor-se.ct` (69 marks placed; 30 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 12 bounded, 17 inconclusive, 157 proved, 265 violation.
+Claims: 2 bounded, 29 inconclusive, 121 proved, 259 violation.
 
 - `mpu_reconfig`: the condition of the branch `beq 0xc064988` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/mpu/stm32u5/mpu.c:449) (**cverif-false-alarm**, ct-global-store)
 - `mpu_restore`: not constant time (**cverif-false-alarm**, ct-global-store)
@@ -38,7 +37,7 @@ Claims: 12 bounded, 17 inconclusive, 157 proved, 265 violation.
 - `systask_push_data`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/task/stm32/systask.c:230) (**cverif-false-alarm**, ct-global-store)
 - `systask_push_call`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/task/stm32/systask.c:259) (**cverif-false-alarm**, ct-global-store)
 - `systask_invoke_callback`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/embed/sys/task/stm32/systask.c:310) (**cverif-false-alarm**, ct-global-store)
-- `wait_random`: the condition of the branch `blt 0xc059464` depends on secrets (/reproducible-build/trezor-firmware/core/embed/sec/random_delays/stm32/random_delays.c:191) (**declassified-by-design**, ct-randomness)
+- `wait_random`: not constant time (**declassified-by-design**, ct-randomness)
 - `secure_aes_ecb_encrypt_hw`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-coarse-memory)
 - `rng_fill_buffer`: not constant time (**declassified-by-design**, ct-randomness)
 - `rng_fill_buffer_strong`: not constant time, memzero checked separately for public argument values and this caller's memory (**cverif-false-alarm**, ct-explicit-bzero)
@@ -185,8 +184,10 @@ Claims: 12 bounded, 17 inconclusive, 157 proved, 265 violation.
 - `bn_multiply_reduce_step`: `umull r3, r9, r0, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:650) (**cverif-false-alarm**, ct-umull-m33)
 - `poly1305_blocks`: `umull r3, r12, r7, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/chacha20poly1305/poly1305-donna-32.h:107) (**cverif-false-alarm**, ct-umull-m33)
 - `chacha_drbg_update`: not constant time, memzero checked separately for public argument values and this caller's memory (**spec-too-broad**, ct-chacha-counter)
-- `secp256k1_ec_pubkey_serialize`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_ec_pubkey_create`: not constant time (**cverif-false-alarm**, ct-field-asm)
+- `secp256k1_ec_pubkey_serialize`: the call to secp256k1_fe_impl_normalize_var may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_impl_normalize_var is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/eckey_impl.h:41) (**cverif-false-alarm**, ct-explicit-bzero)
+- `secp256k1_ec_pubkey_create`: the call to secp256k1_ge_to_bytes may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_ge_to_bytes is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:247) (**cverif-false-alarm**, ct-field-asm)
+- `secp256k1_context_randomize`: the condition of the branch `cbnz r4, 0xc0b82ba` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:757) (**cverif-false-alarm**, ct-coarse-memory)
+- `secp256k1_context_writable_randomize`: not constant time (**declassified-by-design**, ct-randomness)
 - `bn_cmov`: the condition of the branch `beq 0xc0a001c` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:308) (**timing-leak**, ct-assert-branch)
 - `bn_cnegate`: the condition of the branch `beq 0xc0a07b0` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:328) (**timing-leak**, ct-assert-branch)
 - `bn_mult_k`: not constant time (**cverif-false-alarm**, ct-umull-m33)
@@ -226,8 +227,8 @@ Claims: 12 bounded, 17 inconclusive, 157 proved, 265 violation.
 - `bn_multiply_reduce_step`: `umull r3, r9, r0, r3` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/bignum.c:650) (**cverif-false-alarm**, ct-umull-m33)
 - `ed25519_publickey_keccak`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `ed25519_sign_keccak`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `zkp_ecdsa_get_public_key33`: the condition of the branch `bne 0xc0b8f36` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:85) (**declassified-by-design**, ct-key-validity)
-- `zkp_ecdsa_get_public_key65`: the condition of the branch `bne 0xc0b9000` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:142) (**declassified-by-design**, ct-key-validity)
+- `zkp_ecdsa_get_public_key33`: not constant time (**declassified-by-design**, ct-key-validity)
+- `zkp_ecdsa_get_public_key65`: not constant time (**declassified-by-design**, ct-key-validity)
 - `zkp_ecdsa_sign_digest`: argument 1 of the call to <indirect call> depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_ecdsa.c:255) (**cverif-false-alarm**, ct-indirect-callback)
 - `zkp_ecdh_multiply`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `generate_k_random`: the condition of the branch `bne 0xc0a46d8` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/ecdsa.c:184) (**declassified-by-design**, ct-randomness)
@@ -260,38 +261,30 @@ Claims: 12 bounded, 17 inconclusive, 157 proved, 265 violation.
 - `curve25519_scalarmult_donna`: not constant time (**cverif-false-alarm**, ct-umull-m33)
 - `ed25519_sign_ext_keccak`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
 - `secp256k1_callback_call`: the address of a 4-byte load depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/util.h:93) (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_fe_impl_normalize_var`: the condition of the branch `beq 0xc0b157a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:155) (**declassified-by-design**, ct-libsecp-by-design)
-- `secp256k1_scalar_mul`: `umull r2, r4, r7, r0` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/scalar_8x32_impl.h:418) (**cverif-false-alarm**, ct-umull-m33)
-- `secp256k1_scalar_split_lambda`: not constant time (**cverif-false-alarm**, ct-umull-m33)
-- `secp256k1_scalar_mul_512`: `umull r3, r4, r3, r4` gets an operand that depends on secrets; on the Cortex-M33 it takes a number of cycles that nothing documents as fixed (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/scalar_8x32_impl.h:553) (**cverif-false-alarm**, ct-umull-m33)
-- `secp256k1_ge_set_gej`: the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1011) (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_gej_double`: the call to secp256k1_fe_mul_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_mul_inner is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1007) (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_gej_add_ge`: the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1011) (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_gej_rescale`: the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1011) (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_ecmult`: the condition of the branch `cbnz r0, 0xc0b7094` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/ecmult_impl.h:270) (**declassified-by-design**, ct-libsecp-by-design)
-- `secp256k1_ecmult_const`: the call to secp256k1_fe_sqr_inner may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_sqr_inner is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/field_10x26_impl.h:1011) (**cverif-false-alarm**, ct-coarse-memory)
-- `secp256k1_ecmult_gen`: not constant time (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_pubkey_load`: the condition of the branch `bne 0xc0b542e` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:242) (**declassified-by-design**, ct-libsecp-by-design)
-- `secp256k1_ecdsa_sign_inner`: the condition of the branch `cbnz r0, 0xc0b7770` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:547) (**cverif-false-alarm**, ct-indirect-callback)
-- `secp256k1_ec_pubkey_create_helper`: not constant time (**cverif-false-alarm**, ct-field-asm)
-- `secp256k1_ec_pubkey_tweak_add_helper`: the condition of the branch `cbz r3, 0xc0b7368` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:692) (**declassified-by-design**, ct-libsecp-by-design)
-- `secp256k1_ecdh`: the call to <indirect call> may read secrets from memory (stored there by this function, or by a call it gave secrets to), and <indirect call> is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/ecdh/main_impl.h:63) (**cverif-false-alarm**, ct-indirect-callback)
-- `secp256k1_ecdsa_recoverable_signature_serialize_compact`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_ecdsa_sign_recoverable`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `secp256k1_xonly_pubkey_serialize`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_xonly_pubkey_from_pubkey`: not constant time (**cverif-false-alarm**, ct-path-constant)
-- `secp256k1_keypair_create`: not constant time (**cverif-false-alarm**, ct-field-asm)
+- `secp256k1_pubkey_load`: the call to secp256k1_ge_from_storage may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_ge_from_storage is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/group_impl.h:994) (**declassified-by-design**, ct-libsecp-by-design)
+- `nonce_function_rfc6979`: the call to secp256k1_scalar_set_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_set_b32 is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:486) (**declassified-by-design**, ct-libsecp-by-design)
+- `secp256k1_ecdsa_sign_inner`: argument 2 of the call to secp256k1_scalar_set_b32_seckey points to secret memory, and secp256k1_scalar_set_b32_seckey is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:535) (**cverif-false-alarm**, ct-indirect-callback)
+- `secp256k1_ec_pubkey_create_helper`: argument 2 of the call to secp256k1_scalar_set_b32_seckey points to secret memory, and secp256k1_scalar_set_b32_seckey is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:603) (**cverif-false-alarm**, ct-field-asm)
+- `secp256k1_ec_seckey_tweak_add_helper`: argument 2 of the call to secp256k1_scalar_set_b32 points to secret memory, and secp256k1_scalar_set_b32 is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:666) (**cverif-false-alarm**, ct-byte-helpers)
+- `secp256k1_ec_pubkey_tweak_add_helper`: argument 2 of the call to secp256k1_scalar_set_b32 points to secret memory, and secp256k1_scalar_set_b32 is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:691) (**declassified-by-design**, ct-libsecp-by-design)
+- `secp256k1_ecdh`: argument 2 of the call to secp256k1_scalar_set_b32 points to secret memory, and secp256k1_scalar_set_b32 is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/ecdh/main_impl.h:49) (**cverif-false-alarm**, ct-indirect-callback)
+- `secp256k1_ecdsa_recoverable_signature_serialize_compact`: the call to secp256k1_scalar_get_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_get_b32 is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/recovery/main_impl.h:69) (**cverif-false-alarm**, ct-explicit-bzero)
+- `secp256k1_ecdsa_sign_recoverable`: the condition of the branch `cbnz r7, 0xc0b8538` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/recovery/main_impl.h:127) (**cverif-false-alarm**, ct-coarse-memory)
+- `secp256k1_xonly_pubkey_serialize`: the call to secp256k1_fe_impl_get_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_fe_impl_get_b32 is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:55) (**cverif-false-alarm**, ct-explicit-bzero)
+- `secp256k1_xonly_pubkey_from_pubkey`: the call to secp256k1_ge_to_bytes may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_ge_to_bytes is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:247) (**cverif-false-alarm**, ct-path-constant)
+- `secp256k1_keypair_create`: the call to secp256k1_scalar_get_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_get_b32 is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:157) (**cverif-false-alarm**, ct-field-asm)
 - `secp256k1_keypair_sec`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
-- `secp256k1_keypair_xonly_pub`: not constant time (**cverif-false-alarm**, ct-path-constant)
-- `secp256k1_keypair_xonly_tweak_add`: the condition of the branch `beq 0xc0b8abc` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:277) (**declassified-by-design**, ct-libsecp-by-design)
+- `secp256k1_keypair_xonly_pub`: the call to secp256k1_ge_to_bytes may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_ge_to_bytes is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/secp256k1.c:247) (**cverif-false-alarm**, ct-path-constant)
+- `secp256k1_keypair_xonly_tweak_add`: the call to secp256k1_scalar_negate may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_negate is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:270) (**declassified-by-design**, ct-libsecp-by-design)
 - `secp256k1_extrakeys_ge_even_y`: the condition of the branch `beq 0xc0b5f16` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:92) (**declassified-by-design**, ct-libsecp-by-design)
-- `secp256k1_keypair_load`: the condition of the branch `cbnz r0, 0xc0b54aa` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:169) (**declassified-by-design**, ct-libsecp-by-design)
+- `secp256k1_keypair_load`: argument 2 of the call to secp256k1_scalar_set_b32_seckey points to secret memory, and secp256k1_scalar_set_b32_seckey is not known to be constant time (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/extrakeys/main_impl.h:165) (**declassified-by-design**, ct-libsecp-by-design)
 - `secp256k1_schnorrsig_sign32`: not constant time (**cverif-false-alarm**, ct-coarse-memory)
-- `nonce_function_bip340`: the condition of the branch `bne 0xc0b6f44` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:85) (**cverif-false-alarm**, ct-coarse-memory)
-- `secp256k1_schnorrsig_sign_internal`: the condition of the branch `bpl 0xc0b7a7a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:161) (**cverif-false-alarm**, ct-coarse-memory)
-- `zkp_bip340_get_public_key`: the condition of the branch `cbnz r4, 0xc0b95e4` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:79) (**declassified-by-design**, ct-key-validity)
-- `zkp_bip340_sign_digest`: the condition of the branch `beq 0xc0b965a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:126) (**declassified-by-design**, ct-key-validity)
-- `zkp_bip340_tweak_private_key`: the condition of the branch `bne 0xc0b9a46` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/trezor-crypto/zkp_bip340.c:312) (**declassified-by-design**, ct-key-validity)
+- `nonce_function_bip340`: the condition of the branch `bne 0xc0b0cde` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/util.h:275) (**cverif-false-alarm**, ct-coarse-memory)
+- `secp256k1_schnorrsig_challenge`: the call to secp256k1_scalar_set_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_set_b32 is not checked as constant time for that (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:132) (**cverif-false-alarm**, ct-coarse-memory)
+- `secp256k1_schnorrsig_sign_internal`: the condition of the branch `cbnz r3, 0xc0b7a3a` depends on secrets (/reproducible-build/trezor-firmware/core/vendor/secp256k1-zkp/src/modules/schnorrsig/main_impl.h:148) (**cverif-false-alarm**, ct-coarse-memory)
+- `zkp_bip340_get_public_key`: not constant time (**declassified-by-design**, ct-key-validity)
+- `zkp_bip340_sign_digest`: not constant time (**declassified-by-design**, ct-key-validity)
+- `zkp_bip340_tweak_private_key`: not constant time (**declassified-by-design**, ct-key-validity)
 
 ## Chain of evidence
 
