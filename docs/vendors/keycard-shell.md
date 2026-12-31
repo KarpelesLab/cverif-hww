@@ -149,7 +149,7 @@ Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per ima
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `keycard/shell` (cverif 0.2.10) | 172 | 924 | 177 | 22 | 4 | 6 | 11 | 68.3% |
 | `keycard/shell-btc` (cverif 0.2.10) | 167 | 834 | 161 | 19 | 5 | 5 | 11 | 68.0% |
-| `keycard/shell-bootloader` (cverif 0.2.9) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
+| `keycard/shell-bootloader` (cverif 0.2.10) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
 
 The bootloader's `verify_firmware` and `hal_ecdsa_verify` are proved; its one differing
 initialised object is `FW_PUB`, the 64 random bytes the release CI writes as the firmware key

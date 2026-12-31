@@ -1,6 +1,6 @@
 # keycard/shell-bootloader 1.5.3
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 

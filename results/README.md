@@ -16,7 +16,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [cypherock/x1](cypherock/x1/0.6.3345/) | 0.6.3345 | yes | n/a | 947 / 1684 | 38.2% | 44 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
 | [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 749 / 975 | 75.5% | 1 | 0 | 0.2.10 | 2026-12-31 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 931 / 1235 | 84.0% | 3 | 0 | 0.2.10 | 2026-12-31 |
-| [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.9 | 2026-12-29 |
+| [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.10 | 2026-12-31 |
 | [keycard/shell-btc](keycard/shell-btc/1.5.3/) | 1.5.3 | yes | n/a | 834 / 1035 | 68.0% | 5 | 0 | 0.2.10 | 2026-12-31 |
 | [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 924 / 1144 | 68.3% | 6 | 0 | 0.2.10 | 2026-12-31 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 2014 / 2482 | 90.1% | 3 | 0 | 0.2.10 | 2026-12-31 |
