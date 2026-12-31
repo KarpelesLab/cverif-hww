@@ -123,9 +123,13 @@ def groups_of(bundle):
             asm.append((root + e.get("preprocessed", src), ce))
             continue
         key = tuple(x for x in e["arguments"] if x in GROUP_FLAGS)
-        g = groups.setdefault(key, {"flags": list(key), "sources": [], "entries": [], "notes": []})
+        g = groups.setdefault(key, {"flags": list(key), "sources": [], "entries": [], "notes": [],
+                                    "compilers": []})
         g["sources"].append(root + src)
         g["entries"].append(ce)
+        cc = compiler_name(tools[e.get("toolchain", 0)])
+        if cc not in g["compilers"]:
+            g["compilers"].append(cc)
     out = sorted(groups.values(), key=lambda g: -len(g["sources"]))
     # HWW_MAX_UNITS=N: at most N C units per cverif run (in source path order, so that a
     # directory's units stay together). For images whose units are each heavy for cverif's
@@ -143,6 +147,26 @@ def groups_of(bundle):
         out[0]["sources"] += [s for s, _ in asm]  # assembly is read as written: any group will do
         out[0]["entries"] += [ce for _, ce in asm]
     return out
+
+
+def compiler_name(tool):
+    """gcc-X.Y.Z or clang-X.Y.Z from the --version line toolchain.json records, else None."""
+    v = tool.get("version", "")
+    m = re.search(r"\b(\d+\.\d+\.\d+)\b", re.sub(r"^.*\)\s*", "", v)) or re.search(r"\b(\d+\.\d+\.\d+)\b", v)
+    if not m:
+        return None
+    return ("clang-" if "clang" in v.lower() else "gcc-") + m.group(1)
+
+
+def compiler_flag(g):
+    """--compiler for the units with no debug record of their compiler, where one compiler
+    (toolchain.json) built every unit of the group: an image that names several (BitBox02:
+    GCC 15.2.1 and the 5.2.1 of a prebuilt library) otherwise leaves cverif to read such
+    units both ways (`long` as `int` or not), and their functions "not_sure"."""
+    c = g.get("compilers") or []
+    if len(c) == 1 and c[0]:
+        return ["--compiler", c[0]]
+    return []
 
 
 def hosted_flag(g):
@@ -245,7 +269,7 @@ def run_group(i, g, a, image, outdir):
     compdb = os.path.join(outdir, "group%d.compdb.json" % i)
     with open(compdb, "w") as f:
         json.dump(g["entries"], f, indent=1)
-    cmd += a.extra + g["flags"] + g.get("rust", []) + hosted_flag(g) + ["--compile-commands", compdb]
+    cmd += a.extra + g["flags"] + g.get("rust", []) + hosted_flag(g) + compiler_flag(g) + ["--compile-commands", compdb]
     cmdf = os.path.join(outdir, "group%d.cmd" % i)
     if a.keep and os.path.exists(jsonf) and os.path.exists(cmdf):
         # cverif's results don't depend on -j: a finished run of the same command is kept
