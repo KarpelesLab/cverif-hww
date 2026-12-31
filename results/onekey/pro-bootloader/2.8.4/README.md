@@ -1,24 +1,23 @@
 # onekey/pro-bootloader 2.8.4
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 933 proved, 78 bounded, 2 mismatch, 5 inconclusive, 1 unsupported |
-| code bytes proved | 213790 of 252224 (84.8%) |
-| source statements and branches proved | 17028 of 19958 (85.3%) |
+| functions | 934 proved, 78 bounded, 1 mismatch, 5 inconclusive, 1 unsupported |
+| code bytes proved | 213044 of 252222 (84.5%) |
+| source statements and branches proved | 16938 of 19958 (84.9%) |
 | initialised data | 748 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 1 unspecified-behaviour.
 
 - `flash_write_words` at 0x803b538: binary reads 4 byte(s) of the peripheral register at 0x52002110 (instruction at 0x803298e) where the source makes no such access (**unspecified-behaviour**, flash-word-uninit)
-- `recv_msg_async_parse` at 0x804540c: binary calls memcpy where the source is calling explicit_bzero (**cverif-false-alarm**, recv-parse-unexplained)
 
 ## Constant time
 

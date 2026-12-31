@@ -183,7 +183,9 @@ and constant-time violation is in each result's `findings.json`; vendor-wide fin
 **Bootloader 2.8.4** ([results](../../results/onekey/pro-bootloader/2.8.4/),
 [findings](../../results/onekey/pro-bootloader/2.8.4/findings.json)): reproduces (fields of
 the signing step zeroed, including `hdrlen`, which `headertool.py` rewrites from 0x3f8 to
-0x400). With cverif 0.2.9 (2026-12-29): 933 functions proved, 84.8% of code bytes (85.3% of
+0x400). With cverif 0.2.10 (2026-12-31): 934 functions proved, 84.5% of code bytes (84.9% of
+source statements and branches), the same 47 constant-time reports; 1 mismatch, `flash_write_words`
+(below): `recv_msg_async_parse` (#278) is `BOUNDED`. With cverif 0.2.9 (2026-12-29): 933 functions proved, 84.8% of code bytes (85.3% of
 source statements and branches); 2 mismatches, `flash_write_words` (below) and
 `recv_msg_async_parse`, which `--explain` does not explain and the code does not support
 (memzero then memcpy, in the source's order; [cverif#278](https://github.com/KarpelesLab/cverif/issues/278));
