@@ -1,23 +1,15 @@
 # coldcard/q1 1.5.3Q
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2637 proved, 176 bounded, 1 mismatch, 28 inconclusive, 12 unsupported |
-| code bytes proved | 1020647 of 1169788 (87.3%) |
-| source statements and branches proved | 36840 of 43230 (85.2%) |
+| functions | 2639 proved, 174 bounded, 29 inconclusive, 12 unsupported |
+| code bytes proved | 1022139 of 1169786 (87.4%) |
+| source statements and branches proved | 37042 of 43231 (85.7%) |
 | initialised data | 10903 objects compared, 0 differ |
-
-### Mismatches
-
-Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
-
-Verdicts: 1 cverif-false-alarm.
-
-- `_compilecode` at 0x8040014: memory at return: 1-byte value stored at (r1 + mem0.32[r1] + 13): source gives 0x51, binary gives 0x52 for r0=0xffff3e93 r1=0xffff3e90 r2=0x0 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x00 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0xffff3e90]=0xfe mem[0xffff3e91]=0xff (**cverif-false-alarm**, re1-unsequenced)
 
 ## Chain of evidence
 
