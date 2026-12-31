@@ -1,14 +1,14 @@
 # trezor/t3w1boot 2.1.16
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 983 proved, 56 bounded, 15 inconclusive, 8 unsupported |
-| code bytes proved | 116302 of 208587 (55.8%) |
-| source statements and branches proved | 15390 of 17100 (90.0%) |
+| functions | 994 proved, 55 bounded, 8 inconclusive, 8 unsupported |
+| code bytes proved | 115936 of 208573 (55.6%) |
+| source statements and branches proved | 15370 of 17100 (89.9%) |
 | initialised data | 181 objects compared, 1 differ |
 
 ## Constant time
