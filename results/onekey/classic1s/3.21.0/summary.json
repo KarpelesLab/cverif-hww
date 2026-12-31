@@ -1,7 +1,7 @@
 {
  "target": "onekey/classic1s",
  "version": "3.21.0",
- "date": "2026-12-21",
+ "date": "2026-12-31",
  "published": {
   "url": "https://github.com/OneKeyHQ/firmware-classic1s/releases/download/v3.21.0/classic1s.3.21.0-Stable-be08c78.signed.bin",
   "file": "classic1s.3.21.0-Stable-be08c78.signed.bin",
@@ -116,33 +116,43 @@
   ]
  },
  "cverif": {
-  "version": "0.2.5",
+  "version": "0.2.10",
   "work_limit": "default",
-  "timeout": "10800"
+  "timeout": "57600"
  },
  "verify": {
   "groups": 1,
   "function_counts": {
-   "proved": 1978,
-   "bounded": 336,
-   "inconclusive": 140,
-   "unsupported": 22,
-   "ct-violation": 11,
-   "mismatch": 1
+   "proved": 2014,
+   "bounded": 326,
+   "ct-violation": 60,
+   "unsupported": 15,
+   "inconclusive": 64,
+   "mismatch": 3
   },
-  "functions": 2488,
-  "binary_proved_bytes": 1335752,
-  "binary_counted_bytes": 1553512,
-  "binary_coverage": 85.98272816688896,
-  "source_proved": 36025,
-  "source_total": 57634,
+  "functions": 2482,
+  "binary_proved_bytes": 1399596,
+  "binary_counted_bytes": 1553504,
+  "binary_coverage": 90.09284816775497,
+  "source_proved": 43634,
+  "source_total": 57635,
   "data_compared": 1977,
   "data_issues": 0,
   "mismatches": [
    {
-    "name": "formatProtocol",
-    "address": "0x805e228",
-    "detail": "return value: source gives 0x1, binary gives 0x0 for r0=0x7bfe04fd r2=0x7bffdffd ret0:memset=0x7bffdffd ret1:strlen=0x1 mem[0x200015a4]=0xff mem[0x200015a5]=0xff mem[0x200015a6]=0xff mem[0x200015a7]=0xff mem[0x20001768]=0x00 mem[0x20002a6c]=0x00 mem[0x20002a7c]=0x00 mem[0x20003708]=0x00"
+    "name": "fil_parser_getItem",
+    "address": "0x805ed98",
+    "detail": "argument 1 of call #9 to sniprintf: source passes the address of local parser_printBigIntFixedPoint.overlapped#6@8, binary passes (SP0 - 364) instead of (SP0 - ret7:strlen - 184)"
+   },
+   {
+    "name": "_toStringCompactInt",
+    "address": "0x8062d80",
+    "detail": "argument 1 of call #4 to explicit_bzero: source passes the address of local _toStringCompactInt.bufferUI#9@1, binary passes (SP0 + ret2:strlen - 240) instead of (SP0 - 40)"
+   },
+   {
+    "name": "decode_output",
+    "address": "0x8069728",
+    "detail": "memory at return: 1-byte value stored at (r2 + 64): source gives 0x0, binary gives 0x1 for r0=0xd60ef61b r1=0x84 r2=0x64600378 r3=0xd5faf890 ret0:sniprintf=0x883ee00 ret1:strncpy=0x64600378 mem[0x200015a4]=0xff mem[0x200015a5]=0xff mem[0x200015a6]=0xff mem[0x200015a7]=0xff mem[0x20001768]=0x00 mem[0x20002a6c]=0x00 mem[0x20002a7c]=0x00 mem[0x20003708]=0x00"
    }
   ],
   "constant_time": {
@@ -447,16 +457,27 @@
    ],
    "dropped": [],
    "counts": {
-    "inconclusive": 120,
-    "proved": 52,
-    "violation": 11
+    "proved": 83,
+    "bounded": 17,
+    "violation": 60,
+    "inconclusive": 38
    },
    "functions": [
     {
+     "name": "delay_ms",
+     "address": "0x8089c28",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction), checked for caller bMI2CDRV_SendDataRaw",
+     "checked_for": [
+      "bMI2CDRV_SendDataRaw"
+     ],
+     "violation": null
+    },
+    {
      "name": "bMI2CDRV_ReceiveDataRaw",
      "address": "0x808c2c8",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller thd89_transmit_raw",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only, checked for caller thd89_transmit_raw",
      "checked_for": [
       "thd89_transmit_raw"
      ],
@@ -465,29 +486,45 @@
     {
      "name": "bMI2CDRV_SendDataRaw",
      "address": "0x808c4b8",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller thd89_transmit_raw",
+     "claim": "violation",
+     "note": "not constant time, checked for caller thd89_transmit_raw",
      "checked_for": [
       "thd89_transmit_raw"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bhi 0x808c4c6` depends on secrets",
+      "address": 134792400,
+      "witness": "true with secret usStrLen = 0x2880; false with secret usStrLen = 0x0",
+      "symbol": "bMI2CDRV_SendDataRaw",
+      "symbol_offset": 24,
+      "file": "mi2c.c",
+      "line": 329
+     }
     },
     {
      "name": "random32",
      "address": "0x808b0c0",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller generate_k_random, random_buffer",
+     "claim": "violation",
+     "note": "not constant time, checked for caller generate_k_random, random_buffer",
      "checked_for": [
       "generate_k_random",
       "random_buffer"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `beq 0x808b0d4` depends on secrets",
+      "address": 134787278,
+      "witness": "true with secret *(u32 *)0x2001c56c = 0x0, *(u32 *)0x2001c568 = 0x0; false with secret *(u32 *)0x2001c56c = 0x7, *(u32 *)0x2001c568 = 0x8",
+      "symbol": "random32",
+      "symbol_offset": 14,
+      "file": "rng.c",
+      "line": 27
+     }
     },
     {
      "name": "random_buffer",
      "address": "0x8070f50",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "secp256k1_context_writable_randomize"
      ],
@@ -497,8 +534,9 @@
      "name": "hal_delay",
      "address": "0x808a204",
      "claim": "proved",
-     "note": "constant time (every loop iteration, by induction), checked for caller thd89_transmit_raw",
+     "note": "constant time (every loop iteration, by induction), checked for caller se_secure_exchange_with_response (before unchecked indirect calls), thd89_transmit_raw",
      "checked_for": [
+      "se_secure_exchange_with_response",
       "thd89_transmit_raw"
      ],
      "violation": null
@@ -520,24 +558,28 @@
     {
      "name": "sha256_Init",
      "address": "0x80771b4",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller derive_session_digest, hmac_sha256_Final, hmac_sha256_Init, sha256_Raw",
      "checked_for": [
       "derive_session_digest",
-      "hmac_sha256_Final"
+      "hmac_sha256_Final",
+      "hmac_sha256_Init",
+      "sha256_Raw"
      ],
      "violation": null
     },
     {
      "name": "sha256_Update",
      "address": "0x80773b4",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller derive_session_digest, hmac_sha256, hmac_sha256_Final, hmac_sha256_Update, update_k",
+     "claim": "bounded",
+     "note": "constant time on the explored paths only, checked for caller derive_session_digest, hmac_sha256, hmac_sha256_Final, hmac_sha256_Init, hmac_sha256_Update, sha256_Raw, update_k",
      "checked_for": [
       "derive_session_digest",
       "hmac_sha256",
       "hmac_sha256_Final",
+      "hmac_sha256_Init",
       "hmac_sha256_Update",
+      "sha256_Raw",
       "update_k"
      ],
      "violation": null
@@ -545,11 +587,12 @@
     {
      "name": "sha256_Final",
      "address": "0x80774a6",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller derive_session_digest, hmac_sha256_Final, update_k",
+     "claim": "proved",
+     "note": "constant time, checked for caller derive_session_digest, hmac_sha256_Final, sha256_Raw, update_k",
      "checked_for": [
       "derive_session_digest",
       "hmac_sha256_Final",
+      "sha256_Raw",
       "update_k"
      ],
      "violation": null
@@ -557,9 +600,11 @@
     {
      "name": "sha256_Raw",
      "address": "0x80775bc",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
+     "checked_for": [
+      "hmac_sha256_Init"
+     ],
      "violation": null
     },
     {
@@ -576,11 +621,12 @@
     {
      "name": "sha512_Init",
      "address": "0x807761c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller ed25519_hram, hmac_sha512_Final, hmac_sha512_Init, sha512_Raw",
      "checked_for": [
       "ed25519_hram",
       "hmac_sha512_Final",
+      "hmac_sha512_Init",
       "sha512_Raw"
      ],
      "violation": null
@@ -589,11 +635,12 @@
      "name": "sha512_Update",
      "address": "0x8077ac8",
      "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller ed25519_hram, hmac_sha512, hmac_sha512_Final, sha512_Raw",
+     "note": "constant time not established",
      "checked_for": [
       "ed25519_hram",
       "hmac_sha512",
       "hmac_sha512_Final",
+      "hmac_sha512_Init",
       "sha512_Raw"
      ],
      "violation": null
@@ -602,7 +649,7 @@
      "name": "sha512_Final",
      "address": "0x8077c1c",
      "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller ed25519_hram, hmac_sha512_Final, sha512_Raw",
+     "note": "constant time not established",
      "checked_for": [
       "ed25519_hram",
       "hmac_sha512_Final",
@@ -617,15 +664,16 @@
      "note": "constant time not established",
      "checked_for": [
       "ed25519_cosi_sign",
-      "ed25519_publickey"
+      "ed25519_publickey",
+      "hmac_sha512_Init"
      ],
      "violation": null
     },
     {
      "name": "hmac_drbg_init",
      "address": "0x8070db4",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "init_rfc6979"
      ],
@@ -634,8 +682,8 @@
     {
      "name": "hmac_drbg_reseed",
      "address": "0x8070d6c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "hmac_drbg_init"
      ],
@@ -644,8 +692,8 @@
     {
      "name": "hmac_drbg_generate",
      "address": "0x8070e38",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "generate_rfc6979"
      ],
@@ -762,8 +810,8 @@
     {
      "name": "bn_cnegate",
      "address": "0x806f22c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller point_multiply",
      "checked_for": [
       "point_multiply"
      ],
@@ -816,8 +864,8 @@
     {
      "name": "bn_mod",
      "address": "0x806f1f2",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller bn_cnegate, bn_sqrt, ecdsa_sign_digest (before unchecked indirect calls), ecdsa_validate_pubkey, init_rfc6979, jacobian_to_curve, point_add, point_double",
      "checked_for": [
       "bn_cnegate",
       "bn_sqrt",
@@ -833,8 +881,8 @@
     {
      "name": "bn_multiply",
      "address": "0x806ef5a",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "bn_power_mod",
       "curve_to_jacobian",
@@ -867,18 +915,26 @@
     {
      "name": "bn_power_mod",
      "address": "0x806f000",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller bn_sqrt",
+     "claim": "violation",
+     "note": "not constant time, checked for caller bn_sqrt",
      "checked_for": [
       "bn_sqrt"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bpl 0x806f040` depends on secrets",
+      "address": 134672436,
+      "witness": "false with secret *(u32 *)0x4 = 0x3; true with secret *(u32 *)0x4 = 0x0 (public: e = 0x4)",
+      "symbol": "bn_power_mod",
+      "symbol_offset": 52,
+      "file": "../vendor/trezor-crypto/bignum.c",
+      "line": 826
+     }
     },
     {
      "name": "bn_sqrt",
      "address": "0x806f28e",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "uncompress_coords"
      ],
@@ -958,7 +1014,7 @@
      "name": "bn_inverse",
      "address": "0x806f56c",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ecdsa_sign_digest (before unchecked indirect calls), jacobian_to_curve, point_add, point_double",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
       "ecdsa_sign_digest",
       "jacobian_to_curve",
@@ -970,8 +1026,8 @@
     {
      "name": "sha3_512_Init",
      "address": "0x80782f8",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller keccak_512",
      "checked_for": [
       "keccak_512"
      ],
@@ -990,8 +1046,8 @@
     {
      "name": "keccak_Final",
      "address": "0x8078404",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller keccak_512",
      "checked_for": [
       "keccak_512"
      ],
@@ -1000,8 +1056,8 @@
     {
      "name": "keccak_512",
      "address": "0x8078496",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller ed25519_publickey_keccak",
      "checked_for": [
       "ed25519_publickey_keccak"
      ],
@@ -1020,8 +1076,8 @@
     {
      "name": "point_add",
      "address": "0x806f9c2",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "point_multiply"
      ],
@@ -1030,24 +1086,40 @@
     {
      "name": "point_double",
      "address": "0x806f7ea",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller point_add, point_multiply",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add, point_multiply",
      "checked_for": [
       "point_add",
       "point_multiply"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x806f832` depends on secrets",
+      "address": 134674468,
+      "witness": "false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0",
+      "symbol": "point_double",
+      "symbol_offset": 58,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 97
+     }
     },
     {
      "name": "point_multiply",
      "address": "0x806ffb0",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for the secrets of caller ecdh_multiply, scalar_multiply too",
+     "claim": "violation",
+     "note": "not constant time, checked for the secrets of caller ecdh_multiply, scalar_multiply too",
      "checked_for": [
       "ecdh_multiply",
       "scalar_multiply"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x8070040` depends on secrets",
+      "address": 134676426,
+      "witness": "true with secret ret0:bn_is_less = 0x0; false with secret ret0:bn_is_less = 0x1",
+      "symbol": "point_multiply",
+      "symbol_offset": 26,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 413
+     }
     },
     {
      "name": "point_set_infinity",
@@ -1064,40 +1136,64 @@
     {
      "name": "point_is_infinity",
      "address": "0x806f7d0",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller ecdsa_validate_pubkey, point_add, point_double",
+     "claim": "violation",
+     "note": "not constant time, checked for caller ecdsa_validate_pubkey, point_add, point_double",
      "checked_for": [
       "ecdsa_validate_pubkey",
       "point_add",
       "point_double"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x806f7e8` depends on secrets",
+      "address": 134674392,
+      "witness": "false with secret ret0:bn_is_zero = 0x1; true with secret ret0:bn_is_zero = 0x0",
+      "symbol": "point_is_infinity",
+      "symbol_offset": 8,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 144
+     }
     },
     {
      "name": "point_is_equal",
      "address": "0x806f974",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller point_add",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add",
      "checked_for": [
       "point_add"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x806f992` depends on secrets",
+      "address": 134674814,
+      "witness": "false with secret ret0:bn_is_equal = 0x1; true with secret ret0:bn_is_equal = 0x0",
+      "symbol": "point_is_equal",
+      "symbol_offset": 10,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 149
+     }
     },
     {
      "name": "point_is_negative_of",
      "address": "0x806f994",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller point_add",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_add",
      "checked_for": [
       "point_add"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbnz r0, 0x806f9a4` depends on secrets",
+      "address": 134674846,
+      "witness": "false with secret ret0:bn_is_equal = 0x0; true with secret ret0:bn_is_equal = 0x1",
+      "symbol": "point_is_negative_of",
+      "symbol_offset": 10,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 156
+     }
     },
     {
      "name": "scalar_multiply",
      "address": "0x8070178",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "ecdsa_get_public_key33",
       "ecdsa_get_public_key65",
@@ -1108,50 +1204,90 @@
     {
      "name": "ecdh_multiply",
      "address": "0x8070778",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x80707c0` depends on secrets",
+      "address": 134678454,
+      "witness": "false with secret ret2:bn_is_zero = 0x1; true with secret ret2:bn_is_zero = 0x0",
+      "symbol": "ecdh_multiply",
+      "symbol_offset": 62,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 644
+     }
     },
     {
      "name": "uncompress_coords",
      "address": "0x80705d8",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller ecdsa_read_pubkey",
+     "claim": "violation",
+     "note": "not constant time, checked for caller ecdsa_read_pubkey",
      "checked_for": [
       "ecdsa_read_pubkey"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bpl 0x8070640` depends on secrets",
+      "address": 134678064,
+      "witness": "false with secret odd = 0x1, *(u32 *)0x10003c = 0x0; true with secret odd = 0x0, *(u32 *)0x10003c = 0x0 (public: y = 0x10003c)",
+      "symbol": "uncompress_coords",
+      "symbol_offset": 88,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 941
+     }
     },
     {
      "name": "ecdsa_sign_digest",
      "address": "0x8070182",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0x8070342` depends on secrets",
+      "address": 134676962,
+      "witness": "true with secret ret2:bn_is_zero = 0x1; false with secret ret2:bn_is_zero = 0x0",
+      "symbol": "ecdsa_sign_digest",
+      "symbol_offset": 96,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 694
+     }
     },
     {
      "name": "ecdsa_get_public_key33",
      "address": "0x8070346",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x8070386` depends on secrets",
+      "address": 134677362,
+      "witness": "false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0",
+      "symbol": "ecdsa_get_public_key33",
+      "symbol_offset": 44,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 791
+     }
     },
     {
      "name": "ecdsa_get_public_key65",
      "address": "0x80703d6",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x8070416` depends on secrets",
+      "address": 134677506,
+      "witness": "false with secret ret1:bn_is_zero = 0x1; true with secret ret1:bn_is_zero = 0x0",
+      "symbol": "ecdsa_get_public_key65",
+      "symbol_offset": 44,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 816
+     }
     },
     {
      "name": "ecdsa_read_pubkey",
      "address": "0x807071c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "ecdh_multiply"
      ],
@@ -1160,18 +1296,26 @@
     {
      "name": "ecdsa_validate_pubkey",
      "address": "0x8070642",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller ecdsa_read_pubkey",
+     "claim": "violation",
+     "note": "not constant time, checked for caller ecdsa_read_pubkey",
      "checked_for": [
       "ecdsa_read_pubkey"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `beq 0x8070668` depends on secrets",
+      "address": 134678136,
+      "witness": "false with secret ret1:bn_is_less = 0x1; true with secret ret1:bn_is_less = 0x0",
+      "symbol": "ecdsa_validate_pubkey",
+      "symbol_offset": 54,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 978
+     }
     },
     {
      "name": "memzero",
      "address": "0x8070fb8",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for the secrets of caller bn_mod, bn_multiply, bn_power_mod, bn_sqrt, cbc_mac_block, curve25519_scalarmult_basepoint, derive_session_digest, ecdh_multiply, ecdsa_get_public_key33, ecdsa_get_public_key65, ecdsa_sign_digest (before unchecked indirect calls), ed25519_cosi_sign, ed25519_publickey, ed25519_publickey_keccak, ge25519_scalarmult_base_niels, generate_k_rfc6979, hmac_drbg_init, hmac_sha256_Final, hmac_sha512_Final, init_rfc6979, keccak_Final, point_multiply, se_changePin, se_clear_runtime_state, se_invalidate_secure_channel, se_secure_exchange_with_response, se_setPin, se_verifyPin, secp256k1_context_writable_randomize, sha256_Final, sha256_Init, sha3_512_Init, sha512_Final, sha512_Init, thd89_v2_calculate_confirmation, thd89_v2_calculate_request_mac, thd89_v2_calculate_response_mac, thd89_v2_derive_session_keys, thd89_v2_pad_iso7816_4, update_k, zkp_ecdsa_sign_digest too",
+     "claim": "proved",
+     "note": "constant time, checked for the secrets of caller bn_mod, bn_multiply, bn_power_mod, bn_sqrt, cbc_mac_block, curve25519_scalarmult_basepoint, derive_session_digest, ecdh_multiply, ecdsa_get_public_key33, ecdsa_get_public_key65, ecdsa_sign_digest (before unchecked indirect calls), ed25519_cosi_sign, ed25519_publickey, ed25519_publickey_ext, ed25519_publickey_keccak, ge25519_scalarmult_base_niels, generate_k_rfc6979, hmac_drbg_init, hmac_sha256_Final, hmac_sha256_Init, hmac_sha512_Final, hmac_sha512_Init, init_rfc6979, keccak_Final, point_multiply, se_changePin, se_clear_runtime_state, se_invalidate_secure_channel, se_secure_exchange_with_response (before unchecked indirect calls), se_setPin, se_verifyPin, secp256k1_context_writable_randomize, sha256_Final, sha256_Init, sha3_512_Init, sha512_Final, sha512_Init, thd89_v2_calculate_confirmation, thd89_v2_calculate_request_mac, thd89_v2_calculate_response_mac, thd89_v2_derive_session_keys, thd89_v2_pad_iso7816_4, update_k, zkp_ecdsa_sign_digest too",
      "checked_for": [
       "bn_mod",
       "bn_multiply",
@@ -1186,12 +1330,15 @@
       "ecdsa_sign_digest",
       "ed25519_cosi_sign",
       "ed25519_publickey",
+      "ed25519_publickey_ext",
       "ed25519_publickey_keccak",
       "ge25519_scalarmult_base_niels",
       "generate_k_rfc6979",
       "hmac_drbg_init",
       "hmac_sha256_Final",
+      "hmac_sha256_Init",
       "hmac_sha512_Final",
+      "hmac_sha512_Init",
       "init_rfc6979",
       "keccak_Final",
       "point_multiply",
@@ -1229,7 +1376,7 @@
      "name": "ed25519_publickey_ext",
      "address": "0x8074218",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ed25519_publickey, ed25519_publickey_keccak",
+     "note": "constant time not established",
      "checked_for": [
       "ed25519_publickey",
       "ed25519_publickey_keccak"
@@ -1247,80 +1394,108 @@
     {
      "name": "ed25519_cosi_sign",
      "address": "0x8074084",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbz r0, 0x8074140` depends on secrets",
+      "address": 134693088,
+      "witness": "true with secret ret2:is_reduced256_modm = 0x0; false with secret ret2:is_reduced256_modm = 0x1",
+      "symbol": "ed25519_cosi_sign",
+      "symbol_offset": 92,
+      "file": "../vendor/trezor-crypto/ed25519-donna/ed25519.c",
+      "line": 80
+     }
     },
     {
      "name": "i2c_ack_config",
      "address": "0x808e4c6",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller i2c_disable_ack, i2c_enable_ack",
+     "checked_for": [
+      "i2c_disable_ack",
+      "i2c_enable_ack"
+     ],
      "violation": null
     },
     {
      "name": "i2c_send_start",
      "address": "0x808dcce",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw, bMI2CDRV_SendDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw",
+      "bMI2CDRV_SendDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_send_stop",
      "address": "0x808dcd8",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw, bMI2CDRV_SendDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw",
+      "bMI2CDRV_SendDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_send_data",
      "address": "0x808dcf4",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_SendDataRaw",
+     "checked_for": [
+      "bMI2CDRV_SendDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_send_7bit_address",
      "address": "0x808dcfa",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw, bMI2CDRV_SendDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw",
+      "bMI2CDRV_SendDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_get_data",
      "address": "0x808dd04",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_enable_ack",
      "address": "0x808dd1c",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "i2c_disable_ack",
      "address": "0x808dd24",
-     "claim": "inconclusive",
-     "note": "constant time not checked: no time left under --timeout",
-     "checked_for": null,
+     "claim": "proved",
+     "note": "constant time, checked for caller bMI2CDRV_ReceiveDataRaw",
+     "checked_for": [
+      "bMI2CDRV_ReceiveDataRaw"
+     ],
      "violation": null
     },
     {
      "name": "thd89_transmit_raw",
      "address": "0x808c638",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1329,80 +1504,253 @@
     {
      "name": "secp256k1_context_randomize",
      "address": "0x8016ed0",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller secp256k1_context_writable_randomize",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_context_writable_randomize",
      "checked_for": [
       "secp256k1_context_writable_randomize"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbnz r4, 0x8016ee2` depends on secrets",
+      "address": 134311636,
+      "witness": "false with secret *(u32 *)0x4 = 0x0; true with secret *(u32 *)0x4 = 0x2 (public: ctx = 0x4)",
+      "symbol": "secp256k1_context_randomize",
+      "symbol_offset": 4,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/secp256k1.c",
+      "line": 752
+     }
     },
     {
      "name": "secp256k1_callback_call",
      "address": "0x8010fe4",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller secp256k1_context_randomize, secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_ecdsa_sign_recoverable",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_context_randomize, secp256k1_ecdsa_recoverable_signature_serialize_compact, secp256k1_ecdsa_sign_recoverable",
      "checked_for": [
       "secp256k1_context_randomize",
       "secp256k1_ecdsa_recoverable_signature_serialize_compact",
       "secp256k1_ecdsa_sign_recoverable"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the address of a 4-byte load depends on secrets",
+      "address": 134287336,
+      "witness": "0x4 with secret cb = 0x4; 0x0 with secret cb = 0x0",
+      "symbol": "secp256k1_callback_call",
+      "symbol_offset": 4,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/util.h",
+      "line": 26
+     }
     },
     {
-     "name": "secp256k1_scalar_get_b32",
-     "address": "0x80121d0",
+     "name": "secp256k1_read_be32",
+     "address": "0x8011004",
      "claim": "proved",
-     "note": "constant time, checked for caller secp256k1_ecdsa_recoverable_signature_serialize_compact",
+     "note": "constant time, checked for caller nonce_function_rfc6979, secp256k1_sha256_write",
      "checked_for": [
-      "secp256k1_ecdsa_recoverable_signature_serialize_compact"
+      "nonce_function_rfc6979",
+      "secp256k1_sha256_write"
      ],
      "violation": null
     },
     {
-     "name": "secp256k1_ecmult_gen_blind",
-     "address": "0x80169a4",
+     "name": "secp256k1_modinv32",
+     "address": "0x80112f4",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller secp256k1_context_randomize",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
-      "secp256k1_context_randomize"
+      "secp256k1_ecdsa_sign_inner"
      ],
      "violation": null
+    },
+    {
+     "name": "secp256k1_modinv32_update_de_30",
+     "address": "0x80111e0",
+     "claim": "inconclusive",
+     "note": "constant time not checked (no completed path)",
+     "checked_for": [
+      "secp256k1_modinv32"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_check_overflow",
+     "address": "0x8012034",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_reduce",
+     "address": "0x80120f4",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_from_signed30",
+     "address": "0x8012f6c",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_scalar_to_signed30",
+     "address": "0x8012fc8",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_sha256_initialize",
+     "address": "0x8013108",
+     "claim": "proved",
+     "note": "constant time, checked for caller nonce_function_rfc6979, secp256k1_rfc6979_hmac_sha256_initialize",
+     "checked_for": [
+      "nonce_function_rfc6979",
+      "secp256k1_rfc6979_hmac_sha256_initialize"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_sha256_write",
+     "address": "0x801315c",
+     "claim": "proved",
+     "note": "constant time (every loop iteration, by induction), checked for caller secp256k1_hmac_sha256_finalize, secp256k1_rfc6979_hmac_sha256_initialize, secp256k1_sha256_finalize",
+     "checked_for": [
+      "secp256k1_hmac_sha256_finalize",
+      "secp256k1_rfc6979_hmac_sha256_initialize",
+      "secp256k1_sha256_finalize"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_sha256_finalize",
+     "address": "0x8016730",
+     "claim": "proved",
+     "note": "constant time, checked for caller secp256k1_hmac_sha256_finalize",
+     "checked_for": [
+      "secp256k1_hmac_sha256_finalize"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_hmac_sha256_finalize",
+     "address": "0x8016820",
+     "claim": "proved",
+     "note": "constant time, checked for caller nonce_function_rfc6979, secp256k1_rfc6979_hmac_sha256_initialize",
+     "checked_for": [
+      "nonce_function_rfc6979",
+      "secp256k1_rfc6979_hmac_sha256_initialize"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_rfc6979_hmac_sha256_initialize",
+     "address": "0x8016850",
+     "claim": "proved",
+     "note": "constant time, checked for caller nonce_function_rfc6979",
+     "checked_for": [
+      "nonce_function_rfc6979"
+     ],
+     "violation": null
+    },
+    {
+     "name": "secp256k1_rfc6979_hmac_sha256_finalize",
+     "address": "0x8015048",
+     "claim": "proved",
+     "note": "constant time, checked for caller nonce_function_rfc6979",
+     "checked_for": [
+      "nonce_function_rfc6979"
+     ],
+     "violation": null
+    },
+    {
+     "name": "nonce_function_rfc6979",
+     "address": "0x8016aac",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecdsa_sign_inner (before unchecked indirect calls)",
+     "checked_for": [
+      "secp256k1_ecdsa_sign_inner"
+     ],
+     "violation": {
+      "reason": "the call to secp256k1_scalar_set_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_set_b32 is not checked as constant time for that",
+      "address": 134310592,
+      "witness": "any input",
+      "symbol": "nonce_function_rfc6979",
+      "symbol_offset": 20,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/secp256k1.c",
+      "line": 472
+     }
     },
     {
      "name": "secp256k1_ecdsa_sign_inner",
      "address": "0x8016498",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller secp256k1_ecdsa_sign_recoverable",
+     "claim": "violation",
+     "note": "not constant time, checked for caller secp256k1_ecdsa_sign_recoverable",
      "checked_for": [
       "secp256k1_ecdsa_sign_recoverable"
      ],
-     "violation": null
+     "violation": {
+      "reason": "argument 2 of the call to secp256k1_scalar_set_b32_seckey points to secret memory, and secp256k1_scalar_set_b32_seckey is not known to be constant time",
+      "address": 134309074,
+      "witness": "any input",
+      "symbol": "secp256k1_ecdsa_sign_inner",
+      "symbol_offset": 58,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/secp256k1.c",
+      "line": 519
+     }
     },
     {
      "name": "secp256k1_ecdsa_recoverable_signature_serialize_compact",
      "address": "0x8016ef0",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time, checked for caller zkp_ecdsa_sign_digest",
      "checked_for": [
       "zkp_ecdsa_sign_digest"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the call to secp256k1_scalar_get_b32 may read secrets from memory (stored there by this function, or by a call it gave secrets to), and secp256k1_scalar_get_b32 is not checked as constant time for that",
+      "address": 134311754,
+      "witness": "any input",
+      "symbol": "secp256k1_ecdsa_recoverable_signature_serialize_compact",
+      "symbol_offset": 90,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/modules/recovery/main_impl.h",
+      "line": 69
+     }
     },
     {
      "name": "secp256k1_ecdsa_sign_recoverable",
      "address": "0x8016f68",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for the secrets of caller zkp_ecdsa_sign_digest too",
+     "claim": "violation",
+     "note": "not constant time, checked for the secrets of caller zkp_ecdsa_sign_digest too",
      "checked_for": [
       "zkp_ecdsa_sign_digest"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbnz r1, 0x8016f86` depends on secrets",
+      "address": 134311794,
+      "witness": "false with secret *(u32 *)0x1000004 = 0x0; true with secret *(u32 *)0x1000004 = 0x1 (public: ctx = 0x1000004)",
+      "symbol": "secp256k1_ecdsa_sign_recoverable",
+      "symbol_offset": 10,
+      "file": "/tmp/trezor-firmware/legacy/vendor/secp256k1-zkp/src/modules/recovery/main_impl.h",
+      "line": 127
+     }
     },
     {
      "name": "secp256k1_context_writable_randomize",
      "address": "0x801740c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "zkp_ecdsa_sign_digest"
      ],
@@ -1441,8 +1789,8 @@
     {
      "name": "zkp_ecdsa_sign_digest",
      "address": "0x80175dc",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
@@ -1459,8 +1807,8 @@
     {
      "name": "se_transmit_mac",
      "address": "0x803a41a",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "se_changePin",
       "se_setPin",
@@ -1472,8 +1820,8 @@
     {
      "name": "se_transmit_mac_with_status",
      "address": "0x803a3e0",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "se_transmit_mac",
       "se_verifyPin"
@@ -1483,8 +1831,8 @@
     {
      "name": "se_clear_runtime_state",
      "address": "0x8039e50",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller se_verifyPin",
      "checked_for": [
       "se_verifyPin"
      ],
@@ -1493,40 +1841,82 @@
     {
      "name": "se_setPin",
      "address": "0x803b0c0",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "argument 1 of the call to strnlen points to secret memory, and strnlen reads the string up to its terminator or its length: its time depends on the bytes there",
+      "address": 134454734,
+      "witness": "any input",
+      "symbol": "se_get_string_length.constprop.0",
+      "symbol_offset": 10,
+      "file": "se_chip.c",
+      "line": 150
+     }
     },
     {
      "name": "se_verifyPin",
      "address": "0x803afb8",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "argument 1 of the call to strnlen points to secret memory, and strnlen reads the string up to its terminator or its length: its time depends on the bytes there",
+      "address": 134454734,
+      "witness": "any input",
+      "symbol": "se_get_string_length.constprop.0",
+      "symbol_offset": 10,
+      "file": "se_chip.c",
+      "line": 150
+     }
     },
     {
      "name": "se_changePin",
      "address": "0x803b12c",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
-     "violation": null
+     "violation": {
+      "reason": "argument 1 of the call to strnlen points to secret memory, and strnlen reads the string up to its terminator or its length: its time depends on the bytes there",
+      "address": 134454734,
+      "witness": "any input",
+      "symbol": "se_get_string_length.constprop.0",
+      "symbol_offset": 10,
+      "file": "se_chip.c",
+      "line": 150
+     }
     },
     {
      "name": "se_set_mnemonic",
      "address": "0x803b33c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": null,
      "violation": null
     },
     {
+     "name": "gettextX",
+     "address": "0x80199a0",
+     "claim": "violation",
+     "note": "not constant time, checked for caller se_secure_exchange_with_response (before unchecked indirect calls)",
+     "checked_for": [
+      "se_secure_exchange_with_response"
+     ],
+     "violation": {
+      "reason": "`ldr r2, [0x80199bc]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M4",
+      "address": 134322600,
+      "witness": "false with secret *(u8 *)0x2001b916 = 0xc; true with secret *(u8 *)0x2001b916 = 0x0",
+      "symbol": "gettextX",
+      "symbol_offset": 8,
+      "file": "gettext.c",
+      "line": 17
+     }
+    },
+    {
      "name": "hmac_sha256_Init",
      "address": "0x8074568",
-     "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller hmac_sha256, thd89_v2_calculate_confirmation too",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "hmac_sha256",
       "thd89_v2_calculate_confirmation"
@@ -1536,8 +1926,8 @@
     {
      "name": "hmac_sha256_Update",
      "address": "0x80745d8",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "thd89_v2_calculate_confirmation"
      ],
@@ -1546,8 +1936,8 @@
     {
      "name": "hmac_sha256_Final",
      "address": "0x80745de",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "hmac_sha256",
       "thd89_v2_calculate_confirmation"
@@ -1557,8 +1947,8 @@
     {
      "name": "hmac_sha256",
      "address": "0x807461c",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": null,
      "violation": null
     },
@@ -1566,7 +1956,7 @@
      "name": "hmac_sha512_Init",
      "address": "0x807464c",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for the secrets of caller hmac_sha512 too",
+     "note": "constant time not established",
      "checked_for": [
       "hmac_sha512"
      ],
@@ -1594,7 +1984,7 @@
      "name": "aes_encrypt_key128",
      "address": "0x80808a8",
      "claim": "violation",
-     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response, thd89_v2_calculate_request_mac, thd89_v2_calculate_response_mac too",
+     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response (before unchecked indirect calls), thd89_v2_calculate_request_mac, thd89_v2_calculate_response_mac too",
      "checked_for": [
       "se_secure_exchange_with_response",
       "thd89_v2_calculate_request_mac",
@@ -1603,7 +1993,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134744268,
-      "witness": "0x818204c with secret key[2] = 0xec, key[1] = 0x1, key[15] = 0xff, key[3] = 0x0, key[0] = 0x0, key[7] = 0x0; 0x8181c50 with secret key[2] = 0x0, key[1] = 0x0, key[15] = 0x0, key[3] = 0x0, key[0] = 0x0, key[7] = 0x0 (public: key = 0x8383f99, cx = 0x8384044)",
+      "witness": "0x818201c with secret key[2] = 0xf3, key[0] = 0x8, key[15] = 0xf8, key[3] = 0x0, key[1] = 0x0, key[7] = 0x0; 0x8181c50 with secret key[2] = 0x0, key[0] = 0x0, key[15] = 0x0, key[3] = 0x0, key[1] = 0x0, key[7] = 0x0 (public: key = 0x89823ff, cx = 0x898240c)",
       "symbol": "aes_encrypt_key128",
       "symbol_offset": 36,
       "file": "../vendor/trezor-crypto/aes/aeskey.c",
@@ -1619,7 +2009,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134745174,
-      "witness": "0x8182010 with secret key[1] = 0xf0, key[3] = 0x0, key[2] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0; 0x8181c50 with secret key[1] = 0x0, key[3] = 0x0, key[2] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x8001ff2, cx = 0x8002010)",
+      "witness": "0x8181e50 with secret key[31] = 0x80, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0; 0x8181c50 with secret key[31] = 0x0, key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0 (public: key = 0x12014, cx = 0x12034)",
       "symbol": "aes_encrypt_key256",
       "symbol_offset": 70,
       "file": "../vendor/trezor-crypto/aes/aeskey.c",
@@ -1638,7 +2028,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x807edf6` depends on secrets",
       "address": 134737390,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x4)",
+      "witness": "false with secret cx[240] = 0xc0; true with secret cx[240] = 0xa0 (public: cx = 0x80)",
       "symbol": "aes_encrypt",
       "symbol_offset": 14,
       "file": "../vendor/trezor-crypto/aes/aescrypt.c",
@@ -1649,14 +2039,14 @@
      "name": "aes_decrypt_key128",
      "address": "0x80810c8",
      "claim": "violation",
-     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response too",
+     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response (before unchecked indirect calls) too",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134746362,
-      "witness": "0x8181c58 with secret key[2] = 0x80, key[5] = 0x2, key[4] = 0xff, key[3] = 0x0, key[1] = 0x0, key[0] = 0x0; 0x8181c50 with secret key[2] = 0x0, key[5] = 0x0, key[4] = 0x0, key[3] = 0x0, key[1] = 0x0, key[0] = 0x0 (public: key = 0x28182246, cx = 0x281821b0)",
+      "witness": "0x8181d44 with secret key[3] = 0x14, key[2] = 0x7c, key[1] = 0xfd, key[0] = 0x3d, key[7] = 0x7a, key[6] = 0x62; 0x8181c50 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x813850ff, cx = 0x3895b4)",
       "symbol": "aes_decrypt_key128",
       "symbol_offset": 50,
       "file": "../vendor/trezor-crypto/aes/aeskey.c",
@@ -1672,7 +2062,7 @@
      "violation": {
       "reason": "the address of a 4-byte load depends on secrets",
       "address": 134748034,
-      "witness": "0x817e4dc with secret key[3] = 0x6e, key[2] = 0x2f, key[1] = 0xbe, key[0] = 0xc3, key[7] = 0xf5, key[6] = 0xbe; 0x817e450 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x8818625c, cx = 0xb002d0)",
+      "witness": "0x817e7ac with secret key[3] = 0xf6, key[2] = 0xd8, key[1] = 0xb3, key[0] = 0x37, key[7] = 0x9c, key[6] = 0x95; 0x817e450 with secret key[3] = 0x0, key[2] = 0x0, key[1] = 0x0, key[0] = 0x0, key[7] = 0x0, key[6] = 0x0 (public: key = 0x900069a4, cx = 0x800f350)",
       "symbol": "aes_decrypt_key256",
       "symbol_offset": 66,
       "file": "../vendor/trezor-crypto/aes/aeskey.c",
@@ -1691,7 +2081,7 @@
      "violation": {
       "reason": "the condition of the branch `beq 0x807faf8` depends on secrets",
       "address": 134740720,
-      "witness": "true with secret cx[240] = 0xa0; false with secret cx[240] = 0x0 (public: cx = 0x64)",
+      "witness": "false with secret cx[240] = 0xc0; true with secret cx[240] = 0xa0 (public: cx = 0x80)",
       "symbol": "aes_decrypt",
       "symbol_offset": 16,
       "file": "../vendor/trezor-crypto/aes/aescrypt.c",
@@ -1701,8 +2091,8 @@
     {
      "name": "aes_ecb_encrypt",
      "address": "0x8082134",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "cbc_mac_block"
      ],
@@ -1711,8 +2101,8 @@
     {
      "name": "aes_ecb_decrypt",
      "address": "0x808216a",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1722,6 +2112,24 @@
      "name": "aes_cbc_encrypt",
      "address": "0x80821a0",
      "claim": "violation",
+     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response (before unchecked indirect calls) too",
+     "checked_for": [
+      "se_secure_exchange_with_response"
+     ],
+     "violation": {
+      "reason": "the condition of the branch `beq 0x80821ba` depends on secrets",
+      "address": 134750640,
+      "witness": "false with secret len = 0x8; true with secret len = 0x0",
+      "symbol": "aes_cbc_encrypt",
+      "symbol_offset": 16,
+      "file": "../vendor/trezor-crypto/aes/aes_modes.c",
+      "line": 265
+     }
+    },
+    {
+     "name": "aes_cbc_decrypt",
+     "address": "0x80822f6",
+     "claim": "violation",
      "note": "not constant time",
      "checked_for": [
       "se_secure_exchange_with_response"
@@ -1729,26 +2137,18 @@
      "violation": null
     },
     {
-     "name": "aes_cbc_decrypt",
-     "address": "0x80822f6",
-     "claim": "violation",
-     "note": "not constant time",
-     "checked_for": null,
-     "violation": null
-    },
-    {
      "name": "thd89_v2_derive_session_keys",
      "address": "0x803d544",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": null,
      "violation": null
     },
     {
      "name": "thd89_v2_calculate_confirmation",
      "address": "0x803d5e0",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": null,
      "violation": null
     },
@@ -1756,11 +2156,19 @@
      "name": "thd89_v2_calculate_request_mac",
      "address": "0x803d64c",
      "claim": "violation",
-     "note": "not constant time",
+     "note": "not constant time, checked for the secrets of caller se_secure_exchange_with_response (before unchecked indirect calls) too",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `cbnz r7, 0x803d6c8` depends on secrets",
+      "address": 134469294,
+      "witness": "true with secret apdu_len = 0x1; false with secret apdu_len = 0x0",
+      "symbol": "thd89_v2_calculate_request_mac",
+      "symbol_offset": 98,
+      "file": "se_thd89_v2.c",
+      "line": 97
+     }
     },
     {
      "name": "thd89_v2_calculate_response_mac",
@@ -1775,8 +2183,8 @@
     {
      "name": "thd89_v2_pad_iso7816_4",
      "address": "0x803d858",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller se_secure_exchange_with_response (before unchecked indirect calls)",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1785,18 +2193,26 @@
     {
      "name": "thd89_v2_unpad_iso7816_4",
      "address": "0x803d8a8",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller se_secure_exchange_with_response",
+     "claim": "violation",
+     "note": "not constant time, checked for caller se_secure_exchange_with_response (before unchecked indirect calls)",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0x803d8cc` depends on secrets",
+      "address": 134469826,
+      "witness": "false with secret *(u8 *)0x2001abdf = 0x80; true with secret *(u8 *)0x2001abdf = 0x1 (public: padded = 0x2000bbd0, padded_len = 0xf010)",
+      "symbol": "thd89_v2_unpad_iso7816_4",
+      "symbol_offset": 26,
+      "file": "se_thd89_v2.c",
+      "line": 219
+     }
     },
     {
      "name": "thd89_v2_constant_time_equal",
      "address": "0x803d8d8",
      "claim": "proved",
-     "note": "constant time (every loop iteration, by induction), checked for the secrets of caller se_secure_exchange_with_response too",
+     "note": "constant time (every loop iteration, by induction), checked for the secrets of caller se_secure_exchange_with_response (before unchecked indirect calls) too",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1806,7 +2222,7 @@
      "name": "thd89_v2_classify_response",
      "address": "0x803d904",
      "claim": "proved",
-     "note": "constant time, checked for caller se_secure_exchange_with_response",
+     "note": "constant time, checked for caller se_secure_exchange_with_response (before unchecked indirect calls)",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1815,8 +2231,8 @@
     {
      "name": "se_invalidate_secure_channel",
      "address": "0x8039c40",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "proved",
+     "note": "constant time, checked for caller se_clear_runtime_state, se_secure_exchange_with_response (before unchecked indirect calls)",
      "checked_for": [
       "se_clear_runtime_state",
       "se_secure_exchange_with_response"
@@ -1827,7 +2243,7 @@
      "name": "se_halt_for_authenticated_status",
      "address": "0x8039ef4",
      "claim": "proved",
-     "note": "constant time, checked for caller se_secure_exchange_with_response",
+     "note": "constant time, checked for caller se_secure_exchange_with_response (before unchecked indirect calls)",
      "checked_for": [
       "se_secure_exchange_with_response"
      ],
@@ -1836,18 +2252,26 @@
     {
      "name": "se_secure_exchange_with_response",
      "address": "0x8039f10",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller se_secure_exchange",
+     "claim": "violation",
+     "note": "not constant time, checked for caller se_secure_exchange",
      "checked_for": [
       "se_secure_exchange"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `beq 0x803a39a` depends on secrets",
+      "address": 134455148,
+      "witness": "true with secret se_secure_channel[32] = 0x0; false with secret se_secure_channel[32] = 0x2",
+      "symbol": "se_secure_exchange_with_response",
+      "symbol_offset": 92,
+      "file": "se_chip.c",
+      "line": 304
+     }
     },
     {
      "name": "se_secure_exchange",
      "address": "0x803a3bc",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "se_transmit_mac_with_status"
      ],
@@ -1872,8 +2296,8 @@
     {
      "name": "derive_session_digest",
      "address": "0x803d464",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "thd89_v2_derive_session_keys"
      ],
@@ -1882,8 +2306,8 @@
     {
      "name": "cbc_mac_block",
      "address": "0x803d4c4",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "thd89_v2_calculate_request_mac",
       "thd89_v2_calculate_response_mac"
@@ -1893,12 +2317,20 @@
     {
      "name": "bn_multiply_long",
      "address": "0x806ee4a",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller bn_multiply",
+     "claim": "violation",
+     "note": "not constant time, checked for caller bn_multiply",
      "checked_for": [
       "bn_multiply"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the address of a 4-byte load depends on secrets",
+      "address": 134671966,
+      "witness": "0x373ee1c8 with secret k = 0x373ee1c8; 0x0 with secret k = 0x0",
+      "symbol": "bn_multiply_long",
+      "symbol_offset": 20,
+      "file": "../vendor/trezor-crypto/bignum.c",
+      "line": 538
+     }
     },
     {
      "name": "bn_multiply_reduce_step",
@@ -1923,8 +2355,8 @@
     {
      "name": "init_rfc6979",
      "address": "0x8070ea2",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
@@ -1933,8 +2365,8 @@
     {
      "name": "generate_rfc6979",
      "address": "0x8070f14",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "generate_k_rfc6979"
      ],
@@ -1943,8 +2375,8 @@
     {
      "name": "generate_k_rfc6979",
      "address": "0x8070f20",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "ecdsa_sign_digest"
      ],
@@ -1953,19 +2385,27 @@
     {
      "name": "generate_k_random",
      "address": "0x806f76e",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller curve_to_jacobian, ecdsa_sign_digest (before unchecked indirect calls)",
+     "claim": "violation",
+     "note": "not constant time, checked for caller curve_to_jacobian, ecdsa_sign_digest (before unchecked indirect calls)",
      "checked_for": [
       "curve_to_jacobian",
       "ecdsa_sign_digest"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `bne 0x806f778` depends on secrets",
+      "address": 134674332,
+      "witness": "true with secret ret9:bn_is_zero = 0x80000000; false with secret ret9:bn_is_zero = 0x0",
+      "symbol": "generate_k_random",
+      "symbol_offset": 46,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 181
+     }
     },
     {
      "name": "curve_to_jacobian",
      "address": "0x806fb20",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "point_multiply"
      ],
@@ -1974,8 +2414,8 @@
     {
      "name": "jacobian_to_curve",
      "address": "0x806fb8a",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "point_multiply"
      ],
@@ -1984,18 +2424,26 @@
     {
      "name": "point_jacobian_add",
      "address": "0x806fc02",
-     "claim": "inconclusive",
-     "note": "constant time not established: no time left under --timeout to settle the checks of its callers and callees, checked for caller point_multiply",
+     "claim": "violation",
+     "note": "not constant time, checked for caller point_multiply",
      "checked_for": [
       "point_multiply"
      ],
-     "violation": null
+     "violation": {
+      "reason": "the condition of the branch `beq 0x806fcc4` depends on secrets",
+      "address": 134675610,
+      "witness": "false with secret *(u32 *)0x158 = 0x80000000; true with secret *(u32 *)0x158 = 0x0 (public: curve = 0xa4)",
+      "symbol": "point_jacobian_add",
+      "symbol_offset": 152,
+      "file": "../vendor/trezor-crypto/ecdsa.c",
+      "line": 266
+     }
     },
     {
      "name": "point_jacobian_double",
      "address": "0x806fe42",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "violation",
+     "note": "not constant time",
      "checked_for": [
       "point_multiply"
      ],
@@ -2004,8 +2452,8 @@
     {
      "name": "update_k",
      "address": "0x8070c44",
-     "claim": "inconclusive",
-     "note": "constant time not established",
+     "claim": "bounded",
+     "note": "constant time limited by callee coverage",
      "checked_for": [
       "hmac_drbg_generate",
       "hmac_drbg_reseed"
@@ -2115,11 +2563,13 @@
      "claim": "inconclusive",
      "note": "constant time not checked (no completed path)",
      "checked_for": [
+      "curve25519_pow_two5mtwo0_two250mtwo0",
       "curve25519_recip",
       "curve25519_scalarmult_basepoint",
       "ge25519_nielsadd2",
       "ge25519_p1p1_to_full",
       "ge25519_p1p1_to_partial",
+      "ge25519_pack",
       "ge25519_scalarmult_base_niels"
      ],
      "violation": null
@@ -2140,6 +2590,7 @@
      "claim": "inconclusive",
      "note": "constant time not checked (no completed path)",
      "checked_for": [
+      "curve25519_pow_two5mtwo0_two250mtwo0",
       "curve25519_recip"
      ],
      "violation": null
@@ -2158,9 +2609,10 @@
      "name": "curve25519_contract",
      "address": "0x8071e44",
      "claim": "proved",
-     "note": "constant time, checked for caller curve25519_scalarmult_basepoint",
+     "note": "constant time, checked for caller curve25519_scalarmult_basepoint, ge25519_pack",
      "checked_for": [
-      "curve25519_scalarmult_basepoint"
+      "curve25519_scalarmult_basepoint",
+      "ge25519_pack"
      ],
      "violation": null
     },
@@ -2178,7 +2630,7 @@
      "name": "curve25519_pow_two5mtwo0_two250mtwo0",
      "address": "0x807216e",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller curve25519_recip",
+     "note": "constant time not established",
      "checked_for": [
       "curve25519_recip"
      ],
@@ -2190,7 +2642,8 @@
      "claim": "inconclusive",
      "note": "constant time not established",
      "checked_for": [
-      "curve25519_scalarmult_basepoint"
+      "curve25519_scalarmult_basepoint",
+      "ge25519_pack"
      ],
      "violation": null
     },
@@ -2240,7 +2693,8 @@
      "claim": "inconclusive",
      "note": "constant time not established",
      "checked_for": [
-      "ed25519_cosi_sign"
+      "ed25519_cosi_sign",
+      "ed25519_publickey_ext"
      ],
      "violation": null
     },
@@ -2347,6 +2801,16 @@
      "violation": null
     },
     {
+     "name": "ge25519_pack",
+     "address": "0x80738cc",
+     "claim": "inconclusive",
+     "note": "constant time not established",
+     "checked_for": [
+      "ed25519_publickey_ext"
+     ],
+     "violation": null
+    },
+    {
      "name": "ge25519_scalarmult_base_choose_niels",
      "address": "0x8073e40",
      "claim": "inconclusive",
@@ -2362,7 +2826,8 @@
      "claim": "inconclusive",
      "note": "constant time not established",
      "checked_for": [
-      "curve25519_scalarmult_basepoint"
+      "curve25519_scalarmult_basepoint",
+      "ed25519_publickey_ext"
      ],
      "violation": null
     },
@@ -2391,7 +2856,7 @@
      "name": "ge25519_move_conditional_niels_array",
      "address": "0x8073cbe",
      "claim": "inconclusive",
-     "note": "constant time not checked: time limit reached before any path was explored, checked for caller ge25519_scalarmult_base_choose_niels",
+     "note": "constant time not checked (no completed path)",
      "checked_for": [
       "ge25519_scalarmult_base_choose_niels"
      ],
@@ -2448,16 +2913,17 @@
  },
  "findings": {
   "verdicts": {
-   "cverif-false-alarm": 1
+   "cverif-false-alarm": 3
   },
   "ct_verdicts": {
-   "declassified-by-design": 5,
-   "spec-too-broad": 2,
-   "timing-leak": 4
+   "cverif-false-alarm": 22,
+   "declassified-by-design": 29,
+   "timing-leak": 6,
+   "spec-too-broad": 3
   },
-  "findings": 19,
+  "findings": 22,
   "by_severity": {
-   "info": 17,
+   "info": 20,
    "low": 2
   }
  }

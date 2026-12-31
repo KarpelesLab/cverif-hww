@@ -110,6 +110,14 @@ after linking): the transplant reports those 192 bytes as differing, as expected
 Per release in [results/onekey/classic1s/](../../results/onekey/classic1s/); vendor-wide
 findings in [results/onekey/findings.json](../../results/onekey/findings.json).
 
+3.21.0 with cverif 0.2.10 (2026-12-31, one run, 16-hour deadline, finished in 10.6 hours): 2014
+functions proved, 90.1% of code bytes, 75.7% of source statements and branches (0.2.5: 1978,
+86.0%, 62.5%); 3 mismatches, all cverif false alarms, none reduced (`_toStringCompactInt`, a
+`strlen` of a 200-byte buffer taken to exceed it; `decode_output`, the output pointer placed over
+the function's own local; `fil_parser_getItem`, reported in the full run only); `formatProtocol`
+(#238) is no longer reported. Constant time: 60 violations (11 with 0.2.5), as cverif now checks
+far more of the crypto, all under the existing findings (no new leak). The earlier runs:
+
 3.21.0 (cverif 0.1.10, one run for all units with each unit's own flags; before: 0.1.8 with 5
 flag groups, first verified with 0.1.5): fetched, tag checked, **build reproduces**, header
 hashes check, transplant covers every published byte. 270 translation units linked; one,
