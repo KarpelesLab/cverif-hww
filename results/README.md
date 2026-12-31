@@ -29,7 +29,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [trezor/t2t1boot](trezor/t2t1boot/2.1.16/) | 2.1.16 | yes | yes | 588 / 629 | 52.5% | 0 | 0 | 0.2.9 | 2026-12-29 |
 | [trezor/t3b1](trezor/t3b1/2.13.1/) | 2.13.1 | yes | yes | 2013 / 2457 | 73.9% | 3 | 0 | 0.2.9 | 2026-12-29 |
 | [trezor/t3b1boot](trezor/t3b1boot/2.1.18/) | 2.1.18 | yes | yes | 609 / 646 | 62.0% | 0 | 0 | 0.2.9 | 2026-12-29 |
-| [trezor/t3t1](trezor/t3t1/2.13.1/) | 2.13.1 | yes | yes | 2248 / 2718 | 68.1% | 3 | 0 | 0.2.9 | 2026-12-29 |
+| [trezor/t3t1](trezor/t3t1/2.13.1/) | 2.13.1 | yes | yes | 2248 / 2718 | 68.1% | 2 | 0 | 0.2.10 | 2026-12-31 |
 | [trezor/t3t1boot](trezor/t3t1boot/2.1.16/) | 2.1.16 | yes | yes | 653 / 696 | 56.3% | 0 | 0 | 0.2.9 | 2026-12-29 |
 | [trezor/t3w1](trezor/t3w1/2.13.1/) | 2.13.1 | yes | yes | 2957 / 3674 | 50.9% | 4 | 0 | 0.2.9 | 2026-12-29 |
 | [trezor/t3w1boot](trezor/t3w1boot/2.1.16/) | 2.1.16 | yes | n/a | 983 / 1062 | 55.8% | 0 | 0 | 0.2.9 | 2026-12-29 |
