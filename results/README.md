@@ -8,7 +8,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 |---|---|---|---|---|---|---|---|---|---|
 | [bitbox/bitbox02-btconly](bitbox/bitbox02-btconly/9.30.0/) | 9.30.0 | yes | n/a | 460 / 746 | 12.3% | 26 | 0 | 0.2.9 | 2026-12-29 |
 | [bitbox/bitbox02-multi](bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | yes | n/a | 469 / 784 | 9.8% | 27 | 0 | 0.2.9 | 2026-12-28 |
-| [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2623 / 2838 | 86.5% | 2 | 0 | 0.2.9 | 2026-12-28 |
+| [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2625 / 2838 | 86.7% | 0 | 0 | 0.2.10 | 2026-12-31 |
 | [coldcard/mk4-bootloader](coldcard/mk4-bootloader/3.3.0/) | 3.3.0 | yes | n/a | 406 / 466 | 82.5% | 0 | 0 | 0.2.9 | 2026-12-29 |
 | [coldcard/q1-bootloader](coldcard/q1-bootloader/1.1.0/) | 1.1.0 | yes | n/a | 413 / 467 | 87.8% | 0 | 0 | 0.2.9 | 2026-12-29 |
 | [coldcard/q1](coldcard/q1/1.5.3Q/) | 1.5.3Q | yes | n/a | 2639 / 2854 | 87.4% | 0 | 0 | 0.2.10 | 2026-12-31 |

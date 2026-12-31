@@ -289,7 +289,7 @@ Committed results:
 
 | target | version | cverif | mismatches |
 |---|---|---|---|
-| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2623 proved, 174 bounded, 28 inconclusive, 11 unsupported; 86.5% of code bytes, 85.2% of statements and branches (cverif 0.2.9) | 2, cverif false alarms: a stack slot shared across `nlr_push` (not reduced), and in the regex compiler an unsequenced `code[PC++] = *re` with the pattern inside `prog->bytelen` (undefined behaviour, KarpelesLab/cverif#269) |
+| [`coldcard/mk`](../../results/coldcard/mk/5.6.3/) | 5.6.3 | 2625 proved, 174 bounded, 27 inconclusive, 12 unsupported; 86.7% of code bytes, 85.7% of statements and branches (cverif 0.2.10) | none (0.2.9's two cverif false alarms are no longer reported: the stack slot shared across `nlr_push` is now `UNSUPPORTED`, the regex compiler's unsequenced `code[PC++] = *re`, KarpelesLab/cverif#269, `BOUNDED`) |
 | [`coldcard/q1`](../../results/coldcard/q1/1.5.3Q/) | 1.5.3Q | 2639 proved, 174 bounded, 29 inconclusive, 12 unsupported; 87.4% of code bytes, 85.7% of statements and branches (cverif 0.2.10) | none (0.2.9's one, the regex compiler's unsequenced `code[PC++] = *re`, KarpelesLab/cverif#269, is no longer reported); no initialised object differs |
 
 Earlier results (cverif 0.2.3 test runs, not committed):

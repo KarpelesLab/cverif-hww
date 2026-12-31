@@ -11,7 +11,7 @@ address	size	name	status	group	detail	ct
 0x80203de	74	sync_window	proved	0		
 0x8020428	50	move_window	proved	0		
 0x802045c	108	check_fs	proved	0		
-0x80204c8	588	find_volume	bounded	0	path limit; 672 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x802055c 0x8020540); joins unsupported-shape	
+0x80204c8	588	find_volume	bounded	0	path limit; 672 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8020540 0x8020540); joins unsupported-shape	
 0x8020714	250	put_fat	bounded	0	call depth limit; 13 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget; calls compared first: memory at call #2 to move_window: 1-byte value stored at (r0 + r1 + zext32(r1[31:1]) - 512*zext32((r1 + zext32(r1[31:1]))[31:9]) + 60): prover gave up	
 0x802080e	84	dir_clear	proved	0		
 0x8020862	150	sync_fs	proved	0		
@@ -23,7 +23,7 @@ address	size	name	status	group	detail	ct
 0x8020d38	68	dir_alloc	proved	0		
 0x8020d7c	78	dir_remove	proved	0		
 0x8020dcc	328	dir_find	proved	0		
-0x8020f14	596	dir_register	bounded	0	work limit; 265 paths proved; induction budget: work limit (step, cut at 0x8020f2c 0x8020ffc); joins body-too-large	
+0x8020f14	596	dir_register	bounded	0	work limit; 383 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x8020f2c 0x8020ffc 0x8020fb8 0x8020fce 0x8021064 0x802109a 0x8020f86); joins body-too-large	
 0x8021168	812	follow_path	bounded	0	path limit; 384 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x80211c8 0x8021420 0x8021182 0x80211ce 0x802144e 0x802138c 0x80212bc 0x802127c 0x802129a 0x802125e); joins body-too-large	
 0x8021494	8	f_mount	proved	0		
 0x802149c	398	f_open	bounded	0	path limit; 388 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: binary calls ld_dword where the source is calling st_dword	
@@ -31,7 +31,7 @@ address	size	name	status	group	detail	ct
 0x8021766	390	f_write	bounded	0	work limit; 47 paths proved; induction budget: work limit (step, cut at 0x802179a); joins step-failed	
 0x80218ec	116	f_sync	proved	0		
 0x8021960	26	f_close	proved	0		
-0x802197a	82	f_chdir	bounded	0	path limit; 293 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80219a6); joins body-too-large; calls compared first: memory at return: 4-byte value stored at (r0 + 28): source gives 0x2000000, binary gives 0x0	
+0x802197a	82	f_chdir	bounded	0	path limit; 288 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x80219a6); joins body-too-large; calls compared first: memory at return: 4-byte value stored at (r0 + 28): source gives 0x2000000, binary gives 0x0	
 0x80219cc	266	f_getcwd	bounded	0	path limit; 975 paths proved; induction body-too-large: a loop without a cut point gone round again (step, cut at 0x80219f0 0x8021a9c 0x8021a5e 0x8021a08); joins no-cut-pair	
 0x8021ad6	480	f_lseek	bounded	0	work limit; 119 paths proved; induction budget: work limit (step, cut at 0x8021c2c 0x8021b12); joins budget	
 0x8021cb6	94	f_opendir	proved	0		
@@ -58,7 +58,7 @@ address	size	name	status	group	detail	ct
 0x8022b24	1092	mp_format_float	bounded	0	work limit; 11 paths proved; induction budget: work limit (base case, cut at 0x8022f28 0x8022c1c); joins no-cut-pair	
 0x8022f68	32	raise_exc	proved	0		
 0x8022f88	252	mp_parse_num_integer	proved	0		
-0x8023084	684	mp_parse_num_decimal	bounded	0	time limit; 0 paths proved; induction body-too-large: branch depth limit (step, cut at 0x802309a 0x80231b8 0x8023180); joins no-join; calls compared first: binary calls mp_obj_new_complex where the source is calling nanf	
+0x8023084	684	mp_parse_num_decimal	bounded	0	time limit; 3 paths proved; induction budget: time limit (step, cut at 0x802309a 0x80231b8 0x8023172); joins no-join; calls compared first: binary calls mp_obj_new_complex where the source is calling nanf	
 0x8023330	8	plat_print_strn	proved	0		
 0x8023338	32	mp_print_str	proved	0		
 0x8023358	188	mp_print_strn	proved	0		
@@ -113,7 +113,7 @@ address	size	name	status	group	detail	ct
 0x802538c	44	sub_block	proved	0		
 0x80253b8	180	cf_aes_encrypt	proved	0		
 0x802546c	44	inv_sub_block	proved	0		
-0x8025498	198	cf_aes_decrypt	bounded	0	step limit (--max-steps 20000); 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: binary calls inv_mix_column, which the source does not call at this point	
+0x8025498	198	cf_aes_decrypt	proved	0		
 0x802555e	58	cf_aes_init	proved	0		
 0x8025598	52	ctr_next_block	proved	0		
 0x80255cc	14	cf_cbc_init	proved	0		
@@ -145,7 +145,7 @@ address	size	name	status	group	detail	ct
 0x8025d00	424	gc_alloc	proved	0		
 0x8025ea8	20	gc_free	proved	0		
 0x8025ebc	104	gc_nbytes	proved	0		
-0x8025f24	356	gc_realloc	bounded	0	work limit; 140 paths proved; induction budget: work limit (base case, cut at 0x8025f70 0x802603c); joins no-cut-pair; calls compared first: binary returns without calling gc_free	
+0x8025f24	356	gc_realloc	inconclusive	0	memory at return: 1-byte value stored at ((((((mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7])) == 0x200002bb) ? (mem0.8[(mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7]))] & ~(1 << zext32((r0 - mem0.32[0x200002c4])[6:4]))[7:0]) : mem0.8[0x200002bb]) :: ((((mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7])) == 0x200002ba) ? (mem0.8[(mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7]))] & ~(1 << zext32((r0 - mem0.32[...])[6:4]))[7:0]) : mem0.8[0x200002ba]) :: (((mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7])) == 0x200002b9) ? (mem0.8[(mem0.32[0x200002c0] + zext32((r0 - mem0.32[0x200002c4])[31:7]))] & ~(1 << zext32((r0 - mem0.32[...])[6:4]))[7:0]) : mem0.8[0x200002b9]))) :: ((((zext32((r0 - mem0.32[0x200002c4])[31:6]) + ((((mem0.32[0x200002c0] + zext32((... - ...)[31:7])) == 0x200002bb) ? (mem0.8[(mem0.32[0x200002c0] + zext32(...[31:7]))] & ~(1 << zext32(...))[7:0]) : mem0.8[0x200002bb]) :: ((((mem0.32[0x200002c0] + zext32(...[31:7])) == 0x200002ba) ? (mem0.8[(mem0.32[...] + zext32(...))] & ~(... << ...)[7:0]) : mem0.8[0x200002ba]) :: ((((mem0.32[...] + zext32(...)) == 0x200002b9) ? (mem0.8[(... + ...)] & ~...[7:0]) : mem0.8[0x200002b9]) :: (((mem0.32[...] + zext32(...)) == 0x200002b8) ? (mem0.8[(... + ...)] & ~...[7:0]) : mem0.8[0x200002b8]))))) == 0x2000035c) ? (r0 - mem0.32[0x200002c4])[13:6] : (((zext32((r0 - mem0.32[0x200002c4])[31:6]) + ((((mem0.32[0x200002c0] + zext32(...[31:7])) == 0x200002bb) ? (mem0.8[(mem0.32[...] + zext32(...))] & ~(... << ...)[7:0]) : mem0.8[0x200002bb]) :: ((((mem0.32[...] + zext32(...)) == 0x200002ba) ? (mem0.8[(... + ...)] & ~...[7:0]) : mem0.8[0x200002ba]) :: ((((... + ...) == 0x200002b9) ? (mem0.8[...] & ~...) : mem0.8[0x200002b9]) :: (((... + ...) == 0x200002b8) ? (mem0.8[...] & ~...) : mem0.8[0x200002b8]))))) == 0x2000035d) ? (r0 - mem0.32[0x200002c4])[21:14] : (((zext32((r0 - mem0.32[0x200002c4])[31:6]) + ((((mem0.32[...] + zext32(...)) == 0x200002bb) ? (mem0.8[(... + ...)] & ~...[7:0]) : mem0.8[0x200002bb]) :: ((((... + ...) == 0x200002ba) ? (mem0.8[...] & ~...) : mem0.8[0x200002ba]) :: (((... == ...) ? (... & ...) : mem0.8[...]) :: ((... == ...) ? (... & ...) : mem0.8[...]))))) == 0x2000035e) ? (r0 - mem0.32[0x200002c4])[29:22] : (((zext32((r0 - mem0.32[...])[31:6]) + ((((... + ...) == 0x200002bb) ? (mem0.8[...] & ~...) : mem0.8[0x200002bb]) :: (((... == ...) ? (... & ...) : mem0.8[...]) :: ((... ? ... : ...) :: (... ? ... : ...))))) == 0x2000035f) ? zext8((r0 - mem0.32[0x200002c4])[31:30]) : (((mem0.32[0x200002c0] + zext32((... - ...)[31:7]) - zext32((... - ...)[31:6]) - (((... == ...) ? (... & ...) : mem0.8[...]) :: ((... ? ... : ...) :: (... :: ...)))) == 0) ? (mem0.8[(mem0.32[0x200002c0] + zext32(...[31:7]))] & ~(1 << zext32(...))[7:0]) : mem0.8[(zext32((... - ...)[31:6]) + (((... == ...) ? (... & ...) : mem0.8[...]) :: ((... ? ... : ...) :: (... :: ...))))]))))) & ~(3 << zext32((2*zext8((r0 - mem0.32[0x200002c4])[5:4]))))[7:0])) + zext32((zext32((r0 - mem0.32[0x200002c4])[31:4]) + 4)[31:2])): prover gave up	
 0x8026088	64	gc_dump_info	proved	0		
 0x80260c8	376	gc_dump_alloc_table	bounded	0	path limit; 417 paths proved; induction body-too-large: too many paths through a loop body (step, cut at 0x8026110 0x802613c); joins body-too-large	
 0x8026240	28	find_qstr	proved	0		
@@ -198,7 +198,7 @@ address	size	name	status	group	detail	ct
 0x802696a	76	utf8_check	proved	0		
 0x80269b6	24	mpn_remove_trailing_zeros	proved	0		
 0x80269ce	60	mpn_shr	proved	0		
-0x8026a0a	86	mpn_add	bounded	0	work limit; 197 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0xae00, binary gives 0xc000 for r0=0xdffe42a0 r1=0xdffe423a r3=0xdffe42a0 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x50255486]=0x00 mem[0x50255487]=0xee (step, cut at 0x8026a14 0x8026a22); joins no-cut-pair	
+0x8026a0a	86	mpn_add	bounded	0	work limit; 156 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0x4, binary gives 0x2500 for r0=0x8809ffbc r1=0x7feffff8 r3=0x8809ffbc mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x480c1b30]=0x04 mem[0x480c1b31]=0xdb (step, cut at 0x8026a14 0x8026a22); joins no-cut-pair	
 0x8026a60	76	mpn_sub	bounded	0	work limit; 66 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c0.32: source gives 0x7ef4, binary gives 0x280 for r0=0x80000004 r1=0x7ffffffc r3=0x80000004 stk0=0x4 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x502554e4]=0x38 mem[0x502554e5]=0x83 (step, cut at 0x8026a6a 0x8026a78); joins no-cut-pair	
 0x8026aac	104	mpn_xor_neg	bounded	0	loop bound (40 branches per path); 762 paths proved; induction step-failed: memory at call #1 to mpn_remove_trailing_zeros: 2-byte value stored at hv0.c0.32: source gives 0x3, binary gives 0x1 for r0=0x200000 r1=0x1ffffa r2=0x2 r3=0x1803fe stk4=0x1 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 (step, cut at 0x8026ac8); joins no-cut-pair	
 0x8026b14	42	mpz_need_dig	proved	0		
@@ -224,9 +224,9 @@ address	size	name	status	group	detail	ct
 0x80270c4	106	mpz_add_inpl	proved	0		
 0x802712e	124	mpz_sub_inpl	proved	0		
 0x80271aa	284	mpz_and_inpl	bounded	0	work limit; 674 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0xbe08, binary gives 0x6050 for r0=0xc8203414 r1=0x7ffffffc r2=0x80003f0 mem[0x8]=0xfb mem[0x9]=0x06 mem[0x10000]=0xbc mem[0x10001]=0x47 mem[0x80003f0]=0x01 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 (step, cut at 0x8027262 0x80271e2); joins body-too-large	
-0x80272c6	262	mpz_or_inpl	bounded	0	work limit; 20 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x5dfb, binary gives 0x5dbb for r0=0x40000000 r1=0xf5d39508 r2=0x70000000 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x2ffef800]=0xc3 mem[0x2ffef801]=0x59 (step, cut at 0x8027302 0x8027310 0x8027386)	
-0x80273cc	210	mpz_xor_inpl	bounded	0	work limit; 76 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x11, binary gives 0x8 for r0=0xfc r1=0xea278b08 r2=0x2207fffc mem[0x104]=0xf3 mem[0x105]=0x7f mem[0x106]=0xe8 mem[0x107]=0x7f mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 (step, cut at 0x802740c 0x802741a); joins body-too-large	
-0x802749e	240	mpz_mul_inpl	bounded	0	work limit; 17 paths proved; induction step-failed: binary calls mpz_free, which the source does not call at this point (step, cut at 0x8027508 0x8027530); joins body-too-large; calls compared first: binary returns without calling mpz_set_from_int	
+0x80272c6	262	mpz_or_inpl	bounded	0	work limit; 20 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0xd55c, binary gives 0xdd5c for r0=0x76800000 r1=0x55c8f508 r2=0xf89e93f0 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x4fff0000]=0x14 mem[0x4fff0001]=0xc4 (step, cut at 0x8027302 0x8027310 0x8027386)	
+0x80273cc	210	mpz_xor_inpl	bounded	0	work limit; 160 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at hv0.c4.32: source gives 0x11, binary gives 0x8 for r0=0xfc r1=0xea278b08 r2=0x2207fffc mem[0x104]=0xf3 mem[0x105]=0x7f mem[0x106]=0xe8 mem[0x107]=0x7f mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 (step, cut at 0x802740c 0x802741a); joins body-too-large	
+0x802749e	240	mpz_mul_inpl	bounded	0	work limit; 13 paths proved; induction budget: work limit (step, cut at 0x8027508 0x8027530 0x8026bb0); joins budget; calls compared first: binary returns without calling mpz_set_from_int	
 0x802758e	126	mpz_pow_inpl	proved	0		
 0x802760c	652	mpz_divmod_inpl	bounded	0	step limit (--max-steps 20000); 12 paths proved; induction budget: work limit (step, cut at 0x80276d4 0x80276fc); joins budget	
 0x8027898	178	mpz_pow3_inpl	proved	0		
@@ -258,7 +258,7 @@ address	size	name	status	group	detail	ct
 0x80285c8	68	mp_parse_node_get_int_maybe	proved	0		
 0x802860c	972	push_result_rule	bounded	0	step limit (--max-steps 20000); 849 paths proved; induction not-attempted: step limit reached first; joins body-too-large	
 0x80289d8	38	mp_parse_node_extract_list	proved	0		
-0x8028a00	932	mp_parse	bounded	0	work limit; 183 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8028a58); joins no-cut-pair; calls compared first: binary calls push_rule where the source is calling mp_map_deinit	
+0x8028a00	932	mp_parse	bounded	0	path limit; 251 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8028a58); joins no-cut-pair; calls compared first: binary calls push_rule where the source is calling mp_map_deinit	
 0x8028da4	18	mp_parse_tree_clear	proved	0		
 0x8028db8	80	scope_new	proved	0		
 0x8028e08	20	scope_free	proved	0		
@@ -535,7 +535,7 @@ address	size	name	status	group	detail	ct
 0x802eaec	36	emit_native_delete_local	proved	0		
 0x802eb10	120	emit_native_store_local	proved	0		
 0x802eb88	492	emit_native_global_exc_entry	proved	0		
-0x802ed74	1110	emit_native_start_pass	bounded	0	work limit; 0 paths proved; induction step-failed: memory at a loop head: 2-byte value stored at mem1073807360.32[(r0 + 32)]: source gives 0x0, binary gives 0x60 for r0=0x117b2040 r2=0xc7b6038 mem[0x8000e4]=0x7c mem[0x8000e5]=0x3f mem[0x8000e6]=0x04 mem[0x8000e7]=0x87 mem[0x46a204a]=0x00 mem[0x46a204b]=0x80 mem[0xc7b605a]=0x01 mem[0xc7b605b]=0x00 (step, cut at 0x802edcc 0x802edd8 0x802ee5c 0x802f150 0x802ee72 0x802f076 0x802ede4 0x802ef6c 0x802f088 0x802f1ba); joins no-cut-pair	
+0x802ed74	1110	emit_native_start_pass	bounded	0	work limit; 0 paths proved; induction budget: work limit (step, cut at 0x802edcc 0x802ee5c 0x802edd8 0x802ede4 0x802f150 0x802f076); joins no-cut-pair	
 0x802f1cc	1312	emit_native_subscr	proved	0		
 0x802f6ec	62	emit_native_thumb_new	proved	0		
 0x802f72a	46	emit_native_thumb_free	proved	0		
@@ -565,8 +565,8 @@ address	size	name	status	group	detail	ct
 0x80306e2	26	read_bytes	proved	0		
 0x80306fc	42	read_uint	proved	0		
 0x8030726	164	load_qstr	bounded	0	work limit; 27 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x803076e); joins budget; calls compared first: return value: prover gave up	
-0x80307cc	164	mp_native_relocate	bounded	0	path limit; 291 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at hv1.c5.32: source gives 0x1, binary gives 0x0 for r0=0x1fcfffc r1=0x83f80001 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 (step, cut at 0x80307dc 0x8030854); joins body-too-large	
-0x8030870	948	load_raw_code	bounded	0	path limit; 311 paths proved; induction step-failed: binary calls load_qstr where the source is calling read_uint (step, cut at 0x8030a4e 0x8030998 0x803093a 0x8030974 0x8030988 0x80309e4); joins step-failed	
+0x80307cc	164	mp_native_relocate	bounded	0	path limit; 291 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at hv1.c5.32: source gives 0x1, binary gives 0x0 for r0=0x1e010968 r1=0x4ede47c9 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 (step, cut at 0x80307dc 0x8030854); joins body-too-large	
+0x8030870	948	load_raw_code	bounded	0	path limit; 311 paths proved; induction step-failed: binary calls load_qstr, which the source does not call at this point (step, cut at 0x8030a4e 0x8030b36 0x8030974 0x80308ee 0x80309e4 0x8030998); joins step-failed	
 0x8030c24	124	mp_raw_code_load	proved	0		
 0x8030ca0	22	mp_raw_code_load_file	proved	0		
 0x8030cb8	112	mp_init	proved	0		
@@ -688,7 +688,7 @@ address	size	name	status	group	detail	ct
 0x8032ff8	106	array_extend	proved	0		
 0x8033062	108	array_append	proved	0		
 0x80330ce	40	array_it_iternext	proved	0		
-0x80330f8	568	array_subscr	bounded	0	work limit; 30 paths proved; induction budget: work limit while looking for a path through the loop; joins step-failed; calls compared first: memory at return: 4-byte value stored at (r0 + 4): source gives 0xffffff02, binary gives 0xffffff00	
+0x80330f8	568	array_subscr	bounded	0	work limit; 30 paths proved; induction budget: work limit while looking for a path through the loop; joins step-failed; calls compared first: memory at return: 4-byte value stored at (r0 + 4): source gives 0x60000002, binary gives 0x60000000	
 0x8033330	288	array_binary_op	proved	0		
 0x8033450	180	array_construct	proved	0		
 0x8033504	52	array_make_new	proved	0		
@@ -1221,7 +1221,7 @@ address	size	name	status	group	detail	ct
 0x803d8e4	52	mp_sys_print_exception	proved	0		
 0x803d918	24	mp_errno_to_str	proved	0		
 0x803d930	3876	mp_execute_bytecode	unsupported	0	computed goto is not modelled (../../py/vm.c:289)	
-0x803e854	780	mp_setup_code_state	bounded	0	work limit; 27 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x803e882 0x803e916 0x803e924 0x803ea28 0x803e9c8 0x803eb20); joins no-cut-pair	
+0x803e854	780	mp_setup_code_state	bounded	0	work limit; 26 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x803e882 0x803e916 0x803e924 0x803ea28 0x803e9c8 0x803eb20); joins no-cut-pair	
 0x803eb60	72	mp_opcode_format	proved	0		
 0x803eba8	50	str_startswith_word	proved	0		
 0x803ebdc	372	mp_repl_continue_with_input	proved	0		
@@ -1269,7 +1269,7 @@ address	size	name	status	group	detail	ct
 0x803ffb4	76	match_group	proved	0		
 0x8040000	12	match_print	proved	0		
 0x804000c	12	re_print	proved	0		
-0x8040018	894	_compilecode	mismatch	0	memory at return: 1-byte value stored at (r1 + mem0.32[r1] + 13): source gives 0x4f, binary gives 0x50 for r0=0x4877bfdd r1=0x4877bfdc r2=0x0 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x00 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x4877bfdc]=0xfe mem[0x4877bfdd]=0x4f	
+0x8040018	894	_compilecode	bounded	0	path limit; 720 paths proved; induction step-failed: argument 1 of call #1 to memmove: source gives 0x47eac8e7, binary gives 0x0 for r0=0x741f6240 r1=0x47eac8e4 r2=0x0 ret0:memmove~1=0x47eac8e7 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x00 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 mem[0x47eac8e3]=0x6b mem[0x47eac8e3]=0x7c (step, cut at 0x8040046 0x8040190); joins body-too-large	
 0x8040396	36	re1_5_sizecode	proved	0		
 0x80403bc	80	re1_5_compilecode	proved	0		
 0x804040c	60	mod_re_compile	proved	0		
@@ -1332,7 +1332,7 @@ address	size	name	status	group	detail	ct
 0x8041cc0	16	machine_mem_print	proved	0		
 0x8041cd0	12	signal_off	proved	0		
 0x8041cdc	12	signal_on	proved	0		
-0x8041ce8	256	signal_make_new	inconclusive	0	binary calls <indirect call> where the source divides, and its code is not proved to divide: a call through a pointer	
+0x8041ce8	256	signal_make_new	bounded	0	work limit; 31 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x8041d42); joins body-too-large; calls compared first: binary calls <indirect call>, which the source does not call at this point	
 0x8041de8	44	signal_ioctl	proved	0		
 0x8041e14	52	signal_call	proved	0		
 0x8041e48	20	signal_value	proved	0		
@@ -1432,7 +1432,7 @@ address	size	name	status	group	detail	ct
 0x8043914	152	framebuf_make_new	proved	0		
 0x80439ac	24	gs4_hmsb_getpixel	proved	0		
 0x80439c4	58	mp_vfs_proxy_call	proved	0		
-0x8043a00	148	mp_vfs_umount	bounded	0	loop bound (40 branches per path); 334 paths proved; induction step-failed: argument 3 of call #1 to memcmp: source gives 0x1, binary gives 0x0 for r0=0x80001000 ret0:memcmp~1=0x0 mem[0x2000007c]=0x01 mem[0x20000294]=0x00 mem[0x20000295]=0x01 mem[0x20000296]=0x00 mem[0x20000297]=0x48 mem[0x20001fdc]=0x00 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 (step, cut at 0x8043a36); joins body-too-large	
+0x8043a00	148	mp_vfs_umount	bounded	0	loop bound (40 branches per path); 334 paths proved; induction step-failed: argument 3 of call #1 to memcmp: source gives 0x1, binary gives 0x0 for r0=0x40000008 ret0:memcmp~1=0x0 mem[0x1000000c]=0x00 mem[0x1000000d]=0x00 mem[0x1000000e]=0x00 mem[0x1000000f]=0x00 mem[0x2000007c]=0x01 mem[0x20000290]=0x00 mem[0x20000291]=0x00 mem[0x20000292]=0x00 (step, cut at 0x8043a36); joins body-too-large	
 0x8043a94	124	mp_vfs_getcwd	proved	0		
 0x8043b10	124	mp_vfs_ilistdir_it_iternext	proved	0		
 0x8043b8c	116	mp_vfs_lookup_path	proved	0		
@@ -1499,7 +1499,7 @@ address	size	name	status	group	detail	ct
 0x8044c40	188	mp_vfs_lfs2_stat	inconclusive	0	rests on what the run-time routine __aeabi_uldivmod (INCONCLUSIVE against its contract) does, whose code is not proved to do it	
 0x8044cfc	94	mp_vfs_lfs2_rename	proved	0		
 0x8044d5a	32	mp_vfs_lfs2_remove	proved	0		
-0x8044d7a	4	mp_vfs_lfs2_rmdir	bounded	0	work limit; 4 paths proved; induction budget: work limit before any attempt; joins no-cut-pair; calls compared first: binary calls mp_vfs_lfs2_remove where the source is calling mp_vfs_lfs2_make_path	
+0x8044d7a	4	mp_vfs_lfs2_rmdir	bounded	0	path limit; 16 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: binary calls mp_vfs_lfs2_remove where the source is calling mp_vfs_lfs2_make_path	
 0x8044d7e	240	mp_vfs_lfs2_chdir	bounded	0	path limit; 468 paths proved; induction events: the binary reaches a loop head before the source's calls (step, cut at 0x8044dd4 0x8044dee 0x8044e10 0x8044e54); joins no-cut-pair	
 0x8044e6e	32	mp_vfs_lfs2_mkdir	proved	0		
 0x8044e90	108	mp_vfs_lfs2_ilistdir_func	proved	0		
@@ -1517,7 +1517,7 @@ address	size	name	status	group	detail	ct
 0x8045130	80	mp_uos_dupterm	proved	0		
 0x8045180	68	mp_uos_deactivate	proved	0		
 0x80451c4	124	mp_uos_dupterm_poll	proved	0		
-0x8045240	116	mp_uos_dupterm_tx_strn	mismatch	0	argument 4 of call #2 to <indirect call>: binary places local mp_uos_dupterm_tx_strn.errcode#3@1 over another local visible to the callee	
+0x8045240	116	mp_uos_dupterm_tx_strn	unsupported	0	argument 1 of call #1 to nlr_push: the binary keeps mp_uos_dupterm_tx_strn.nlr#5@1 at (SP0 - 104), which contradicts what the source assumes about that address (its alignment, or that other pointers differ from it)	
 0x80452b4	34	strn_print_strn	proved	0		
 0x80452d8	32	printf	proved	0		
 0x80452f8	26	putchar	proved	0		
@@ -2370,8 +2370,8 @@ address	size	name	status	group	detail	ct
 0x805a030	460	rtc_init_finalise	bounded	0	path limit; 383 paths proved; induction step-failed: binary reads 4 byte(s) of the peripheral register at 0x40021090 (instruction at 0x805a09a) where the source makes no such access (step, cut at 0x805a048 0x805a08c 0x805a064); joins base-failed; calls compared first: memory at call #3 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0xfffd, binary gives 0xeff7	
 0x805a1fc	16	pyb_rtc_init	bounded	0	path limit; 341 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins body-too-large; calls compared first: memory at call #5 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0xffff, binary gives 0xdfe9	
 0x805a20c	268	pyb_rtc_datetime	inconclusive	0	binary calls nlr_jump where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control flow cannot be read	
-0x805a318	312	pyb_rtc_wakeup	bounded	0	path limit; 453 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x805a340 0x805a3b2); joins no-cut-pair; calls compared first: memory at call #4 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0x3f68, binary gives 0x7f6a	
-0x805a450	104	pyb_rtc_calibration	bounded	0	path limit; 353 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins body-too-large; calls compared first: memory at call #4 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0xffff, binary gives 0xbf77	
+0x805a318	312	pyb_rtc_wakeup	bounded	0	path limit; 453 paths proved; induction body-too-large: a loop without a cut point gone round again (base case, cut at 0x805a340 0x805a3b2); joins no-cut-pair; calls compared first: memory at call #4 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0x75f7, binary gives 0xbfb9	
+0x805a450	104	pyb_rtc_calibration	bounded	0	path limit; 353 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins body-too-large; calls compared first: memory at call #4 to HAL_RTC_SetDate: 4-byte value stored at 0x20002094: source gives 0xffff, binary gives 0xb777	
 0x805a4b8	6	mp_hal_time_ns	proved	0		
 0x805a4c0	52	get_page	proved	0		
 0x805a4f4	62	flash_get_sector_info	proved	0		
@@ -2478,7 +2478,7 @@ address	size	name	status	group	detail	ct
 0x805bfcc	60	psram_memset4	proved	0		
 0x805c008	464	psram_wipe_and_setup	proved	0		
 0x805c1d8	62	clst2sect	proved	0		
-0x805c218	53484	psram_mmap_file	bounded	0	loop bound (40 branches per path); 504 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins budget	
+0x805c218	53484	psram_mmap_file	bounded	0	loop bound (40 branches per path); 504 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair	
 0x8069304	53664	psram_copy_file	bounded	0	work limit; 125 paths proved; induction step-failed: binary calls block_to_ptr where the source is calling mp_raise_ValueError (step, cut at 0x806ee86); joins no-cut-pair	
 0x80764a4	36	psram_set_callback	proved	0		
 0x80764c8	64	psram_set_inserted	proved	0		
@@ -2502,15 +2502,15 @@ address	size	name	status	group	detail	ct
 0x8077b90	40	s_AES256CTR_copy	proved	0		
 0x8077bb8	28	s_AES256CTR_blank	proved	0		
 0x8077bd4	276	s_AES256CTR_cipher	bounded	0	work limit; 182 paths proved; induction step-failed: binary calls memcpy, which the source does not call at this point (step, cut at 0x8077ca0 0x8077c02 0x8077c76 0x8077c8e 0x8077c88); joins body-too-large	
-0x8077ce8	148	s_AES256CTR_make_new	bounded	0	path limit; 527 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins budget; calls compared first: argument 1 of call #4 to AES_256_keyschedule: source gives 0x40000, binary gives 0x0	
+0x8077ce8	148	s_AES256CTR_make_new	bounded	0	work limit; 4 paths proved; induction budget: work limit while looking for a path through the loop; joins budget; calls compared first: argument 1 of call #6 to AES_256_keyschedule: source gives 0x20002ff2, binary gives 0x30002ff2	
 0x8077d7c	36	modngu_hash_sha512_digest	proved	0		
 0x8077da0	30	modngu_hash_sha512_update	proved	0		
 0x8077dbe	50	modngu_hash_sha512_make_new	proved	0		
-0x8077df0	396	pbkdf2_sha512	bounded	0	work limit; 2 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: pbkdf2_sha512.<alloca>#4@1~0 (offset esc3:&pbkdf2_sha512.salt#4@1+4) at call #7 to memset: source gives 0x0, binary gives 0x20	
+0x8077df0	396	pbkdf2_sha512	bounded	0	work limit; 2 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: pbkdf2_sha512.<alloca>#4@1~0 (offset esc3:&pbkdf2_sha512.salt#4@1+4) at call #7 to memset: source gives 0x0, binary gives 0x40	
 0x8077f7c	104	ripemd160	proved	0		
 0x8077fe4	48	hm_single_ripemd160	proved	0		
 0x8078014	152	sha256_single	proved	0		
-0x80780ac	240	hm_tagged_sha256	bounded	0	step limit (--max-steps 20000); 1 paths proved; induction unsupported-shape: a pointer to a local object changes in the loop in a way that is not understood (base case, cut at 0x8078186 0x80780f8); joins no-cut-pair; calls compared first: hm_tagged_sha256.<alloca>#1@1~0 (offset 0) at call #4 to memcpy: source gives 0xef30d813, binary gives 0xee30d813	
+0x80780ac	240	hm_tagged_sha256	bounded	0	step limit (--max-steps 20000); 1 paths proved; induction unsupported-shape: a pointer to a local object changes in the loop in a way that is not understood (base case, cut at 0x8078186 0x80780f8); joins no-cut-pair; calls compared first: hm_tagged_sha256.<alloca>#1@1~0 (offset 0) at call #4 to memcpy: source gives 0xb7a0dcd0, binary gives 0x37a0dcd0	
 0x807819c	48	hm_single_sha256	proved	0		
 0x80781cc	26	hash160	proved	0		
 0x80781e8	48	hm_hash160	proved	0		
@@ -2567,15 +2567,15 @@ address	size	name	status	group	detail	ct
 0x8078f3e	32	my_dblsha256	proved	0		
 0x8078f60	332	b58tobin	bounded	0	path limit; 854 paths proved; induction no-cut-pair: no relation can be set up at the candidate cut points; joins no-cut-pair; calls compared first: memory at return: 1-byte value stored at r0: prover gave up	
 0x80790ac	90	b58check	proved	0		
-0x8079108	252	b58enc	bounded	0	work limit; 28 paths proved; induction dynamic-object: an object of dynamic size has another size at the loop head (step, cut at 0x8079194 0x807911a); joins no-cut-pair	
+0x8079108	252	b58enc	bounded	0	work limit; 28 paths proved; induction dynamic-object: an object of dynamic size has another size at the loop head (step, cut at 0x8079194 0x807911a); joins dynamic-object	
 0x8079204	94	base58_encode_check	proved	0		
 0x8079262	106	base58_decode_check	proved	0		
 0x80792cc	12	read_be32	proved	0		
 0x80792d8	108	_calc_pubkey	proved	0		
 0x8079344	12	_calc_hash160	proved	0		
 0x8079350	32	s_hdnode_blank	proved	0		
-0x8079370	148	s_hdnode_from_chaincode_pubkey	bounded	0	work limit; 8 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit before any attempt; joins body-too-large; calls compared first: memory at call #5 to _calc_hash160: 4-byte value stored at (r0 + 24): source gives 0xf8290651, binary gives 0xf9290651	
-0x8079404	140	s_hdnode_from_chaincode_privkey	bounded	0	work limit; 8 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit before any attempt; joins body-too-large; calls compared first: memory at call #3 to _calc_pubkey: 4-byte value stored at (r0 + 36): source gives 0x8fca0307, binary gives 0xcfca0307	
+0x8079370	148	s_hdnode_from_chaincode_pubkey	bounded	0	work limit; 8 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit before any attempt; joins body-too-large; calls compared first: memory at call #5 to _calc_hash160: 4-byte value stored at (r0 + 24): source gives 0xc3461dc0, binary gives 0x43461dc0	
+0x8079404	140	s_hdnode_from_chaincode_privkey	bounded	0	work limit; 8 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit before any attempt; joins body-too-large; calls compared first: memory at call #3 to _calc_pubkey: 4-byte value stored at (r0 + 36): source gives 0xffeff3ef, binary gives 0xffaff3ef	
 0x8079490	124	s_hdnode_from_master	proved	0		
 0x807950c	44	s_hdnode_make_new	proved	0		
 0x8079538	36	raise_on_invalid	proved	0		
@@ -2602,7 +2602,7 @@ address	size	name	status	group	detail	ct
 0x8079c9e	16	secp256k1_write_be32	proved	0		
 0x8079cae	508	secp256k1_modinv32_normalize_30	proved	0		
 0x8079eaa	274	secp256k1_modinv32_update_de_30	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first	
-0x8079fbc	400	secp256k1_modinv32	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first	
+0x8079fbc	400	secp256k1_modinv32	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; calls compared first: local secp256k1_modinv32.t#8@1 (offset 0) at call #2 to secp256k1_modinv32_update_de_30: prover gave up	
 0x807a14c	304	secp256k1_fe_impl_normalize	proved	0		
 0x807a27c	142	secp256k1_fe_impl_normalize_weak	proved	0		
 0x807a30c	300	secp256k1_fe_impl_normalize_var	proved	0		
@@ -2658,11 +2658,11 @@ address	size	name	status	group	detail	ct
 0x807ec44	14	secp256k1_memzero_explicit	proved	0		
 0x807ec52	52	secp256k1_hmac_sha256_finalize	proved	0		
 0x807ec86	6	secp256k1_scalar_clear	proved	0		
-0x807ec8c	560	secp256k1_modinv32_var	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair	
+0x807ec8c	560	secp256k1_modinv32_var	bounded	0	work limit; 1 paths proved; induction budget: work limit (base case, cut at 0x807ee7a 0x807ee20); joins no-cut-pair	
 0x807ef42	78	secp256k1_gej_double_var	proved	0		
-0x807ef90	370	secp256k1_gej_add_ge_var	bounded	0	work limit; 1 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: call #11 to secp256k1_gej_double_var: local secp256k1_gej_add_ge_var.s2#8@1 lies below the stack pointer	
+0x807ef90	370	secp256k1_gej_add_ge_var	bounded	0	work limit; 3 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins no-cut-pair; calls compared first: call #11 to secp256k1_gej_double_var: local secp256k1_gej_add_ge_var.s2#8@1 lies below the stack pointer	
 0x807f102	392	secp256k1_gej_add_zinv_var	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: call #12 to secp256k1_gej_double_var: local secp256k1_gej_add_zinv_var.s2#9@1 lies below the stack pointer	
-0x807f28a	190	secp256k1_ecmult_odd_multiples_table	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: binary calls secp256k1_gej_add_ge_var where the source is calling secp256k1_fe_mul_inner	
+0x807f28a	190	secp256k1_ecmult_odd_multiples_table	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-join; calls compared first: binary calls secp256k1_gej_add_ge_var where the source is calling secp256k1_fe_mul_inner	
 0x807f348	26	secp256k1_extrakeys_ge_even_y	proved	0		
 0x807f364	244	secp256k1_selftest_sha256	bounded	0	work limit; 1 paths proved; induction not-attempted: work limit reached first; joins no-join	
 0x807f458	128	secp256k1_hmac_sha256_initialize	proved	0		
@@ -2686,7 +2686,7 @@ address	size	name	status	group	detail	ct
 0x808045c	36	secp256k1_selftest	proved	0		
 0x8080480	44	secp256k1_context_preallocated_size	proved	0		
 0x80804ac	80	secp256k1_context_preallocated_create	proved	0		
-0x80804fc	240	secp256k1_ec_pubkey_parse	bounded	0	work limit; 9 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x808050c); joins body-too-large; calls compared first: argument 3 of call #2 to secp256k1_ge_set_xo_var: source gives 0x1, binary gives 0x0	
+0x80804fc	240	secp256k1_ec_pubkey_parse	proved	0		
 0x80805ec	220	secp256k1_ec_pubkey_serialize	proved	0		
 0x80806c8	164	secp256k1_ec_pubkey_create	proved	0		
 0x808076c	100	secp256k1_ec_seckey_tweak_add	proved	0		
@@ -2707,7 +2707,7 @@ address	size	name	status	group	detail	ct
 0x8080fb8	100	secp256k1_keypair_xonly_pub	proved	0		
 0x808101c	208	secp256k1_keypair_xonly_tweak_add	proved	0		
 0x80810ec	44	MDinit	proved	0		
-0x8081118	4684	compress	inconclusive	0	memory at return: 4-byte value stored at (r0 + 4): prover gave up	
+0x8081118	4684	compress	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first	
 0x8082364	150	MDfinish	bounded	0	loop bound (40 branches per path); 40 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x8082380); joins unsupported-shape	
 0x80823fc	40	s_CBC_copy	proved	0		
 0x8082424	40	s_CTR_copy	proved	0		
@@ -2742,7 +2742,7 @@ address	size	name	status	group	detail	ct
 0x8082e16	30	qrcodegen_getSize	proved	0		
 0x8082e34	26	rendered_qr_version	proved	0		
 0x8082e4e	16	rendered_qr_width	proved	0		
-0x8082e60	276	applyMask	bounded	0	work limit; 0 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #2 to qrcodegen_getSize: source gives 0xe0000006, binary gives 0x0	
+0x8082e60	276	applyMask	bounded	0	step limit (--max-steps 20000); 0 paths proved; induction not-attempted: step limit reached first; joins no-cut-pair; calls compared first: argument 1 of call #2 to qrcodegen_getSize: source gives 0xe0000006, binary gives 0x0	
 0x8082f74	252	drawFormatBits	proved	0		
 0x8083070	2112	qrcodegen_encodeSegmentsAdvanced	bounded	0	work limit; 3 paths proved; induction budget: work limit while looking for a path through the loop; calls compared first: binary calls _uqr_assert where the source is calling getNumDataCodewords	
 0x80838b0	36	qrcodegen_getModule	proved	0		
