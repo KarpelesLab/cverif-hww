@@ -1,14 +1,14 @@
 # trezor/t2t1boot 2.1.16
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
 | functions | 588 proved, 36 bounded, 3 inconclusive, 2 unsupported |
-| code bytes proved | 64561 of 122988 (52.5%) |
-| source statements and branches proved | 8676 of 9921 (87.5%) |
+| code bytes proved | 64677 of 122988 (52.6%) |
+| source statements and branches proved | 8695 of 9921 (87.6%) |
 | initialised data | 116 objects compared, 0 differ |
 
 ## Constant time
