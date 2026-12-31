@@ -235,11 +235,19 @@ Microchip blobs), newlib/libgcc, and Rust's `compiler_builtins`.
 
 | target | version | cverif | mismatches |
 |---|---|---|---|
-| [`bitbox/bitbox02-multi`](../../results/bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | 469 proved, 90 bounded, 29 inconclusive, 169 unsupported; 9.8% of code bytes, 45.1% of the read source's statements and branches (cverif 0.2.9, one run, C and Rust, 3-hour deadline) | 27, all cverif false alarms (none a difference); 85 initialised objects compared, none differs |
+| [`bitbox/bitbox02-multi`](../../results/bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | 766 proved, 124 bounded, 25 inconclusive, 156 unsupported; 17.7% of code bytes, 65.3% of the read source's statements and branches (cverif 0.2.10, one run over the full 187-unit bundle, C and Rust, `-fhosted`, `--compiler gcc-15.2.1`, 8-hour deadline; 0.2.9: 469 proved, 9.8%) | 23, all cverif false alarms (none a difference); 280 initialised objects compared, none differs |
 | [`bitbox/bitbox02-btconly`](../../results/bitbox/bitbox02-btconly/9.30.0/) | 9.30.0 | 460 proved, 90 bounded, 27 inconclusive, 143 unsupported; 12.3% of code bytes, 45.2% of the read source's statements and branches (cverif 0.2.9, one run, C and Rust, 8-hour deadline, ended in 1 h 40 min) | 26, all cverif false alarms, the Multi's (none a difference); 83 initialised objects compared, none differs |
 
 The image reproduces byte for byte, so a mismatch is cverif's reading of the source; each is
 triaged in the result's `findings.json`:
+
+- *cverif 0.2.10, full bundle* (2026-12-31; #268 fixed): 22 of 0.2.9's 27 mismatches are proved
+  or bounded; 23 remain or are new, most in functions `UNSUPPORTED` before. LTO's specialisation of
+  externals for their callers' arguments (#259; 15 functions, the counterexamples pass arguments no
+  caller does); two merged Rust helpers at one address (#297); a `memset` of more than 1024 bytes
+  (#295); a fresh `malloc` block compared before it escapes (#296); the stack guard taken to change
+  across callees (#272); `strlen(s) != 0` folded (#265); a `malloc` result placed on a live object
+  (#217). The 0.2.9 notes below are kept for reference.
 
 - *Rust turns GCC's strict-aliasing rule off for the C* (cverif#258): 5 mismatches
   (`usbdc_start`, `secp256k1_fe_impl_from_storage`, `lv_font_get_glyph_dsc_fmt_txt`, ...) and

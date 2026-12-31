@@ -161,14 +161,104 @@
    "confidence": "high",
    "cverif_issue": 259,
    "title": "Link-time optimisation compiled external functions for their callers' arguments",
-   "summary": "These functions are external in the source but referenced only from `-flto` objects, so GCC's link-time optimiser treated them as local and specialised them for the arguments every caller passes, keeping their names: `mbedtls_md_free` and `mbedtls_md_starts` (mbedtls `md.c`) lost their `ctx == NULL` test (`0x1fae8`: the first instruction loads `ctx->md_info`), `util_utf8_copy` and `util_utf8_strlcpy` (`src/util.c:50-78`) their `dst_len == 0` test (every caller passes the size of an array), `spi_mem_sector_erase` (`src/memory/spi_mem.c:138-140`) its `sector_addr & 0xfff` test (its one caller, `spi_mem_protected_area_write`, passes a 4 KiB-aligned address: `bic.w fp, r6, #4080; bic.w fp, fp, #15` at `0x1266c`, plus a multiple of `0x1000`). Each counterexample is an argument no caller passes (`ctx = 0`, `dst_len = 0`, an unaligned sector). cverif fits only `static` functions to their callers (KarpelesLab/cverif#259, with a three-file reproducer). The code does what the source says for every call the image makes.",
+   "summary": "These functions are external in the source but referenced only from `-flto` objects, so GCC's link-time optimiser treated them as local and specialised them for the arguments every caller passes, keeping their names: `mbedtls_md_free` and `mbedtls_md_starts` (mbedtls `md.c`) lost their `ctx == NULL` test (`0x1fae8`: the first instruction loads `ctx->md_info`), `util_utf8_copy` and `util_utf8_strlcpy` (`src/util.c:50-78`) their `dst_len == 0` test (every caller passes the size of an array), `spi_mem_sector_erase` (`src/memory/spi_mem.c:138-140`) its `sector_addr & 0xfff` test (its one caller, `spi_mem_protected_area_write`, passes a 4 KiB-aligned address: `bic.w fp, r6, #4080; bic.w fp, fp, #15` at `0x1266c`, plus a multiple of `0x1000`). Each counterexample is an argument no caller passes (`ctx = 0`, `dst_len = 0`, an unaligned sector). cverif fits only `static` functions to their callers (KarpelesLab/cverif#259, with a three-file reproducer). The code does what the source says for every call the image makes. With cverif 0.2.10 and the full 187-unit bundle (`--compiler gcc-15.2.1`), ten more functions are reported for the same reason. The counterexample is an argument no caller passes, and the link-time optimiser specialised the function for what they do pass: `_gpio_set_pin_function` (`gpio = 0x2effe1c0`: the source truncates the port to `uint8_t`, the binary does not, every caller passes a small constant pin), `gpio_set_pin_direction` (`direction = 3`: the 25 calls pass 1 or 2, and the binary takes anything but 1 and 2 as `GPIO_DIRECTION_OFF`), `screen_print_debug` (`duration = 0x7f500004`: its callers pass 0 or 3000, and the binary calls `delay_ms(3000)` when `duration > 0`, `0x1301e`), `optiga_ops_util_read_metadata_sync` and `optiga_ops_util_write_metadata_sync` (`buffer = 0`, callers pass a local array), `optiga_comms_transceive` (`p_tx_data = 0`), `ifx_i2c_dl_send_frame_internal` (`seqctr_value = 0x80`, callers pass 0 to 2), and mbedtls `mbedtls_md_update`, `mbedtls_md_finish`, `mbedtls_md_hmac_reset` (`ctx = 0`, as `mbedtls_md_starts`). Reported on #259 (comment 2026-12-31).",
    "functions": [
     "mbedtls_md_free",
     "mbedtls_md_starts",
     "util_utf8_copy",
     "util_utf8_strlcpy",
-    "spi_mem_sector_erase"
+    "spi_mem_sector_erase",
+    "_gpio_set_pin_function",
+    "gpio_set_pin_direction",
+    "screen_print_debug",
+    "optiga_ops_util_read_metadata_sync",
+    "optiga_ops_util_write_metadata_sync",
+    "optiga_comms_transceive",
+    "ifx_i2c_dl_send_frame_internal",
+    "mbedtls_md_update",
+    "mbedtls_md_finish",
+    "mbedtls_md_hmac_reset"
    ]
+  },
+  {
+   "id": "rust-folded-bytes",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "rust_util_bytes and rust_util_bytes_mut merged at one address: the C caller's call not paired",
+   "summary": "`rust_util_bytes` and `rust_util_bytes_mut` (`src/rust/util/src/bytes.rs:145`, `:160`) have the same body and are merged by the Rust build at `0x7b1ec` (two `T` symbols, 10 bytes). The C callers' source has the Rust body followed (`bytes.rs:146`). The binary's call to `0x7b1ec` is named after the other function, and cverif does not pair it: \"binary calls rust_util_bytes_mut where the source is calling rust_da14531_set_product\" (`_ble_clear_product`, `src/system.c:19`), \"... rust_da14531_protocol_format\" (`da14531_protocol_format`), \"... rust_bytequeue_try_put_slice\" (`da14531_protocol_poll`). The binary makes the calls the source makes, in order (`0x17302`, `0x19662`/`0x1966c`). Other callers of the pair are proved (`atecc_stretch_password`, `atecc_init_new_password`, `_app_string`). Not reduced (a C-only alias pair is proved); KarpelesLab/cverif#297.",
+   "functions": [
+    "_ble_clear_product",
+    "da14531_protocol_format",
+    "da14531_protocol_poll"
+   ],
+   "cverif_issue": 297
+  },
+  {
+   "id": "memset-over-1024",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "usb_frame_process: the zeroes of a 7632-byte memset not taken as the block's contents",
+   "summary": "`usb_frame_process` (`src/usb/usb_frame.c`, `_cmd_init` inlined) clears the `State` with `memset(state, 0, sizeof(State))` (7632 bytes), then sets `state->seq = 0`, which GCC drops (`0x17e76`). cverif 0.2.10 does not take the bytes a `memset` of more than 1024 bytes writes as zero after the call (the counterexample has `0x80001dc4`, `seq`, at 2 after it): \"memory at return: 1-byte value stored at (r1 + 7620): source gives 0x0, binary gives 0x2\". Reduced (a 1028-byte struct: false MISMATCH; 1024 bytes: proved); KarpelesLab/cverif#295.",
+   "functions": [
+    "usb_frame_process"
+   ],
+   "cverif_issue": 295
+  },
+  {
+   "id": "malloc-block-unescaped",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "atecc_setup: a new block's memory compared at the next malloc, where GCC dropped part of its memset",
+   "summary": "`atecc_setup` (`src/atecc/atecc.c:388`, with cryptoauthlib's `newATCADevice`, `atca_device.c:50-59`, inlined) clears the new `atca_device` with `memset` and then stores `mCommands` and `mIface` into its first 8 bytes. GCC clears only bytes 8..23 (`adds r0, #8; movs r2, #16; bl memset` at `0x1ab72`): nothing can read the first 8 before they are stored, as the block has not escaped. cverif compares the block at the next `malloc`: \"memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x8\". Reduced; KarpelesLab/cverif#296.",
+   "functions": [
+    "atecc_setup"
+   ],
+   "cverif_issue": 296
+  },
+  {
+   "id": "stack-guard-callee",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "_on_event: the stack guard taken to change across the calls before the epilogue check",
+   "summary": "`_on_event.lto_priv.0` (`src/ui/components/trinary_input_char.c:188`, `_alphabet_selected` inlined: `strlen`, `memset`, the indirect `character_chosen_cb`) is reported \"memory at the call of __stack_chk_fail\", on a path where `__stack_chk_guard` (`0x200078c8`, a C object set once at start-up) differs before and after the calls (`ff ff fb bf` / `ff ff fb be`). Nothing in the program writes the guard after start-up. The pattern of KarpelesLab/cverif#272 (Trezor One, KeepKey), reported there for 0.2.10.",
+   "functions": [
+    "_on_event"
+   ],
+   "cverif_issue": 272
+  },
+  {
+   "id": "strlens-folded",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "title": "memory_multisig_set_by_hash: strlen(name) != 0 folded into name[0] != 0",
+   "summary": "`memory_multisig_set_by_hash` (`src/memory/memory.c:973`) tests `!strlens(name)` (`#define strlens(s) ((s) == NULL ? 0 : strlen(s))`). GCC tests `name[0]` (`ldrb r3, [r7, #0]` at `0x13762`) and calls `memcmp` first: \"binary calls memcmp where the source is calling strlen\". The fold of KarpelesLab/cverif#265, fixed in 0.2.10 for the `sd_*` functions, which are proved now. A reduction with the same macro is proved; reported on #265.",
+   "functions": [
+    "memory_multisig_set_by_hash"
+   ],
+   "cverif_issue": 265
+  },
+  {
+   "id": "malloc-overlap-static",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "screen_process_waiting_switch_to_logo: a new block placed at the live waiting screen",
+   "summary": "`screen_process_waiting_switch_to_logo` (`src/ui/screen_process.c:35`, `waiting_switch_to_logo` and the image component's creation inlined): the counterexample's fourth `malloc` returns `0x2288`, the address of the live waiting screen the static `waiting_screen` points to (`memory at waiting_screen.1 (0x20000e58): 88 22 00 00`), and the stored image position differs only there. A block `malloc` returns cannot be an object still held. The pattern of KarpelesLab/cverif#217 (fixed for the cases reduced then); not reduced (a simple reduction is proved); reported on #217. Confidence medium: the source and binary values in the explanation are long expressions not checked by hand beyond the overlap.",
+   "functions": [
+    "screen_process_waiting_switch_to_logo"
+   ],
+   "cverif_issue": 217
   },
   {
    "id": "malloc-alignment",
