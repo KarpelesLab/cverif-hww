@@ -22,7 +22,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 2014 / 2482 | 90.1% | 3 | 0 | 0.2.10 | 2026-12-31 |
 | [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 934 / 1066 | 84.5% | 1 | 0 | 0.2.10 | 2026-12-31 |
 | [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4684 / 5451 | 73.2% | 18 | 0 | **0.1.10** (pin 0.2.5: rerun) | 2026-12-09 |
-| [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 981 / 1285 | 73.0% | 3 | 0 | 0.2.9 | 2026-12-29 |
+| [trezor/t1b1](trezor/t1b1/1.14.3/) | 1.14.3 | yes | yes | 985 / 1285 | 73.3% | 2 | 0 | 0.2.10 | 2026-12-31 |
 | [trezor/t2b1](trezor/t2b1/2.13.1/) | 2.13.1 | yes | yes | 2037 / 2391 | 51.5% | 2 | 0 | 0.2.10 | 2026-12-31 |
 | [trezor/t2b1boot](trezor/t2b1boot/2.1.18/) | 2.1.18 | yes | yes | 554 / 587 | 59.8% | 0 | 0 | 0.2.10 | 2026-12-31 |
 | [trezor/t2t1](trezor/t2t1/2.13.1/) | 2.13.1 | yes | yes | 2143 / 2464 | 47.9% | 2 | 0 | 0.2.10 | 2026-12-31 |
