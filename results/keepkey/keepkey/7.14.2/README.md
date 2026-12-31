@@ -1,41 +1,31 @@
 # keepkey/keepkey 7.14.2
 
-Verified on 2026-12-29 with cverif 0.2.9.
+Verified on 2026-12-31 with cverif 0.2.10.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 933 proved, 114 bounded, 13 mismatch, 117 inconclusive, 3 unsupported |
-| code bytes proved | 492886 of 588758 (83.7%) |
-| source statements and branches proved | 18566 of 23885 (77.7%) |
+| functions | 931 proved, 111 bounded, 3 mismatch, 132 inconclusive, 3 unsupported |
+| code bytes proved | 494288 of 588760 (84.0%) |
+| source statements and branches proved | 18689 of 23885 (78.2%) |
 | initialised data | 1230 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 12 cverif-false-alarm, 1 unspecified-behaviour.
+Verdicts: 2 cverif-false-alarm, 1 unspecified-behaviour.
 
 - `parseType` at 0x80811c8: binary calls __stack_chk_fail where the source is calling strlen (**cverif-false-alarm**, stack-guard-linker)
-- `confirm` at 0x8082744: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
-- `confirm_with_custom_button_request` at 0x8082924: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-linker)
-- `confirm_with_custom_layout` at 0x80829a4: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
-- `confirm_address_with_custom_layout` at 0x8082a38: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
-- `confirm_without_button_request` at 0x8082acc: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-linker)
-- `confirm_with_icon` at 0x8082b40: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
-- `review` at 0x8082bd8: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
-- `review_without_button_request` at 0x8082c6c: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-linker)
-- `review_immediate` at 0x8082ce0: binary calls __stack_chk_fail where the source is executing `svc 4` (**cverif-false-alarm**, stack-guard-fill)
 - `memcheck` at 0x8084b90: return value: source gives 0xd, binary gives 0x1 for r0=0x6ffe9beb mem[0x20009d60]=0x00 mem[0x2000edfc]=0x00 (**unspecified-behaviour**, memcheck-local-address)
-- `ripemd160_Final` at 0x8091340: binary calls __stack_chk_fail where the source is calling memcpy (**cverif-false-alarm**, stack-guard-fill)
-- `strrchr` at 0x80a1a24: return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x1000 mem[0x0]=0x00 mem[0x1]=0x10 mem[0x2]=0x00 mem[0x3]=0x01 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x28 mem[0xffffffff]=0x00 (**cverif-false-alarm**, strrchr-wrap)
+- `strrchr` at 0x80a1a24: return value: source gives 0xfffffffd, binary gives 0xffffffff for r0=0xfffffffd r1=0x100 mem[0x0]=0x00 mem[0x1]=0x04 mem[0x2]=0x00 mem[0x3]=0x02 mem[0xfffffffd]=0x00 mem[0xfffffffe]=0x20 mem[0xffffffff]=0x00 (**cverif-false-alarm**, strrchr-wrap)
 
 ## Constant time
 
 Functions marked constant time by the specs `ct/trezor-crypto.ct` (27 marks placed; 33 names absent from this image): cverif checks that their machine code's timing does not depend on the marked secrets, nor does that of every helper they pass secrets to.
 
-Claims: 12 bounded, 14 inconclusive, 41 proved, 55 violation.
+Claims: 29 inconclusive, 38 proved, 55 violation.
 
 - `bn_cnegate`: not constant time (**cverif-false-alarm**, ct-explicit-bzero)
 - `bn_lshift`: the address of a 4-byte load depends on secrets (**timing-leak**, ct-table-index)
