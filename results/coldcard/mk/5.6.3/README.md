@@ -1,14 +1,14 @@
 # coldcard/mk 5.6.3
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
 | functions | 2625 proved, 174 bounded, 27 inconclusive, 12 unsupported |
-| code bytes proved | 956484 of 1103556 (86.7%) |
-| source statements and branches proved | 36824 of 42971 (85.7%) |
+| code bytes proved | 956384 of 1103556 (86.7%) |
+| source statements and branches proved | 36806 of 42971 (85.7%) |
 | initialised data | 10084 objects compared, 0 differ |
 
 ## Chain of evidence
