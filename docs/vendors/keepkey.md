@@ -300,8 +300,8 @@ core builds).
   ([cverif#78](https://github.com/KarpelesLab/cverif/issues/78), fixed): `contract256_modm` is
   proved constant time.
 
-With cverif 0.2.10 (2026-12-31), `keepkey/keepkey-btconly 7.14.3`: 749 functions proved, 75.5% of
-the code bytes, 70.9% of source statements and branches; 1 mismatch (11 with 0.2.9), `strrchr`, as
+With cverif 0.2.11 (2027-01-02), `keepkey/keepkey-btconly 7.14.3`: 750 functions proved, 75.4% of
+the code bytes, 70.5% of source statements and branches; 1 mismatch (the same with 0.2.10; 11 with 0.2.9), `strrchr`, as
 before; 9 functions `not_sure` on `__has_builtin(__builtin_add_overflow)`, which cverif leaves open
 whatever the compiler; the same 58 constant-time violations.
 With cverif 0.2.9 (2026-12-29), `keepkey/keepkey-btconly 7.14.3`: 750 functions proved,

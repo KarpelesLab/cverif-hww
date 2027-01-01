@@ -1,14 +1,14 @@
 # keepkey/keepkey-btconly 7.14.3
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 749 proved, 88 bounded, 1 mismatch, 77 inconclusive, 2 unsupported |
-| code bytes proved | 270015 of 357433 (75.5%) |
-| source statements and branches proved | 11362 of 16024 (70.9%) |
+| functions | 750 proved, 87 bounded, 1 mismatch, 77 inconclusive, 2 unsupported |
+| code bytes proved | 269565 of 357431 (75.4%) |
+| source statements and branches proved | 11304 of 16024 (70.5%) |
 | initialised data | 999 objects compared, 0 differ |
 
 ### Mismatches

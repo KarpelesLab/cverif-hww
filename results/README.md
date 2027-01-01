@@ -14,7 +14,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [coldcard/q1](coldcard/q1/1.5.3Q/) | 1.5.3Q | yes | n/a | 2639 / 2854 | 87.4% | 0 | 0 | 0.2.11 | 2027-01-02 |
 | [cypherock/x1-btc](cypherock/x1-btc/0.6.3345/) | 0.6.3345 | yes | n/a | 744 / 1301 | 37.8% | 18 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
 | [cypherock/x1](cypherock/x1/0.6.3345/) | 0.6.3345 | yes | n/a | 947 / 1684 | 38.2% | 44 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
-| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 749 / 975 | 75.5% | 1 | 0 | 0.2.10 | 2026-12-31 |
+| [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 750 / 975 | 75.4% | 1 | 0 | 0.2.11 | 2027-01-02 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 931 / 1235 | 84.0% | 3 | 0 | 0.2.11 | 2027-01-02 |
 | [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.10 | 2026-12-31 |
 | [keycard/shell-btc](keycard/shell-btc/1.5.3/) | 1.5.3 | yes | n/a | 834 / 1035 | 67.9% | 6 | 0 | 0.2.11 | 2027-01-02 |
