@@ -1,7 +1,7 @@
 {
  "target": "trezor/t3w1",
  "version": "2.13.1",
- "date": "2026-12-31",
+ "date": "2027-01-02",
  "published": {
   "url": "https://data.trezor.io/firmware/t3w1/trezor-t3w1-2.13.1.bin",
   "file": "trezor-t3w1-2.13.1.bin",
@@ -177,7 +177,7 @@
   ]
  },
  "cverif": {
-  "version": "0.2.10",
+  "version": "0.2.11",
   "work_limit": "default",
   "timeout": "28800"
  },
@@ -186,16 +186,16 @@
   "function_counts": {
    "proved": 2972,
    "ct-violation": 413,
-   "bounded": 203,
+   "bounded": 204,
    "unsupported": 36,
    "inconclusive": 52,
-   "mismatch": 3
+   "mismatch": 2
   },
   "functions": 3679,
-  "binary_proved_bytes": 1242416,
+  "binary_proved_bytes": 1242626,
   "binary_counted_bytes": 2444620,
-  "binary_coverage": 50.822459114299974,
-  "source_proved": 47567,
+  "binary_coverage": 50.83104940645172,
+  "source_proved": 47598,
   "source_total": 57277,
   "data_compared": 8271,
   "data_issues": 0,
@@ -204,11 +204,6 @@
     "name": "init_linker_sections",
     "address": "0x80b445c",
     "detail": "binary reads 4 byte(s) of the volatile object at 0x20269114 (instruction at 0x80b4464) where the source does not"
-   },
-   {
-    "name": "mod_trezorcrypto_shamir_interpolate",
-    "address": "0x8120534",
-    "detail": "binary traps (the access at 0x812cc76 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump"
    },
    {
     "name": "init_linker_sections",
@@ -2573,6 +2568,7 @@
      "checked_for": [
       "tropic_pin_reset_slots",
       "tropic_pin_set",
+      "tropic_pin_set_kek_masks",
       "tropic_pin_stretch",
       "tropic_session_start"
      ],
@@ -3887,7 +3883,7 @@
      "violation": {
       "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201740530,
-      "witness": "true with secret esc1:&find_item.k#6@2+0:1 = 0x4, esc1:&find_item.k#6@2+1:1 = 0x0; false with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x4)",
+      "witness": "true with secret esc1:&find_item.k#6@2+1:1 = 0x40, esc1:&find_item.k#6@2+0:1 = 0x0; false with secret esc1:&find_item.k#6@2+1:1 = 0x0, esc1:&find_item.k#6@2+0:1 = 0x0 (public: key = 0x4000)",
       "symbol": "find_item",
       "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -3905,7 +3901,7 @@
      "violation": {
       "reason": "`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33",
       "address": 201740530,
-      "witness": "false with secret esc1:&find_item.k#6@2+0:1 = 0x12, esc1:&find_item.k#6@2+1:1 = 0x0; true with secret esc1:&find_item.k#6@2+0:1 = 0x20, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x20)",
+      "witness": "false with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x0; true with secret esc1:&find_item.k#6@2+0:1 = 0x1, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x1)",
       "symbol": "find_item",
       "symbol_offset": 118,
       "file": "/reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c",
@@ -9321,8 +9317,7 @@
  },
  "findings": {
   "verdicts": {
-   "real-difference": 2,
-   "cverif-false-alarm": 1
+   "real-difference": 2
   },
   "ct_verdicts": {
    "spec-too-broad": 11,

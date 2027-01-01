@@ -111,7 +111,7 @@ address	size	name	status	group	detail	ct
 0x809b6a0	48	on_ble_check_read_ready	proved	1		
 0x809b6d0	72	on_ble_poll	proved	1		
 0x809b780	196	ble_process_data	proved	1		
-0x809b844	80	ble_send_pairing_reject	bounded	1	step limit (--max-steps 20000); 2 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: memory at return: 1-byte value stored at (r0 + 19): source gives 0x0, binary gives 0x2	
+0x809b844	80	ble_send_pairing_reject	bounded	1	step limit (--max-steps 20000); 2 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: memory at return: 1-byte value stored at (r0 + 19): source gives 0x0, binary gives 0x1	
 0x809b894	64	ble_send_disconnect	proved	1		
 0x809b8d4	64	ble_send_advertising_off	proved	1		
 0x809b914	144	ble_send_advertising_on	proved	1		
@@ -310,7 +310,7 @@ address	size	name	status	group	detail	ct
 0x80a3140	104	EXTI13_IRQHandler	proved	1		
 0x80a31a8	64	on_task_created	proved	1		
 0x80a31e8	68	on_event_poll	proved	1		
-0x80a32cc	396	on_check_read_ready	bounded	1	work limit; 37 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths	
+0x80a32cc	396	on_check_read_ready	bounded	1	work limit; 32 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths	
 0x80a3458	56	pm_poll_init	proved	1		
 0x80a3490	48	pm_poll_deinit	proved	1		
 0x80a34c0	88	pm_get_events	proved	1		
@@ -1768,7 +1768,7 @@ address	size	name	status	group	detail	ct
 0x811b700	112	mod_trezorcrypto_Sha3_256_digest	proved	2		
 0x811b770	76	mod_trezorcrypto_Sha3_256_update	proved	2		
 0x811b7bc	44	mod_trezorcrypto_Sha3_512_update	bounded	2	work limit; 29 paths proved; induction budget: work limit while looking for a path through the loop; joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source is calling mp_get_buffer	
-0x811b7e8	140	mod_trezorcrypto_Sha3_512_make_new	bounded	2	work limit; 70 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x811b80c); joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control f	
+0x811b7e8	140	mod_trezorcrypto_Sha3_512_make_new	bounded	2	work limit; 72 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x811b80c); joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control f	
 0x811b874	140	mod_trezorcrypto_Sha3_256_make_new	proved	2		
 0x811b900	96	mod_trezorcrypto_Sha512_digest	proved	2		
 0x811b960	76	mod_trezorcrypto_Sha512_update	proved	2		
@@ -1924,7 +1924,7 @@ address	size	name	status	group	detail	ct
 0x812024c	444	mod_trezorcrypto_HDNode_make_new	bounded	2	work limit; 201 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget	
 0x8120408	248	mod_trezorcrypto_ed25519_cosi_sign	proved	2		
 0x8120500	52	mod_trezorcrypto_Sha3_512___del__	proved	2		
-0x8120534	288	mod_trezorcrypto_shamir_interpolate	mismatch	2	binary traps (the access at 0x812cc76 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump	
+0x8120534	288	mod_trezorcrypto_shamir_interpolate	bounded	2	work limit; 37 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: local mod_trezorcrypto_shamir_interpolate.vstr#11@1 (offset 0) at call #10 to vstr_clear: source gives 0x0, binary gives 0xffffffff	
 0x8120654	88	checksum_crc32	proved	2		
 0x81206ac	48	mod_trezorio_USBIF_iface_num	proved	2		
 0x81206dc	48	mod_trezorio_USB_close	proved	2		
@@ -2045,7 +2045,7 @@ address	size	name	status	group	detail	ct
 0x8125e94	260	mp_make_function_from_proto_fun	proved	2		
 0x8125f98	72	mp_make_closure_from_proto_fun	proved	2		
 0x8125fe0	480	mp_format_mantissa	inconclusive	2	memory at return: 1-byte value stored at (r3 + stk0 + 3): prover gave up	
-0x81261c0	1110	mp_format_float	bounded	2	work limit; 49 paths proved; induction budget: work limit (step, cut at 0x81263c6 0x81262f2); joins budget	
+0x81261c0	1110	mp_format_float	bounded	2	work limit; 49 paths proved; induction step-failed: argument 2 of call #1 to mp_decimal_exp: source gives 0x2, binary gives 0x0 for r0=0xf3fc0001 r1=0x40003 s0=0x7800000 (step, cut at 0x81263c6 0x81262f2 0x8126446); joins budget	
 0x8126618	144	mp_find_frozen_module	proved	2		
 0x81266a8	56	m_malloc	proved	2		
 0x81266e0	48	m_malloc_maybe	proved	2		
@@ -2058,7 +2058,7 @@ address	size	name	status	group	detail	ct
 0x812684c	60	mp_map_init	proved	2		
 0x8126888	52	mp_map_init_fixed_table	proved	2		
 0x81268bc	72	mp_map_clear	proved	2		
-0x8126904	524	mp_map_lookup	bounded	2	work limit; 291 paths proved; induction budget: work limit (base case, cut at 0x81269a6 0x8126a08); joins budget	
+0x8126904	524	mp_map_lookup	bounded	2	work limit; 275 paths proved; induction budget: work limit (base case, cut at 0x81269a6 0x8126a08); joins no-cut-pair; calls compared first: binary calls mp_unary_op where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control flow cannot be read	
 0x8126b10	144	mp_map_presize	proved	2		
 0x8126ba0	60	mp_map_rehash	proved	2		
 0x8126bdc	56	mp_set_init	proved	2		
@@ -2908,9 +2908,9 @@ address	size	name	status	group	detail	ct
 0xc0655dc	204	norcow_init	proved	0		
 0xc0656a8	60	norcow_get	ct-violation	0	gives secrets to find_item, which is not constant time for the secrets its callers give it: `ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): false with secret esc1:&find_item.k#6@1+0:1 = 0x6c, esc1:&find_item.k#6@1+1:1 = 0x0; true with secret esc1:&find_item.k#6@1+0:1 = 0x0, esc1:&find_item.k#6@1+1:1 = 0x0 (public: key = 0x0)	violation
 0xc0656e4	200	norcow_get_next	proved	0		
-0xc0657ac	472	norcow_set_ex	ct-violation	0	`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): true with secret esc1:&find_item.k#6@2+0:1 = 0x4, esc1:&find_item.k#6@2+1:1 = 0x0; false with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x4)	violation
-0xc065984	48	norcow_set	ct-violation	0	gives secrets to norcow_set_ex, which is not constant time for the secrets its callers give it: `ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): true with secret esc1:&find_item.k#6@2+0:1 = 0x4, esc1:&find_item.k#6@2+1:1 = 0x0; false with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x4)	violation
-0xc0659b4	132	norcow_delete	ct-violation	0	`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): false with secret esc1:&find_item.k#6@2+0:1 = 0x12, esc1:&find_item.k#6@2+1:1 = 0x0; true with secret esc1:&find_item.k#6@2+0:1 = 0x20, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x20)	violation
+0xc0657ac	472	norcow_set_ex	ct-violation	0	`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): true with secret esc1:&find_item.k#6@2+1:1 = 0x40, esc1:&find_item.k#6@2+0:1 = 0x0; false with secret esc1:&find_item.k#6@2+1:1 = 0x0, esc1:&find_item.k#6@2+0:1 = 0x0 (public: key = 0x4000)	violation
+0xc065984	48	norcow_set	ct-violation	0	gives secrets to norcow_set_ex, which is not constant time for the secrets its callers give it: `ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): true with secret esc1:&find_item.k#6@2+1:1 = 0x40, esc1:&find_item.k#6@2+0:1 = 0x0; false with secret esc1:&find_item.k#6@2+1:1 = 0x0, esc1:&find_item.k#6@2+0:1 = 0x0 (public: key = 0x4000)	violation
+0xc0659b4	132	norcow_delete	ct-violation	0	`ldr r3, [sp, #20]` in an IT block is conditional on secrets and does not take the same time executed or not on the Cortex-M33 at 0xc0650f2 <find_item+0x76> (source /reproducible-build/trezor-firmware/core/vendor/trezor-storage/norcow.c:175): false with secret esc1:&find_item.k#6@2+0:1 = 0x0, esc1:&find_item.k#6@2+1:1 = 0x0; true with secret esc1:&find_item.k#6@2+0:1 = 0x1, esc1:&find_item.k#6@2+1:1 = 0x0 (public: key = 0x1)	violation
 0xc065a38	64	norcow_set_counter	proved	0		
 0xc065a78	132	norcow_next_counter	bounded	0	path limit; 590 paths proved; induction no-looping-path: the binary takes no backward jump where the source loops; joins no-join; calls compared first: local norcow_next_counter.len#2@1 (offset 0) at call #1 to norcow_get: source gives 0x0, binary gives 0x3d	
 0xc065afc	76	norcow_upgrade_finish	proved	0		
