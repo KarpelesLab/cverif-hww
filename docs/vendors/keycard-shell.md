@@ -190,7 +190,7 @@ none is a real difference and none is a timing leak:
   (`i18n-const-cached`); the unsequenced `value_encode_len` and `psbt_write_record` are proved. New
   in the multi-coin image: `core_btc_usb_sign_psbt`, where the copy into `g_mem_heap` is taken to
   change `g_core` (false alarm, #294).
-- **cverif 0.2.11** (both images, 2027-01-02): `keycard/shell` the same as 0.2.10; in the
+- **cverif 0.2.11** (both images and the bootloader, 2027-01-02; the bootloader as with 0.2.9 and 0.2.10): `keycard/shell` the same as 0.2.10; in the
   Bitcoin-only image `core_btc_usb_sign_psbt` is now reported too (`BOUNDED` with 0.2.10), the same
   #294 false alarm (fixed after 0.2.11).
 - The one initialised object that differs is `FW_SIGNATURE`, the signature the vendor fills in

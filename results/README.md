@@ -9,14 +9,14 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [bitbox/bitbox02-btconly](bitbox/bitbox02-btconly/9.30.0/) | 9.30.0 | yes | n/a | 718 / 1001 | 21.6% | 23 | 0 | 0.2.10 | 2027-01-01 |
 | [bitbox/bitbox02-multi](bitbox/bitbox02-multi/9.30.0/) | 9.30.0 | yes | n/a | 766 / 1094 | 17.9% | 23 | 0 | 0.2.11 | 2027-01-02 |
 | [coldcard/mk](coldcard/mk/5.6.3/) | 5.6.3 | yes | n/a | 2625 / 2838 | 86.7% | 0 | 0 | 0.2.11 | 2027-01-02 |
-| [coldcard/mk4-bootloader](coldcard/mk4-bootloader/3.3.0/) | 3.3.0 | yes | n/a | 421 / 469 | 88.5% | 1 | 0 | 0.2.10 | 2026-12-31 |
-| [coldcard/q1-bootloader](coldcard/q1-bootloader/1.1.0/) | 1.1.0 | yes | n/a | 428 / 470 | 93.1% | 1 | 0 | 0.2.10 | 2026-12-31 |
+| [coldcard/mk4-bootloader](coldcard/mk4-bootloader/3.3.0/) | 3.3.0 | yes | n/a | 421 / 469 | 88.5% | 1 | 0 | 0.2.11 | 2027-01-02 |
+| [coldcard/q1-bootloader](coldcard/q1-bootloader/1.1.0/) | 1.1.0 | yes | n/a | 428 / 470 | 93.1% | 1 | 0 | 0.2.11 | 2027-01-02 |
 | [coldcard/q1](coldcard/q1/1.5.3Q/) | 1.5.3Q | yes | n/a | 2639 / 2854 | 87.4% | 0 | 0 | 0.2.11 | 2027-01-02 |
 | [cypherock/x1-btc](cypherock/x1-btc/0.6.3345/) | 0.6.3345 | yes | n/a | 744 / 1301 | 37.8% | 18 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
 | [cypherock/x1](cypherock/x1/0.6.3345/) | 0.6.3345 | yes | n/a | 947 / 1684 | 38.2% | 44 | 0 | **0.2.4** (pin 0.2.5: rerun) | 2026-12-21 |
 | [keepkey/keepkey-btconly](keepkey/keepkey-btconly/7.14.3/) | 7.14.3 | yes | n/a | 750 / 975 | 75.4% | 1 | 0 | 0.2.11 | 2027-01-02 |
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 931 / 1235 | 84.0% | 3 | 0 | 0.2.11 | 2027-01-02 |
-| [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.10 | 2026-12-31 |
+| [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.11 | 2027-01-02 |
 | [keycard/shell-btc](keycard/shell-btc/1.5.3/) | 1.5.3 | yes | n/a | 834 / 1035 | 67.9% | 6 | 0 | 0.2.11 | 2027-01-02 |
 | [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 924 / 1144 | 68.3% | 6 | 0 | 0.2.11 | 2027-01-02 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 2014 / 2482 | 90.1% | 3 | 0 | 0.2.10 | 2026-12-31 |
