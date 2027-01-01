@@ -1,14 +1,14 @@
 # bitbox/bitbox02-multi 9.30.0
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 766 proved, 124 bounded, 23 mismatch, 25 inconclusive, 156 unsupported |
-| code bytes proved | 114149 of 645496 (17.7%) |
-| source statements and branches proved | 12378 of 18969 (65.3%) |
+| functions | 766 proved, 128 bounded, 23 mismatch, 28 inconclusive, 149 unsupported |
+| code bytes proved | 115226 of 645495 (17.9%) |
+| source statements and branches proved | 12443 of 19026 (65.4%) |
 | initialised data | 280 objects compared, 0 differ |
 | source files cverif could not read | 2 (their functions are not verified; listed below) |
 
@@ -28,14 +28,14 @@ Verdicts: 23 cverif-false-alarm.
 - `spi_mem_sector_erase` at 0x11ba0: binary writes 4 byte(s) of the peripheral register at 0x41008014 (instruction at 0x10366) where the source makes no such access (**cverif-false-alarm**, lto-ipa-callers)
 - `_gpio_set_pin_function` at 0x127ec: binary omits the source's 1-byte read of the volatile object at (zext32(r0[4:0]) + 128*zext32(r0[12:5]) + 1090551872) (**cverif-false-alarm**, lto-ipa-callers)
 - `gpio_set_pin_direction` at 0x12868: memory at return: 4-byte value stored at (128*zext32(r0:8[7:5]) + 1090551812): source gives 0x0, binary gives 0x1 for mem[0x20008c88]=0x00 mem[0x20008c89]=0x00 mem[0x20008c8a]=0x00 mem[0x20008c8b]=0x00 (**cverif-false-alarm**, lto-ipa-callers)
-- `screen_print_debug` at 0x12f68: value written to the volatile object at 0xe000e014: source writes 0x75300, binary writes 0xffffff (**cverif-false-alarm**, lto-ipa-callers)
+- `screen_print_debug` at 0x12f68: value written to the volatile object at 0xe000e014: source writes 0x203cc0, binary writes 0xffffff (**cverif-false-alarm**, lto-ipa-callers)
 - `memory_multisig_set_by_hash` at 0x13730: binary calls memcmp where the source is calling strlen (**cverif-false-alarm**, strlens-folded)
 - `_on_event` at 0x14e7c: memory at the call of __stack_chk_fail: 4-byte value stored at (mem0.32[(r1 + 12)] + 506): source gives 0x0, binary gives 0x1 for r0=0x81fbffc r1=0x9cfbefc ret0:strlen=0x1 mem[0x81fbffc]=0x03 mem[0x81fc000]=0x10 mem[0x81fc004]=0x18 mem[0x81fc005]=0x00 mem[0x9cfbd00]=0x10 mem[0x9cfbef6]=0x01 mem[0x9cfbef7]=0x00 mem[0x9cfbef8]=0x00 (**cverif-false-alarm**, stack-guard-callee)
 - `screen_process_waiting_switch_to_logo` at 0x16204: memory at return: 4-byte value stored at (ret3:malloc + 8): source gives 0x0, binary gives 0x80080 for ret2:malloc=0x30e504a8 ret3:malloc=0x2288 mem[0x228c]=0x00 mem[0x228d]=0x00 mem[0x228e]=0x04 mem[0x228f]=0xa2 mem[0x2290]=0xbe mem[0x2291]=0x00 mem[0x2292]=0x08 mem[0x2293]=0x00 (**cverif-false-alarm**, malloc-overlap-static)
 - `_ble_clear_product` at 0x172e4: binary calls rust_util_bytes_mut where the source is calling rust_da14531_set_product (**cverif-false-alarm**, rust-folded-bytes)
 - `usb_frame_process` at 0x17e04: memory at return: 1-byte value stored at (r1 + 7620): source gives 0x0, binary gives 0x2 for r0=0x7fffefcc r1=0x80000000 ret0:memset=0x80000000 ret1:memcpy=0x80000000 mem[0x20007464]=0x00 mem[0x20007465]=0x00 mem[0x20007466]=0x00 mem[0x20007467]=0x10 mem[0x2000746c]=0x00 mem[0x2000746d]=0x00 mem[0x2000746e]=0x00 mem[0x2000746f]=0x00 (**cverif-false-alarm**, memset-over-1024)
 - `da14531_protocol_format` at 0x19638: binary calls rust_util_bytes_mut where the source is calling rust_da14531_protocol_format (**cverif-false-alarm**, rust-folded-bytes)
-- `atecc_setup` at 0x1ab04: memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x8 for r0=0x80010001 ret0:malloc=0x200002f0 ret1:malloc=0x0 mem[0x200002f0]=0x08 mem[0x200002f1]=0x00 mem[0x200002f2]=0x00 mem[0x200002f3]=0x00 mem[0x200087b8]=0x00 mem[0x200087b9]=0x00 mem[0x200087ba]=0x00 mem[0x200087bb]=0x00 (**cverif-false-alarm**, malloc-block-unescaped)
+- `atecc_setup` at 0x1ab04: memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x8 for r0=0x400031f1 ret0:malloc=0x20000af8 ret1:malloc=0x0 mem[0x20000af8]=0x08 mem[0x20000af9]=0x00 mem[0x20000afa]=0x00 mem[0x20000afb]=0x00 mem[0x200087b8]=0x00 mem[0x200087b9]=0x00 mem[0x200087ba]=0x00 mem[0x200087bb]=0x00 (**cverif-false-alarm**, malloc-block-unescaped)
 - `optiga_comms_transceive` at 0x1c6d0: binary calls <indirect call>, which the source does not call at this point (**cverif-false-alarm**, lto-ipa-callers)
 - `optiga_ops_util_read_metadata_sync` at 0x1cbd8: return value: source gives 0x303, binary gives 0x305 for r0=0x69f00004 r2=0x0 r3=0x223db38 mem[0x20008c88]=0x00 mem[0x20008c89]=0x00 mem[0x20008c8a]=0x00 mem[0x20008c8b]=0x00 mem[0x69f00018]=0x00 mem[0x69f00019]=0x00 mem[0x69f0001a]=0xf0 mem[0x69f0001b]=0x69 (**cverif-false-alarm**, lto-ipa-callers)
 - `optiga_ops_util_write_metadata_sync` at 0x1ce54: return value: source gives 0x303, binary gives 0x305 for r0=0x40000040 r2=0x0 mem[0x20008c88]=0x00 mem[0x20008c89]=0x00 mem[0x20008c8a]=0x00 mem[0x20008c8b]=0x00 mem[0x40000054]=0xcc mem[0x40000055]=0x15 mem[0x40000056]=0x0d mem[0x40000057]=0x48 (**cverif-false-alarm**, lto-ipa-callers)
