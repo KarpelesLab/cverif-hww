@@ -1,14 +1,14 @@
 # bitbox/bitbox02-btconly 9.30.0
 
-Verified on 2027-01-01 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 718 proved, 114 bounded, 23 mismatch, 24 inconclusive, 122 unsupported |
-| code bytes proved | 108394 of 502464 (21.6%) |
-| source statements and branches proved | 11915 of 18241 (65.3%) |
+| functions | 719 proved, 117 bounded, 23 mismatch, 27 inconclusive, 115 unsupported |
+| code bytes proved | 109323 of 502461 (21.8%) |
+| source statements and branches proved | 11961 of 18298 (65.4%) |
 | initialised data | 256 objects compared, 0 differ |
 | source files cverif could not read | 2 (their functions are not verified; listed below) |
 
@@ -28,7 +28,7 @@ Verdicts: 23 cverif-false-alarm.
 - `spi_mem_sector_erase` at 0x11ba0: binary writes 4 byte(s) of the peripheral register at 0x41008014 (instruction at 0x10366) where the source makes no such access (**cverif-false-alarm**, lto-ipa-callers)
 - `_gpio_set_pin_function` at 0x1279c: binary omits the source's 1-byte read of the volatile object at (zext32(r0[4:0]) + 128*zext32(r0[12:5]) + 1090551872) (**cverif-false-alarm**, lto-ipa-callers)
 - `gpio_set_pin_direction` at 0x12818: memory at return: 4-byte value stored at (128*zext32(r0:8[7:5]) + 1090551812): source gives 0x0, binary gives 0x1 for mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 (**cverif-false-alarm**, lto-ipa-callers)
-- `screen_print_debug` at 0x12ed4: value written to the volatile object at 0xe000e014: source writes 0xf387c0, binary writes 0xffffff (**cverif-false-alarm**, lto-ipa-callers)
+- `screen_print_debug` at 0x12ed4: value written to the volatile object at 0xe000e014: source writes 0xa4cb80, binary writes 0xffffff (**cverif-false-alarm**, lto-ipa-callers)
 - `hww_setup` at 0x133e4: binary traps (the access at 0x13436 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source does not (**cverif-false-alarm**, malloc-alignment)
 - `memory_multisig_set_by_hash` at 0x13724: binary calls memcmp where the source is calling strlen (**cverif-false-alarm**, strlens-folded)
 - `_on_event` at 0x14db4: memory at the call of __stack_chk_fail: 4-byte value stored at (mem0.32[(r1 + 12)] + 506): source gives 0x0, binary gives 0x4 for r0=0xd4a0017c r1=0x53f00178 ret0:strlen=0x1 mem[0x20000e4c]=0xd8 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 mem[0x200062fc]=0xff mem[0x200062fc]=0xff mem[0x200062fd]=0xff (**cverif-false-alarm**, stack-guard-callee)
@@ -36,7 +36,7 @@ Verdicts: 23 cverif-false-alarm.
 - `_ble_clear_product` at 0x1721c: binary calls rust_util_bytes_mut where the source is calling rust_da14531_set_product (**cverif-false-alarm**, rust-folded-bytes)
 - `mbedtls_md_starts` at 0x17854: return value: source gives 0xffffaf00, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x00 mem[0x2]=0x00 mem[0x3]=0x80 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 (**cverif-false-alarm**, lto-ipa-callers)
 - `da14531_protocol_format` at 0x1934c: binary calls rust_util_bytes_mut where the source is calling rust_da14531_protocol_format (**cverif-false-alarm**, rust-folded-bytes)
-- `atecc_setup` at 0x1a58c: memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x20 for r0=0x4c139879 ret0:malloc=0x20000098 ret1:malloc=0x0 mem[0x20000098]=0x20 mem[0x20000099]=0x00 mem[0x2000009a]=0x00 mem[0x2000009b]=0x00 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 (**cverif-false-alarm**, malloc-block-unescaped)
+- `atecc_setup` at 0x1a58c: memory at call #2 to malloc: 4-byte value stored at ret0:malloc: source gives 0x0, binary gives 0x20 for r0=0x8941a499 ret0:malloc=0x20000890 ret1:malloc=0x0 mem[0x20000890]=0x20 mem[0x20000891]=0x00 mem[0x20000892]=0x00 mem[0x20000893]=0x00 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 (**cverif-false-alarm**, malloc-block-unescaped)
 - `mbedtls_md_free` at 0x1bb48: memory at return: 4-byte value stored at r0: source gives 0x10000, binary gives 0x0 for r0=0x0 mem[0x0]=0x00 mem[0x1]=0x00 mem[0x2]=0x01 mem[0x3]=0x00 mem[0x10004]=0xa1 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 (**cverif-false-alarm**, lto-ipa-callers)
 - `mbedtls_md_update` at 0x1bcf0: return value: source gives 0xffffaf00, binary gives 0x0 for r0=0x0 r1=0xf62e5b3e r2=0x0 mem[0x0]=0x60 mem[0x1]=0xfb mem[0x2]=0x2e mem[0x3]=0x76 mem[0x200037d8]=0x00 mem[0x200037d9]=0x00 mem[0x200037da]=0x00 mem[0x200037db]=0x00 (**cverif-false-alarm**, lto-ipa-callers)
 - `mbedtls_md_hmac_reset` at 0x1bd88: binary traps (the access at 0x17872 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source does not (**cverif-false-alarm**, lto-ipa-callers)
