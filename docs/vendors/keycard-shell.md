@@ -148,7 +148,7 @@ Committed results (`results/keycard/`, cverif 0.2.4, 2026-12-21, one run per ima
 | target | units | proved | bounded | inconclusive | unsupported | mismatch | ct-violation | code bytes proved |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `keycard/shell` (cverif 0.2.11, as 0.2.10) | 172 | 924 | 177 | 22 | 4 | 6 | 11 | 68.3% |
-| `keycard/shell-btc` (cverif 0.2.10) | 167 | 834 | 161 | 19 | 5 | 5 | 11 | 68.0% |
+| `keycard/shell-btc` (cverif 0.2.11) | 167 | 834 | 160 | 19 | 5 | 6 | 11 | 67.9% |
 | `keycard/shell-bootloader` (cverif 0.2.10) | 50 | 72 | 8 | 2 | 0 | 0 | 0 | 56.0% |
 
 The bootloader's `verify_firmware` and `hal_ecdsa_verify` are proved; its one differing
@@ -190,6 +190,9 @@ none is a real difference and none is a timing leak:
   (`i18n-const-cached`); the unsequenced `value_encode_len` and `psbt_write_record` are proved. New
   in the multi-coin image: `core_btc_usb_sign_psbt`, where the copy into `g_mem_heap` is taken to
   change `g_core` (false alarm, #294).
+- **cverif 0.2.11** (both images, 2027-01-02): `keycard/shell` the same as 0.2.10; in the
+  Bitcoin-only image `core_btc_usb_sign_psbt` is now reported too (`BOUNDED` with 0.2.10), the same
+  #294 false alarm (fixed after 0.2.11).
 - The one initialised object that differs is `FW_SIGNATURE`, the signature the vendor fills in
   after the link (data).
 - Coverage: the vendor builds with `-O2 -fno-strict-aliasing -ffast-math` and without `-g`;

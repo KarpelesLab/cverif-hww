@@ -250,7 +250,7 @@ address	size	name	status	group	detail	ct
 0x8011f34	396	ui_read_mnemonic_len	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x1008108, binary gives 0x140200 for r0=0x4ffbf7d6 r1=0xdcc5585e mem[0x1013bd5c]=0x00 mem[0x1013bd5d]=0x02 mem[0x1013bd5e]=0x14 mem[0x1013bd5f]=0x00 mem[0x20000160]=0x00 mem[0x200001a8]=0x70 mem[0x200001a8]=0x88 mem[0x200001a9]=0x02	
 0x80120c0	164	ui_read_mnemonic_verify	proved	0		
 0x8012164	164	ui_read_bip39	proved	0		
-0x8012208	468	ui_read_slip39	bounded	0	work limit; 2 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: memory at call #6 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0x7470040, binary gives 0x8000010	
+0x8012208	468	ui_read_slip39	bounded	0	work limit; 2 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: memory at call #6 to xTaskGenericNotify: 4-byte value stored at 0x200001f4: source gives 0xc10000c1, binary gives 0x400	
 0x80123dc	792	ui_backup_mnemonic	mismatch	0	memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x14, binary gives 0x0 for r0=0x56c407e2 r2=0xb0000006 stk0:1=0x1 mem[0x20000160]=0x00 mem[0x200001a8]=0x28 mem[0x200001a8]=0xf0 mem[0x200001a9]=0x25 mem[0x200001a9]=0x7e mem[0x200001aa]=0x80 mem[0x200001aa]=0xff mem[0x200001ab]=0x20	
 0x80126f4	68	ui_confirm_export_key	proved	0		
 0x8012738	60	ui_settings_brightness	proved	0		
@@ -323,7 +323,7 @@ address	size	name	status	group	detail	ct
 0x80157a8	42	quirc_begin	proved	0		
 0x80157d4	716	quirc_end	bounded	0	path limit; 0 paths proved; induction body-too-large: branch depth limit (step, cut at 0x801581e); joins no-join	
 0x8015aa0	320	quirc_extract	bounded	0	work limit; 2 paths proved; induction not-attempted: work limit reached first; joins no-cut-pair; calls compared first: argument 3 of call #3 to perspective_map: source gives 0x0, binary gives 0x1	
-0x8015be0	2772	quirc_decode	bounded	0	time limit; 4 paths proved; induction budget: work limit before any attempt; joins no-join; calls compared first: return value: source gives 0x40, binary gives 0x3	
+0x8015be0	2772	quirc_decode	bounded	0	time limit; work limit; 4 paths proved; induction budget: work limit before any attempt; joins no-join; calls compared first: return value: source gives 0x40, binary gives 0x3	
 0x80166b4	8	quirc_set_image	proved	0		
 0x80166bc	10	quirc_count	proved	0		
 0x80166c8	108	getAlignmentPatternPositions	proved	0		
@@ -573,8 +573,8 @@ address	size	name	status	group	detail	ct
 0x8024540	116	core_wait_event	proved	0		
 0x80245b4	500	core_usb_run	proved	0		
 0x80247a8	212	core_connect_wallet	bounded	0	work limit; 7 paths proved; induction budget: work limit while looking for a path through the loop; joins body-too-large; calls compared first: argument 1 of call #2 to ui_menu: source gives 0x80000, binary gives 0x7ffff	
-0x80249dc	608	core_openpgp_format_unix_time_utc	bounded	0	loop bound (40 branches per path); 403 paths proved; induction events: the binary returns where the source reaches a loop head (step, cut at 0x8024a1c 0x8024a22 0x8024a3c); joins no-cut-pair	
-0x8024c3c	144	core_openpgp_prepare_key	proved	0		
+0x80249dc	608	core_openpgp_format_unix_time_utc	proved	0		
+0x8024c3c	144	core_openpgp_prepare_key	bounded	0	path limit; 1073 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins body-too-large; calls compared first: argument 6 of call #3 to openpgp_v4_build_public_key_body: source gives 0x27dffffd, binary gives 0x4f	
 0x8024ccc	2304	core_openpgp_qr_run	bounded	0	path limit; 705 paths proved; induction body-too-large: branch depth limit (step, cut at 0x8024dc4 0x8024f16 0x8024dbc 0x8024db2); joins no-cut-pair	
 0x80255cc	40	core_openpgp_run	bounded	0	path limit; 705 paths proved; induction unsupported-shape: the binary writes its stack frame at a computed offset (step, cut at 0x80255d8); joins unsupported-shape	
 0x80255f4	84	multisig_session_open	proved	0		
@@ -591,7 +591,7 @@ address	size	name	status	group	detail	ct
 0x80260d0	64	core_btc_psbt_qr_run	proved	0		
 0x8026110	328	core_btc_sign_msg_run	proved	0		
 0x8026258	148	core_btc_sign_msg_qr_run	proved	0		
-0x80262ec	168	core_btc_usb_sign_psbt	bounded	0	work limit; 5 paths proved; induction budget: work limit before any attempt; joins budget; calls compared first: binary calls core_btc_psbt_run, which the source does not call at this point	
+0x80262ec	168	core_btc_usb_sign_psbt	mismatch	0	return value: source gives 0x4, binary gives 0x8 for r0=0x2000f5f6 r1=0x200804c0 ret0:memcpy=0x2008c171 mem[0x20000160]=0x00 mem[0x20000a14]=0x00 mem[0x20000a14]=0x39 mem[0x20000a15]=0x00 mem[0x20000a15]=0x00 mem[0x20000a16]=0x00 mem[0x20000a16]=0x01 mem[0x20000a17]=0x00	
 0x8026394	118	core_btc_read_signature	proved	0		
 0x802640c	52	core_btc_read_schnorr_signature	proved	0		
 0x8026440	16	_settings_match_settings	proved	0		
@@ -760,7 +760,7 @@ address	size	name	status	group	detail	ct
 0x802d704	2	HAL_PCDEx_LPM_Callback	proved	0		
 0x802d8b4	128	HAL_PKA_Init	proved	0		
 0x802d934	18	HAL_PKA_ModExp_GetResult	proved	0		
-0x802d948	100	HAL_PKA_ECDSASign_GetResult	bounded	0	work limit; 367 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0x802d708 0x802d714 0x802d74c 0x802d754); joins body-too-large; calls compared first: binary returns without calling PKA_Memcpy_u32_to_u8	
+0x802d948	100	HAL_PKA_ECDSASign_GetResult	bounded	0	work limit; 219 paths proved; induction events: the two sides arrive at different loops (base case, cut at 0x802d708 0x802d714 0x802d74c 0x802d754); joins body-too-large; calls compared first: binary returns without calling PKA_Memcpy_u32_to_u8	
 0x802d9ac	20	HAL_PKA_ECDSAVerif_IsValidSignature	proved	0		
 0x802d9c0	20	HAL_PKA_PointCheck_IsOnCurve	proved	0		
 0x802d9d4	60	HAL_PKA_ECCMul_GetResult	proved	0		

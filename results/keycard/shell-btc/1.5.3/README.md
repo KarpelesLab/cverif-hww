@@ -1,25 +1,26 @@
 # keycard/shell-btc 1.5.3
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 834 proved, 161 bounded, 5 mismatch, 19 inconclusive, 5 unsupported |
-| code bytes proved | 131240 of 193075 (68.0%) |
-| source statements and branches proved | 15391 of 20502 (75.1%) |
+| functions | 834 proved, 160 bounded, 6 mismatch, 19 inconclusive, 5 unsupported |
+| code bytes proved | 131128 of 193075 (67.9%) |
+| source statements and branches proved | 15366 of 20502 (74.9%) |
 | initialised data | 215 objects compared, 1 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 2 cverif-false-alarm, 3 unspecified-behaviour.
+Verdicts: 3 cverif-false-alarm, 3 unspecified-behaviour.
 
 - `random_sampler_init` at 0x800b478: memory at return: 8-byte value stored at (8*r0 + r1 - 16): source gives 0x3fea2e8ba2e8ba2f, binary gives 0x3fea2e8ba2e8ba30 for r0=0x3 r1=0x7ff0 r2=0x80008000 mem[0x20000160]=0x00 (**cverif-false-alarm**, fm-reciprocal)
 - `ui_read_mnemonic_len` at 0x8011f34: memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x1008108, binary gives 0x140200 for r0=0x4ffbf7d6 r1=0xdcc5585e mem[0x1013bd5c]=0x00 mem[0x1013bd5d]=0x02 mem[0x1013bd5e]=0x14 mem[0x1013bd5f]=0x00 mem[0x20000160]=0x00 mem[0x200001a8]=0x70 mem[0x200001a8]=0x88 mem[0x200001a9]=0x02 (**unspecified-behaviour**, i18n-const-cached)
 - `ui_backup_mnemonic` at 0x80123dc: memory at call #13 to ulSetInterruptMask: 4-byte value stored at 0x200001f4: source gives 0x14, binary gives 0x0 for r0=0x56c407e2 r2=0xb0000006 stk0:1=0x1 mem[0x20000160]=0x00 mem[0x200001a8]=0x28 mem[0x200001a8]=0xf0 mem[0x200001a9]=0x25 mem[0x200001a9]=0x7e mem[0x200001aa]=0x80 mem[0x200001aa]=0xff mem[0x200001ab]=0x20 (**unspecified-behaviour**, i18n-const-cached)
+- `core_btc_usb_sign_psbt` at 0x80262ec: return value: source gives 0x4, binary gives 0x8 for r0=0x2000f5f6 r1=0x200804c0 ret0:memcpy=0x2008c171 mem[0x20000160]=0x00 mem[0x20000a14]=0x00 mem[0x20000a14]=0x39 mem[0x20000a15]=0x00 mem[0x20000a15]=0x00 mem[0x20000a16]=0x00 mem[0x20000a16]=0x01 mem[0x20000a17]=0x00 (**cverif-false-alarm**, memcpy-dest-clobber)
 - `updater_usb_db_upgrade` at 0x8026b40: argument 2 of call #3 to ui_info: source gives 0x8, binary gives 0x100004 for r0=0x2007c33c ret0:memcpy=0x2007c138 mem[0xa20]=0x04 mem[0xa21]=0x00 mem[0xa22]=0x10 mem[0xa23]=0x00 mem[0x17d4f8]=0x08 mem[0x17d4f9]=0x00 mem[0x17d4fa]=0x00 mem[0x17d4fb]=0x00 (**unspecified-behaviour**, i18n-const-cached)
 - `HAL_DCMI_FrameEventCallback` at 0x80354d0: binary omits the source's 4-byte read of the volatile object at mem0.32[r0] (**cverif-false-alarm**, static-array-param-alias)
 
