@@ -41,7 +41,7 @@
    "severity": "info",
    "confidence": "high",
    "title": "cverif 0.1.10, one run with each unit's flags: 0.1.8's false alarms gone, lv_label.c and the FMC driver read",
-   "summary": "The 0.1.10 run is one cverif run over the 529 units with `--compile-commands` (each unit with its own flags; 0.1.8 also ran them in one flag group), `--cpu cortex-m7`, 3-hour deadline. 4684 functions proved (4549 with 0.1.8), 73.2% of the counted code bytes (71.6%), 63.5% of the C source's statements and branches (61.1%), 40321 initialised-data objects compared (40305), one reported (`frozen-content-outside-image`, unchanged); 18 mismatches (25), 142 constant-time violations (137), 579 `BOUNDED` (660), 10 `INCONCLUSIVE` (17), 18 `UNSUPPORTED` (30). **No unit is skipped**: LVGL's `lv_label.c` (a UTF-8 byte-order mark, KarpelesLab/cverif#103) and `stm32h7xx_ll_fmc.c` (an `#if` inside a macro's arguments, #100), skipped by 0.1.8, are read: 18 `lv_label_*` functions proved, 5 `BOUNDED`, the four `FMC_SDRAM_*` functions proved (`skipped-bom` is gone). 0.1.8's false-alarm mismatches are gone: `shamir_interpolate` (`memset` calls paired wrong next to VLAs, #87) is `BOUNDED`; `mp_math_isnan`/`complex_print` (`isnan`, #86) are proved; `zbar_scan_y`/`qr_ihypot` (`abs` in a `-ffreestanding` unit, #88) are `BOUNDED`; `f_gif_seek` (#16), `zbar_decoder_set_config` (`&p->m` wrapping round to NULL, #85) and `MemManage_Handler` (the literal pool after an assembly function's last `bl`, #96) are proved; `lv_gradient_calculate` (128 stops in a 2-element array) is `BOUNDED`. The ten `mp_to_ptr` mismatches, with 0.1.8 a read past `mp_buffer_info_t` (undefined behaviour), are now a different report, a `memcpy` call left unmatched after an indirect call (a cverif regression since 0.1.9, reproduced and filed as KarpelesLab/cverif#123; `mp-to-ptr-overread`). The 18 mismatches: 14 cverif false alarms, 2 needing undefined behaviour (`click-area-alias`, `stack-depth-check`), 2 real differences (`naked-canary`, unchanged). Two functions on which 0.1.8 stopped with an internal error (ill-formed store), `mp_lv_anim_timeline_get_reverse` and `mp_funcptr_close_cb`, are now mismatches of the `mp_to_ptr` kind (`mp-to-ptr-overread`); the internal error's other victims are proved (`USBD_StdDevReq`, `lv_fs_dir_open`, `lv_txt_utf8_prev`) or `BOUNDED` (`lv_fs_open`). Unsupported with 0.1.8, now verified: the MicroPython float functions (`__builtin_isinf_sign`, `__builtin_isfinite`, `__builtin_signbitf`, `__builtin_inff`, #86: `mp_math_isfinite`, `mp_math_isinf`, `math_generic_1`/`_2`, `float_unary_op`, `mp_obj_float_binary_op` proved, `mp_format_float`, `mp_parse_num_decimal` `BOUNDED`), `time_gmtime2000`, `_zbar_symbol_set_create` and `_zbar_qr_create` (an object used in its own initializer, #89; `zbar_scan_image` `BOUNDED`), and `mini_vsnprintf` (a GNU nested function, #101; now a constant-time violation, `ct-coarse-memory`). Still `UNSUPPORTED` (18): `nlr_push`/`nlr_jump` (naked functions with C statements), `mp_execute_bytecode` (computed gotos), `scp11_get_mutual_auth_data` (a local's address escapes), the ten fonts' `__user_font_getdata` (the static `res` not located), `secp256k1_rfc6979_hmac_sha256_generate` (a `.constprop` clone whose interface was not determined in time), `lv_style_prop_get_default` (a returned local the source never writes), `cm_backtrace_firmware_info` (`print_info` not located; `BOUNDED` with 0.1.8), and `se04_get_version`: `se_thd89.c` has eight functions with a `static char version[16]`, and the link keeps only this one (`version.15`); #99, fixed in 0.1.9, binds each function to its own copy when they are all in the image, but not when the others were discarded by `--gc-sections` (reproduced in 20 lines, filed as KarpelesLab/cverif#122). Constant time: every violation of a claim is now listed, not only the first (#104), so a function's list may contain several classes; each is triaged, and a function is listed under the finding of its first violation (a long function's list may still be cut short, #111). A `static` function of a header several units include is checked for its callers' secrets (#78, fixed): `ct-byte-helpers` is gone (`expand_raw256_modm` and `contract256_modm` are proved constant time; `expand256_modm` lists `barrett_reduce256_modm`'s multiplies, `ct-umull-m7`; `ed25519_sign_ext_keccak` Keccak's block position, `ct-coarse-memory`). `ct-chacha-counter` is gone: `ECRYPT_encrypt_bytes` and `rfc7539_init` are `BOUNDED` (constant time on the explored paths), as are libsecp256k1's `secp256k1_modinv32`, `_update_de_30` and `secp256k1_fe_inv` (listed under `ct-umull-m7` with 0.1.8); `se_transmit_mac` and `HAL_DMA2D_Init` are proved constant time. New, with callees followed further: the rejection sampling of `generate_k_random` (`ct-randomness`), libsecp256k1's SHA-256, RFC 6979 and blinding helpers and the SE driver's error message (`ct-coarse-memory`), `secp256k1_callback_call` (`ct-explicit-bzero`), `secp256k1_gej_rescale` and `secp256k1_ec_pubkey_create_helper` (`ct-field-asm`), `uzlib_uncompress` (`ct-error-screen`) and `dwt_delay_ms` on `SystemCoreClock` (`ct-global-store`, KarpelesLab/cverif#114); the `zkp_*` public-key wrappers now list their key check first (`ct-key-range-check`), `secp256k1_xonly_pubkey_from_pubkey` a NULL passed in a register (`ct-path-constant`, #112), and `secp256k1_ec_pubkey_serialize` the public key's infinity test (`ct-libsecp-by-design`). No new timing leak: the two low-severity leaks (`ct-assert-branch`, `ct-aes-flash-tables`) are unchanged. #74 (a callee checked for its caller's secrets gets a pointer into secret memory as a secret value, and the whole pointee as secret) is present in 0.1.10; it was fixed after the release.",
+   "summary": "cverif 0.2.11 (2027-01-01): 4308 functions proved, 447 `BOUNDED`, 518 `INCONCLUSIVE`, 38 `UNSUPPORTED`, 16 mismatch(es) (`mod_trezorcrypto_secp256k1_multiply`, `mod_trezorcrypto_monero_xmr_derive_public_key`, `mod_trezorcrypto_shamir_interpolate`, `secp256k1_gej_double_var`, `SVC_Handler`, `PendSV_Handler`, `mp_find_frozen_module`, `mp_map_clear`, `mp_obj_print_helper`, `mp_obj_print_exception`, `mp_obj_equal_not_equal`, `mp_obj_slice_indices`, `vstr_clear`, `HAL_LPTIM_TimeOut_Start_IT`, `mini_vsnprintf`, `HAL_JPEG_InfoReadyCallback`); 79.7% of the counted code bytes, 77.6% of the C source's statements and branches; 40325 initialised-data objects compared, 0 reported. One run with a 16-hour deadline, finished in 7.9 hours with nothing cut (0.2.9 and 0.2.10 were cut at 16 hours: #267). Constant time: 130 violations (the spec now checks far more of the crypto); the AES key schedules' reports (`aes_encrypt_key192`/`256`, `aes_decrypt_key192`/`256`) are not triaged here, pending a decision on `ct-aes-flash-tables`. Before: The 0.1.10 run is one cverif run over the 529 units with `--compile-commands` (each unit with its own flags; 0.1.8 also ran them in one flag group), `--cpu cortex-m7`, 3-hour deadline. 4684 functions proved (4549 with 0.1.8), 73.2% of the counted code bytes (71.6%), 63.5% of the C source's statements and branches (61.1%), 40321 initialised-data objects compared (40305), one reported (`frozen-content-outside-image`, unchanged); 18 mismatches (25), 142 constant-time violations (137), 579 `BOUNDED` (660), 10 `INCONCLUSIVE` (17), 18 `UNSUPPORTED` (30). **No unit is skipped**: LVGL's `lv_label.c` (a UTF-8 byte-order mark, KarpelesLab/cverif#103) and `stm32h7xx_ll_fmc.c` (an `#if` inside a macro's arguments, #100), skipped by 0.1.8, are read: 18 `lv_label_*` functions proved, 5 `BOUNDED`, the four `FMC_SDRAM_*` functions proved (`skipped-bom` is gone). 0.1.8's false-alarm mismatches are gone: `shamir_interpolate` (`memset` calls paired wrong next to VLAs, #87) is `BOUNDED`; `mp_math_isnan`/`complex_print` (`isnan`, #86) are proved; `zbar_scan_y`/`qr_ihypot` (`abs` in a `-ffreestanding` unit, #88) are `BOUNDED`; `f_gif_seek` (#16), `zbar_decoder_set_config` (`&p->m` wrapping round to NULL, #85) and `MemManage_Handler` (the literal pool after an assembly function's last `bl`, #96) are proved; `lv_gradient_calculate` (128 stops in a 2-element array) is `BOUNDED`. The ten `mp_to_ptr` mismatches, with 0.1.8 a read past `mp_buffer_info_t` (undefined behaviour), are now a different report, a `memcpy` call left unmatched after an indirect call (a cverif regression since 0.1.9, reproduced and filed as KarpelesLab/cverif#123; `mp-to-ptr-overread`). The 18 mismatches: 14 cverif false alarms, 2 needing undefined behaviour (`click-area-alias`, `stack-depth-check`), 2 real differences (`naked-canary`, unchanged). Two functions on which 0.1.8 stopped with an internal error (ill-formed store), `mp_lv_anim_timeline_get_reverse` and `mp_funcptr_close_cb`, are now mismatches of the `mp_to_ptr` kind (`mp-to-ptr-overread`); the internal error's other victims are proved (`USBD_StdDevReq`, `lv_fs_dir_open`, `lv_txt_utf8_prev`) or `BOUNDED` (`lv_fs_open`). Unsupported with 0.1.8, now verified: the MicroPython float functions (`__builtin_isinf_sign`, `__builtin_isfinite`, `__builtin_signbitf`, `__builtin_inff`, #86: `mp_math_isfinite`, `mp_math_isinf`, `math_generic_1`/`_2`, `float_unary_op`, `mp_obj_float_binary_op` proved, `mp_format_float`, `mp_parse_num_decimal` `BOUNDED`), `time_gmtime2000`, `_zbar_symbol_set_create` and `_zbar_qr_create` (an object used in its own initializer, #89; `zbar_scan_image` `BOUNDED`), and `mini_vsnprintf` (a GNU nested function, #101; now a constant-time violation, `ct-coarse-memory`). Still `UNSUPPORTED` (18): `nlr_push`/`nlr_jump` (naked functions with C statements), `mp_execute_bytecode` (computed gotos), `scp11_get_mutual_auth_data` (a local's address escapes), the ten fonts' `__user_font_getdata` (the static `res` not located), `secp256k1_rfc6979_hmac_sha256_generate` (a `.constprop` clone whose interface was not determined in time), `lv_style_prop_get_default` (a returned local the source never writes), `cm_backtrace_firmware_info` (`print_info` not located; `BOUNDED` with 0.1.8), and `se04_get_version`: `se_thd89.c` has eight functions with a `static char version[16]`, and the link keeps only this one (`version.15`); #99, fixed in 0.1.9, binds each function to its own copy when they are all in the image, but not when the others were discarded by `--gc-sections` (reproduced in 20 lines, filed as KarpelesLab/cverif#122). Constant time: every violation of a claim is now listed, not only the first (#104), so a function's list may contain several classes; each is triaged, and a function is listed under the finding of its first violation (a long function's list may still be cut short, #111). A `static` function of a header several units include is checked for its callers' secrets (#78, fixed): `ct-byte-helpers` is gone (`expand_raw256_modm` and `contract256_modm` are proved constant time; `expand256_modm` lists `barrett_reduce256_modm`'s multiplies, `ct-umull-m7`; `ed25519_sign_ext_keccak` Keccak's block position, `ct-coarse-memory`). `ct-chacha-counter` is gone: `ECRYPT_encrypt_bytes` and `rfc7539_init` are `BOUNDED` (constant time on the explored paths), as are libsecp256k1's `secp256k1_modinv32`, `_update_de_30` and `secp256k1_fe_inv` (listed under `ct-umull-m7` with 0.1.8); `se_transmit_mac` and `HAL_DMA2D_Init` are proved constant time. New, with callees followed further: the rejection sampling of `generate_k_random` (`ct-randomness`), libsecp256k1's SHA-256, RFC 6979 and blinding helpers and the SE driver's error message (`ct-coarse-memory`), `secp256k1_callback_call` (`ct-explicit-bzero`), `secp256k1_gej_rescale` and `secp256k1_ec_pubkey_create_helper` (`ct-field-asm`), `uzlib_uncompress` (`ct-error-screen`) and `dwt_delay_ms` on `SystemCoreClock` (`ct-global-store`, KarpelesLab/cverif#114); the `zkp_*` public-key wrappers now list their key check first (`ct-key-range-check`), `secp256k1_xonly_pubkey_from_pubkey` a NULL passed in a register (`ct-path-constant`, #112), and `secp256k1_ec_pubkey_serialize` the public key's infinity test (`ct-libsecp-by-design`). No new timing leak: the two low-severity leaks (`ct-assert-branch`, `ct-aes-flash-tables`) are unchanged. #74 (a callee checked for its caller's secrets gets a pointer into secret memory as a secret value, and the whole pointee as secret) is present in 0.1.10; it was fixed after the release.",
    "cverif_issue": 122
   },
   {
@@ -64,7 +64,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "mp_to_ptr: the memcpy call after the buffer callback unmatched",
-   "summary": "`mp_to_ptr` (`lv_mpy.c:548`, called by the `mp_funcptr_*` and `mp_lv_*` wrappers of the LVGL bindings) passes `&buffer_info` to the object type's `get_buffer` callback (`mp_get_buffer`, an indirect call), checks the type and that `buffer_info.len == 4` and `typecode == BYTEARRAY_TYPECODE`, then `memcpy(&result, buffer_info.buf, sizeof(result))`, which GCC 12 compiles as a call (`ldr r1, [sp, #8]; add r0, sp, #4; bl memcpy` with `r2 = 4`, 0x8093fd8). With cverif 0.1.10 the twelve functions are reported \"binary calls memcpy where the source is calling <indirect call>\" (the wrapper's call of `lv_func_ptr`; `mp_to_ptr` itself: \"binary calls memcpy, which the source does not call at this point\"): the source side has no `memcpy` call there. The counterexamples (`--explain`, reproduced with `--only` on three of them) take the `memcpy` path with `buffer_info.buf` an ordinary address (0x20004cff, 0x400fba, 0x6fdf1c71) that overlaps nothing; the binary is the source's code, instruction for instruction. Reproduced in 20 lines: a 4-byte `memcpy` GCC emits as a call, whose source pointer an unfollowed callee (an indirect call, or a function without source) wrote, is unmatched with 0.1.9, 0.1.10 and 0.1.11, and proved by 0.1.8 (`PROVED (modulo memcpy)`, also with 0.1.10 when the callee is followed); filed as KarpelesLab/cverif#123. `mp_lv_anim_timeline_get_reverse` and `mp_funcptr_close_cb` stopped 0.1.8 with an internal error (ill-formed store, KarpelesLab/cverif#71's kind) and are reported the same way. With 0.1.8 the ten others were a different report: the callback set `buffer_info.buf` to `&buffer_info + 9..11`, so the 4-byte copy read past the 12-byte `buffer_info` into whatever the frame holds next, which differs between the source's layout and the binary's (undefined behaviour: no buffer-protocol implementation points `buf` into the caller's own `mp_buffer_info_t`); 0.1.10 no longer reports that one.",
+   "summary": "`mp_to_ptr` (`lv_mpy.c:548`, called by the `mp_funcptr_*` and `mp_lv_*` wrappers of the LVGL bindings) passes `&buffer_info` to the object type's `get_buffer` callback (`mp_get_buffer`, an indirect call), checks the type and that `buffer_info.len == 4` and `typecode == BYTEARRAY_TYPECODE`, then `memcpy(&result, buffer_info.buf, sizeof(result))`, which GCC 12 compiles as a call (`ldr r1, [sp, #8]; add r0, sp, #4; bl memcpy` with `r2 = 4`, 0x8093fd8). With cverif 0.1.10 the twelve functions are reported \"binary calls memcpy where the source is calling <indirect call>\" (the wrapper's call of `lv_func_ptr`; `mp_to_ptr` itself: \"binary calls memcpy, which the source does not call at this point\"): the source side has no `memcpy` call there. The counterexamples (`--explain`, reproduced with `--only` on three of them) take the `memcpy` path with `buffer_info.buf` an ordinary address (0x20004cff, 0x400fba, 0x6fdf1c71) that overlaps nothing; the binary is the source's code, instruction for instruction. Reproduced in 20 lines: a 4-byte `memcpy` GCC emits as a call, whose source pointer an unfollowed callee (an indirect call, or a function without source) wrote, is unmatched with 0.1.9, 0.1.10 and 0.1.11, and proved by 0.1.8 (`PROVED (modulo memcpy)`, also with 0.1.10 when the callee is followed); filed as KarpelesLab/cverif#123. `mp_lv_anim_timeline_get_reverse` and `mp_funcptr_close_cb` stopped 0.1.8 with an internal error (ill-formed store, KarpelesLab/cverif#71's kind) and are reported the same way. With 0.1.8 the ten others were a different report: the callback set `buffer_info.buf` to `&buffer_info + 9..11`, so the 4-byte copy read past the 12-byte `buffer_info` into whatever the frame holds next, which differs between the source's layout and the binary's (undefined behaviour: no buffer-protocol implementation points `buf` into the caller's own `mp_buffer_info_t`); 0.1.10 no longer reports that one. With cverif 0.2.11 no longer reported (`mp_to_ptr`, `mp_funcptr_wait_cb`, `mp_funcptr_wait_for_finish`, `mp_funcptr_lv_timer_cb_t`, `mp_lv_img_cache_invalidate_src`, `mp_funcptr_lv_async_cb_t`, `mp_funcptr_lv_group_focus_cb_t`, `mp_funcptr_comment`, `mp_lv_anim_timeline_del`, `mp_funcptr_constructor_cb`, `mp_lv_anim_timeline_get_reverse`, `mp_funcptr_close_cb`: inconclusive).",
    "functions": [
     "mp_to_ptr",
     "mp_funcptr_wait_cb",
@@ -101,7 +101,7 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "lv_obj_get_click_area: the output area placed over the object's spec_attr pointer",
-   "summary": "`lv_obj_get_click_area` (`lv_obj_pos.c:936`) copies `obj->coords` into `*area` (four `lv_coord_t` stores, `lv_area_copy`) and then reads `obj->spec_attr`. The counterexample places `area` over `obj` so that the stores overwrite `obj->spec_attr` (offset 8; `obj = 0x88000028`, `area = 0x8800002e`); the source then reads the modified pointer, while the binary loaded `spec_attr` before the stores (`ldr r3, [r0, #8]`, 0x80e4674). Writing an `int16_t` over an object of pointer type is undefined (C11 6.5p7), which GCC relies on, and every caller passes a local `lv_area_t`. The same with 0.1.10; `BOUNDED` with 0.1.5.",
+   "summary": "`lv_obj_get_click_area` (`lv_obj_pos.c:936`) copies `obj->coords` into `*area` (four `lv_coord_t` stores, `lv_area_copy`) and then reads `obj->spec_attr`. The counterexample places `area` over `obj` so that the stores overwrite `obj->spec_attr` (offset 8; `obj = 0x88000028`, `area = 0x8800002e`); the source then reads the modified pointer, while the binary loaded `spec_attr` before the stores (`ldr r3, [r0, #8]`, 0x80e4674). Writing an `int16_t` over an object of pointer type is undefined (C11 6.5p7), which GCC relies on, and every caller passes a local `lv_area_t`. The same with 0.1.10; `BOUNDED` with 0.1.5. With cverif 0.2.11 no longer reported (`lv_obj_get_click_area`: proved).",
    "functions": [
     "lv_obj_get_click_area"
    ]
@@ -125,9 +125,103 @@
    "verdict": "unspecified-behaviour",
    "confidence": "high",
    "title": "mp_stack_check: stack depth measured from a local's address",
-   "summary": "`mp_stack_usage` (`stackctrl.c:39`) returns `stack_top - (char *)&stack_dummy`, the distance to a local's address, which depends on how the compiler lays out the frame (the binary's `sp0 + 16` against the source's `&stack_dummy`); at the limit the two raise the stack-overflow error at slightly different depths (`binary returns without calling nlr_jump`). Subtracting pointers to different objects is undefined; MicroPython relies on it on purpose. The same with 0.1.5 and 0.1.10.",
+   "summary": "`mp_stack_usage` (`stackctrl.c:39`) returns `stack_top - (char *)&stack_dummy`, the distance to a local's address, which depends on how the compiler lays out the frame (the binary's `sp0 + 16` against the source's `&stack_dummy`); at the limit the two raise the stack-overflow error at slightly different depths (`binary returns without calling nlr_jump`). Subtracting pointers to different objects is undefined; MicroPython relies on it on purpose. The same with 0.1.5 and 0.1.10. With cverif 0.2.11 no longer reported (`mp_stack_check`: proved).",
    "functions": [
     "mp_stack_check"
+   ]
+  },
+  {
+   "id": "stack-guard-object",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "The stack guard taken to be rewritten through a pointer or across callees",
+   "summary": "New with cverif 0.2.11 (the image's `__stack_chk_guard` is a C object at `0x2000a04c`): each is reported at the call of `__stack_chk_fail`, on a path where the guard differs before and after. `mini_vsnprintf` (`embed/trezorhal/mini_printf.c:133-187`): the counterexample places the caller's `buffer` at `0x2000a04b`, over the guard, so the formatted bytes rewrite it. `mp_obj_slice_indices` (`py/objslice.c`, `mp_obj_get_int` inlined): the guard changes across the calls before the epilogue. `mp_map_clear` and `vstr_clear` (`py/map.c:107`, `py/vstr.c:75`, with `gc_free` inlined): the store into the GC allocation table goes through `MP_STATE_MEM(gc_alloc_table_start)`, left unconstrained (`mp_state_ctx+0x720`), which the counterexample points where the store can reach the guard. No object the program can reach contains the guard. The pattern of KarpelesLab/cverif#272 (Trezor One, KeepKey, BitBox02 `_on_event`). Not reduced for these.",
+   "functions": [
+    "mini_vsnprintf",
+    "mp_obj_slice_indices",
+    "mp_map_clear",
+    "vstr_clear"
+   ],
+   "cverif_issue": 272
+  },
+  {
+   "id": "indirect-incompatible-target",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "medium",
+   "title": "mp_print_t's function pointer taken to be a function of another type",
+   "summary": "New with cverif 0.2.11: `mp_obj_print_helper` and `mp_obj_print_exception` (`py/obj.c`, `py/objexcept.c`) print through `print->print_strn`, of type `void (*)(void *data, const char *str, size_t len)`. The counterexample sets it to `emmc_fs_dbgex_set` (`embed/emmc_wrapper/emmc_fs.c:12`, `void (const char *msg)`), follows that function in the binary (\"binary calls strncpy where the source divides ... at emmc_fs_dbgex_set+0x2a\"), and the source side goes elsewhere. No `mp_print_t` is set to that function, and a call through an incompatible function type is undefined (C11 6.3.2.3p8). A small reduction (a struct with such a pointer and an unrelated function of another type in the image) is proved; not reduced.",
+   "functions": [
+    "mp_obj_print_helper",
+    "mp_obj_print_exception"
+   ]
+  },
+  {
+   "id": "jpeg-info-uninit",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "unspecified-behaviour",
+   "confidence": "high",
+   "title": "HAL_JPEG_InfoReadyCallback reads info that HAL_JPEG_GetInfo did not fill, for a NULL handle",
+   "summary": "New with cverif 0.2.11: `HAL_JPEG_InfoReadyCallback` (`embed/.../jpeg_dma.c:250`) declares `JPEG_ConfTypeDef info;`, calls `HAL_JPEG_GetInfo(hjpeg, &info)` without checking its result, then compares `info.ImageWidth`/`info.ImageHeight` with the display size and may set `Jpeg_HWDecodingError`. cverif's path is `hjpeg == NULL` (`stm32h7xx_hal_jpeg.c:1291`: `HAL_JPEG_GetInfo` returns `HAL_ERROR` before writing `info`), so both comparisons read the uninitialised local (\"uninit(*(u32 *)(&info + 12))\"), and the binary and the source may take different branches (\"binary omits the source's 4-byte write to the volatile object at 0x2001091c\"). The HAL calls this callback only from `JPEG_Process` with its own, non-NULL handle, so the path does not occur; the code does not check `HAL_JPEG_GetInfo`'s result, a latent weakness only.",
+   "functions": [
+    "HAL_JPEG_InfoReadyCallback"
+   ]
+  },
+  {
+   "id": "pure-call-merged",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 305,
+   "title": "Repeated calls to a read-only function merged on the source side only",
+   "summary": "A regression with cverif 0.2.11 (proved with 0.1.10): in `mp_obj_equal_not_equal` (`py/obj.c`), with `o1 == o2`, an object whose type has `MP_TYPE_FLAG_EQ_NOT_REFLEXIVE`, and no `binary_op`, the C code calls `mp_obj_get_type` three times (line 212, then line 249 on each pass of the loop), and so does the binary (0x80bcd66, then 0x80bcdc4 twice). cverif's source side tests pass 0's `binary_op` on the first call's result (path condition 7 at obj.c:252), so it merged two of the calls, and it reports the binary's third call as extra at obj.c:283. `mp_obj_get_type` only reads the object header, so the number of calls is not observable. The counterexample also gives the same argument two different types with no store between the calls.",
+   "functions": [
+    "mp_obj_equal_not_equal"
+   ]
+  },
+  {
+   "id": "callee-no-store-kept",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 306,
+   "title": "A field GCC keeps in a register across a same-file callee that stores nothing",
+   "summary": "New with cverif 0.2.11 (`BOUNDED` with 0.1.10). `HAL_LPTIM_TimeOut_Start_IT` (STM32H7 HAL) loads `hlptim->Instance` once (0x80dc38a) and clears `ICR` through it after the static `LPTIM_WaitForFlag`, which only reads `SystemCoreClock` and the volatile `ISR`; cverif lets the call change `hlptim->Instance`, so the source writes the register at another address. `mod_trezorcrypto_monero_xmr_derive_public_key` loads `args[1]` once (0x806924a) and uses it after `assert_ge25519(args[3])`, which stores nothing and otherwise calls the noreturn `mp_raise_TypeError`, and after `mp_obj_get_int(args[2])`, which may be evaluated after the `args[1]` operand because C leaves argument order unspecified (as KarpelesLab/cverif#98 for a global). cverif reads `args[1]` after the last call, so the binary's value is left unrelated and its alignment is not assumed (\"binary traps ... not a multiple of 4\").",
+   "functions": [
+    "HAL_LPTIM_TimeOut_Start_IT",
+    "mod_trezorcrypto_monero_xmr_derive_public_key"
+   ]
+  },
+  {
+   "id": "shared-stack-slot",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 307,
+   "title": "A stack slot reused by a later local is named after the earlier, escaped one",
+   "summary": "New with cverif 0.2.11 (`BOUNDED` with 0.1.10). In `mod_trezorcrypto_shamir_interpolate`, GCC puts the loop's `mp_buffer_info_t value`, whose address goes to `mp_get_buffer_raise`, and the later `vstr_t vstr` at the same slot (`sp+20`). The source keeps `vstr.alloc` as `vstr_init_len` left it across `shamir_interpolate`, which is given only `vstr.buf`. On the binary side the slot is named after `value`, so that call is taken to change it, and the two sides differ on `vstr` at `mp_obj_new_str_from_vstr`. `value`'s lifetime ended before `vstr`'s began.",
+   "functions": [
+    "mod_trezorcrypto_shamir_interpolate"
+   ]
+  },
+  {
+   "id": "local-unescaped-alias",
+   "kind": "mismatch-triage",
+   "severity": "info",
+   "verdict": "cverif-false-alarm",
+   "confidence": "high",
+   "cverif_issue": 308,
+   "title": "A pointer from a callee taken to equal a local whose address has not escaped",
+   "summary": "`mod_trezorcrypto_secp256k1_multiply` was `BOUNDED` with 0.1.10, MISMATCH with 0.2.10 and 0.2.11, and INCONCLUSIVE at the time limit when re-run alone. The binary calls `memcpy(pubkey, pk.buf, 65)` at 0x80658a8; the source side skips it and reports \"binary calls memcpy where the source is calling strcmp\" (in the followed `se_get_shared_key`, se_thd89.c:2134). Its assumption allows `pk.buf == &pubkey`, which makes the copy a no-op. But `pk.buf` is the value `vstr_init_len` may have stored into the escaped `pk`, and `pubkey`'s address has not escaped on this path, so no callee can produce that pointer.",
+   "functions": [
+    "mod_trezorcrypto_secp256k1_multiply"
    ]
   },
   {
@@ -172,7 +266,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "medium",
    "title": "32x32->64 multiplies of secret limbs on the Cortex-M7",
-   "summary": "With `--cpu cortex-m7` (passed by the pipeline since 0.1.8) cverif reports `umull`/`smull` with secret operands: \"on the Cortex-M7 it takes a number of cycles that nothing documents as fixed\". Arm publishes no cycle table for the Cortex-M7; its multiplier is a pipelined fixed-latency unit with no early termination on small operands (unlike the Cortex-M3's), and on that common understanding these are not timing leaks, but it rests on no document (confidence medium; the same classification as with 0.1.5, when only `mul256_modm` was reported). The functions: trezor-crypto's bignum (`bn_fast_mod`, `bignum.c:759`, behind `bn_mult_k`, `bn_addmod`, `point_add`, `point_jacobian_double`; `bn_multiply_reduce_step`, `:617`, behind `bn_multiply_reduce`), and curve25519/ed25519-donna (`curve25519_mul`, `_square`, `_recip` and the `ge25519_*` point operations, `curve25519_scalarmult_basepoint`, `ed25519_publickey(_ext, _keccak)`; `mul256_modm`, `barrett_reduce256_modm`, behind `expand256_modm`, which with 0.1.8 reported its byte helpers, KarpelesLab/cverif#78, fixed). libsecp256k1's constant-time modular inverse (`secp256k1_modinv32_update_de_30`'s `smull`, `modinv32_impl.h:351`, behind `secp256k1_modinv32` and `secp256k1_fe_inv`), listed with 0.1.8, is `BOUNDED` with 0.1.10 (constant time on the explored paths).",
+   "summary": "With `--cpu cortex-m7` (passed by the pipeline since 0.1.8) cverif reports `umull`/`smull` with secret operands: \"on the Cortex-M7 it takes a number of cycles that nothing documents as fixed\". Arm publishes no cycle table for the Cortex-M7; its multiplier is a pipelined fixed-latency unit with no early termination on small operands (unlike the Cortex-M3's), and on that common understanding these are not timing leaks, but it rests on no document (confidence medium; the same classification as with 0.1.5, when only `mul256_modm` was reported). The functions: trezor-crypto's bignum (`bn_fast_mod`, `bignum.c:759`, behind `bn_mult_k`, `bn_addmod`, `point_add`, `point_jacobian_double`; `bn_multiply_reduce_step`, `:617`, behind `bn_multiply_reduce`), and curve25519/ed25519-donna (`curve25519_mul`, `_square`, `_recip` and the `ge25519_*` point operations, `curve25519_scalarmult_basepoint`, `ed25519_publickey(_ext, _keccak)`; `mul256_modm`, `barrett_reduce256_modm`, behind `expand256_modm`, which with 0.1.8 reported its byte helpers, KarpelesLab/cverif#78, fixed). libsecp256k1's constant-time modular inverse (`secp256k1_modinv32_update_de_30`'s `smull`, `modinv32_impl.h:351`, behind `secp256k1_modinv32` and `secp256k1_fe_inv`), listed with 0.1.8, is `BOUNDED` with 0.1.10 (constant time on the explored paths). With cverif 0.2.11 also `curve25519_square_times` (`umull r2, r1, r3, r9` at `+0x52`) and its caller `curve25519_pow_two5mtwo0_two250mtwo0`, the same multiplies.",
    "functions": [
     "bn_multiply_reduce_step",
     "bn_multiply_reduce",
@@ -198,7 +292,9 @@
     "curve25519_scalarmult_basepoint",
     "barrett_reduce256_modm",
     "mul256_modm",
-    "expand256_modm"
+    "expand256_modm",
+    "curve25519_square_times",
+    "curve25519_pow_two5mtwo0_two250mtwo0"
    ]
   },
   {
@@ -326,7 +422,7 @@
    "verdict": "cverif-false-alarm",
    "confidence": "high",
    "title": "The wipe-code screen, checked for the PIN",
-   "summary": "`se_verifyPin_ex` calls `error_reset(\"You have entered the\", \"wipe code. All private\", \"data has been erased.\", NULL)` (`se_thd89.c:1203`) when the SE answers 0x6f80 (wipe code entered), so cverif checks `error_reset` and the whole display path for the PIN's secrets: `display_orientation`, `display_backlight`, `display_printf`/`display_print`/`display_text*`/`get_glyph`, `display_image` with its TOIF decompression (`uzlib`/`tinf_*`), the frame buffer and LTDC/DMA2D HAL calls. Every branch and index reported is on a display global (`DISPLAY_ORIENTATION`, `DISPLAY_BACKLIGHT`, `DISPLAY_OFFSET`, `lcd_window`, `hlcd_ltdc`, `g_layer2_initialized`, the print cursor `row`), a HAL handle's state, a constant message, or the compressed warning icon, which cverif takes as secret because `se_transmit_mac_ex`, given the PIN, may have written any memory (KarpelesLab/cverif#74, effect 2). No PIN byte reaches this path; its timing reveals only that the wipe code was entered, which the screen shows. With 0.1.5, `error_reset` alone was reported (the call to `svc_reset_system`), KarpelesLab/cverif#28. With 0.1.10, every violation listed: the same display globals, HAL handle fields and the icon's compressed stream (`uzlib_uncompress`, `tinflate.c:408-558`: the decompressor's state `d->btype`, `d->bfinal`, `d->curlen`, reported on its own for the first time); `HAL_DMA2D_Init` is proved constant time.",
+   "summary": "`se_verifyPin_ex` calls `error_reset(\"You have entered the\", \"wipe code. All private\", \"data has been erased.\", NULL)` (`se_thd89.c:1203`) when the SE answers 0x6f80 (wipe code entered), so cverif checks `error_reset` and the whole display path for the PIN's secrets: `display_orientation`, `display_backlight`, `display_printf`/`display_print`/`display_text*`/`get_glyph`, `display_image` with its TOIF decompression (`uzlib`/`tinf_*`), the frame buffer and LTDC/DMA2D HAL calls. Every branch and index reported is on a display global (`DISPLAY_ORIENTATION`, `DISPLAY_BACKLIGHT`, `DISPLAY_OFFSET`, `lcd_window`, `hlcd_ltdc`, `g_layer2_initialized`, the print cursor `row`), a HAL handle's state, a constant message, or the compressed warning icon, which cverif takes as secret because `se_transmit_mac_ex`, given the PIN, may have written any memory (KarpelesLab/cverif#74, effect 2). No PIN byte reaches this path; its timing reveals only that the wipe code was entered, which the screen shows. With 0.1.5, `error_reset` alone was reported (the call to `svc_reset_system`), KarpelesLab/cverif#28. With 0.1.10, every violation listed: the same display globals, HAL handle fields and the icon's compressed stream (`uzlib_uncompress`, `tinflate.c:408-558`: the decompressor's state `d->btype`, `d->bfinal`, `d->curlen`, reported on its own for the first time); `HAL_DMA2D_Init` is proved constant time. With cverif 0.2.11 also `set_color_table` (`display.c`, `interpolate_color` inlined: `udiv` on the background colour the display path is given).",
    "functions": [
     "error_reset",
     "display_orientation",
@@ -357,7 +453,8 @@
     "LTDC_SetConfig",
     "HAL_LTDC_ConfigLayer",
     "HAL_LTDC_SetAlpha",
-    "uzlib_uncompress"
+    "uzlib_uncompress",
+    "set_color_table"
    ],
    "cverif_issue": 74
   },
@@ -385,12 +482,13 @@
    "verdict": "declassified-by-design",
    "confidence": "high",
    "title": "libsecp256k1's variable-time code on public keys",
-   "summary": "`secp256k1_fe_normalize_var` (`field_10x26_impl.h:185`) is reached from `secp256k1_ec_pubkey_serialize` on the public key; `secp256k1_ec_pubkey_serialize` itself tests whether the public key it serialises is the point at infinity (`secp256k1_eckey_pubkey_serialize`, `eckey_impl.h:38`; listed with 0.1.8 under `ct-explicit-bzero` for its `ARG_CHECK`, with 0.1.10 this comes first); `secp256k1_pubkey_load` checks the public point's X for zero (`secp256k1.c:233`); `secp256k1_extrakeys_ge_even_y` branches on the parity of the public key's Y (`extrakeys/main_impl.h:92`). All on public data, by libsecp256k1's design.",
+   "summary": "`secp256k1_fe_normalize_var` (`field_10x26_impl.h:185`) is reached from `secp256k1_ec_pubkey_serialize` on the public key; `secp256k1_ec_pubkey_serialize` itself tests whether the public key it serialises is the point at infinity (`secp256k1_eckey_pubkey_serialize`, `eckey_impl.h:38`; listed with 0.1.8 under `ct-explicit-bzero` for its `ARG_CHECK`, with 0.1.10 this comes first); `secp256k1_pubkey_load` checks the public point's X for zero (`secp256k1.c:233`); `secp256k1_extrakeys_ge_even_y` branches on the parity of the public key's Y (`extrakeys/main_impl.h:92`). All on public data, by libsecp256k1's design. With cverif 0.2.11 also `secp256k1_pubkey_save` (`secp256k1.c`), which normalises and stores the public point (`secp256k1_fe_normalize`, \"not checked as constant time for that\").",
    "functions": [
     "secp256k1_fe_normalize_var",
     "secp256k1_pubkey_load",
     "secp256k1_extrakeys_ge_even_y",
-    "secp256k1_ec_pubkey_serialize"
+    "secp256k1_ec_pubkey_serialize",
+    "secp256k1_pubkey_save"
    ]
   },
   {
@@ -412,8 +510,23 @@
    "severity": "low",
    "confidence": "medium",
    "title": "AES table lookups in flash behind the enabled D-cache (by inspection)",
-   "summary": "Gladman's table-based AES (`aescrypt.c`, `aeskey.c`) indexes its 4 KB tables (`t_fn`, `t_fl`, `t_in`, `t_il`, `t_im`: 20 KB at `0x0814a770`, in internal flash) with key and state bytes, and the firmware enables the Cortex-M7's 16 KB data cache (`SCB_EnableDCache`, `trezorhal/flash.c:122`), so a lookup's latency may depend on whether its line is cached. The SE channel (`se_thd89.c:144`, `:187`) encrypts with these lookups under the session key, and its payload carries the PIN and passphrase. cverif does not report it: with 0.1.8 `aes_encrypt` was flagged first for the round-count branch (`ct-aes-encrypt-length`); with 0.1.10, which lists every violation of a function, `aes_encrypt` and `aes_decrypt` (3392 and 3576 bytes) still list only that branch (a long function's list stops early, KarpelesLab/cverif#111, fixed after 0.1.10), and the key expansions `aes_encrypt_key128`/`aes_decrypt_key128` are `BOUNDED` (work limit, no path proved). This is from the disassembly and the source. Same class as the Trezor One, KeepKey and Trezor Safe 5/7 AES findings. Low severity: a few cycles per lookup, local timing only; not measured. (The Pro bootloader's tables are in DTCM, which is not cached.)",
+   "summary": "Gladman's table-based AES (`aescrypt.c`, `aeskey.c`) indexes its 4 KB tables (`t_fn`, `t_fl`, `t_in`, `t_il`, `t_im`: 20 KB at `0x0814a770`, in internal flash) with key and state bytes, and the firmware enables the Cortex-M7's 16 KB data cache (`SCB_EnableDCache`, `trezorhal/flash.c:122`), so a lookup's latency may depend on whether its line is cached. The SE channel (`se_thd89.c:144`, `:187`) encrypts with these lookups under the session key, and its payload carries the PIN and passphrase. cverif does not report it: with 0.1.8 `aes_encrypt` was flagged first for the round-count branch (`ct-aes-encrypt-length`); with 0.1.10, which lists every violation of a function, `aes_encrypt` and `aes_decrypt` (3392 and 3576 bytes) still list only that branch (a long function's list stops early, KarpelesLab/cverif#111, fixed after 0.1.10), and the key expansions `aes_encrypt_key128`/`aes_decrypt_key128` are `BOUNDED` (work limit, no path proved). This is from the disassembly and the source. Same class as the Trezor One, KeepKey and Trezor Safe 5/7 AES findings. Low severity: a few cycles per lookup, local timing only; not measured. (The Pro bootloader's tables are in DTCM, which is not cached.) With cverif 0.2.11, cverif now reports the key expansion for 192- and 256-bit keys, `aes_encrypt_key192`/`256` and `aes_decrypt_key192`/`256`: 4-byte loads at addresses computed from key bytes (`aeskey.c:194`) in those tables (0x814d964–0x814e730, e.g. key[3] through key[5]), which confirms the key-schedule half of this finding. The 128-bit expansions are `BOUNDED` and not checked. The severity is unchanged (low), and the same reasoning applies.",
    "functions": []
+  },
+  {
+   "id": "ct-aes-key-expansion",
+   "kind": "ct-triage",
+   "severity": "low",
+   "confidence": "medium",
+   "verdict": "timing-leak",
+   "title": "AES key expansion indexes the S-box with key bytes",
+   "summary": "New with cverif 0.2.11. Gladman's table-based AES key expansion loads table entries at addresses computed from key bytes: `aes_encrypt_key192`, `aes_encrypt_key256`, `aes_decrypt_key192` and `aes_decrypt_key256` (`aeskey.c:194` and the others; 4-byte loads in 0x814d964–0x814e730, in internal flash behind the enabled D-cache). This is the key-schedule half of `ct-aes-flash-tables`, now reported by cverif. The 128-bit expansions are `BOUNDED` and not checked. Low severity, as on the Trezor Safe 5/7 and the Cypherock X1: a few cycles per lookup, local timing only; not measured.",
+   "functions": [
+    "aes_encrypt_key192",
+    "aes_encrypt_key256",
+    "aes_decrypt_key192",
+    "aes_decrypt_key256"
+   ]
   },
   {
    "id": "ct-se-wire",
@@ -438,6 +551,19 @@
     "se_random_encrypted_ex",
     "thd89_transmit_ex",
     "thd89_transmit"
+   ]
+  },
+  {
+   "id": "ct-se-status",
+   "kind": "ct-triage",
+   "severity": "info",
+   "verdict": "declassified-by-design",
+   "confidence": "medium",
+   "title": "se_transmit_mac and session_generate_seed_percent: the IRQ nesting counter and the SE's status word",
+   "summary": "New with cverif 0.2.11: `se_transmit_mac` (`embed/trezorhal/se_thd89.c:262-274`) branches on `thd89_irq_nest` (0x2000f3ac), the count of nested SE transfers it keeps to re-enable interrupts (public, taken as secret with the memory the call may write), and gives its arguments to `se_transmit_mac_ex` (see `ct-se-wire`); `session_generate_seed_percent` (`:1966-1980`) branches on the SE's status word `sw1`/`sw2` (0x2000f3b1, 0x2000f3b0), which crosses the I2C bus in clear. Neither reveals a secret.",
+   "functions": [
+    "se_transmit_mac",
+    "session_generate_seed_percent"
    ]
   }
  ]
