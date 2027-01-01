@@ -58,7 +58,7 @@ address	size	name	status	group	detail	ct
 0x8022b24	1092	mp_format_float	bounded	0	work limit; 11 paths proved; induction budget: work limit (base case, cut at 0x8022f28 0x8022c1c); joins no-cut-pair	
 0x8022f68	32	raise_exc	proved	0		
 0x8022f88	252	mp_parse_num_integer	proved	0		
-0x8023084	684	mp_parse_num_decimal	bounded	0	time limit; 3 paths proved; induction budget: time limit (step, cut at 0x802309a 0x80231b8 0x8023172); joins no-join; calls compared first: binary calls mp_obj_new_complex where the source is calling nanf	
+0x8023084	684	mp_parse_num_decimal	bounded	0	time limit; 3 paths proved; induction budget: work limit (step, cut at 0x802309a 0x80231b8 0x8023172); joins no-join; calls compared first: binary calls mp_obj_new_complex where the source is calling nanf	
 0x8023330	8	plat_print_strn	proved	0		
 0x8023338	32	mp_print_str	proved	0		
 0x8023358	188	mp_print_strn	proved	0		
@@ -565,7 +565,7 @@ address	size	name	status	group	detail	ct
 0x80306e6	26	read_bytes	proved	0		
 0x8030700	42	read_uint	proved	0		
 0x803072a	164	load_qstr	bounded	0	work limit; 28 paths proved; induction events: the binary reaches a loop head where the source leaves the function (base case, cut at 0x8030772); joins budget; calls compared first: return value: prover gave up	
-0x80307d0	164	mp_native_relocate	bounded	0	path limit; 291 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at hv1.c5.32: source gives 0x1, binary gives 0x0 for r0=0xfbac50c0 r1=0x806008c1 mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 (step, cut at 0x80307e0 0x8030858); joins body-too-large	
+0x80307d0	164	mp_native_relocate	bounded	0	path limit; 291 paths proved; induction step-failed: memory at a loop head: 4-byte value stored at hv1.c5.32: source gives 0x1, binary gives 0x0 for r0=0x20077dfc r1=0xa9fc7d mem[0x2000007c]=0x01 mem[0x20001fdc]=0x03 mem[0x20001fdd]=0x00 mem[0x20001fde]=0x00 mem[0x20001fdf]=0x00 mem[0x200020a0]=0x00 (step, cut at 0x80307e0 0x8030858); joins body-too-large	
 0x8030874	948	load_raw_code	bounded	0	path limit; 311 paths proved; induction step-failed: binary calls load_qstr, which the source does not call at this point (step, cut at 0x8030a52 0x8030b3a 0x8030978 0x80308f2 0x80309e8 0x803099c); joins step-failed	
 0x8030c28	124	mp_raw_code_load	proved	0		
 0x8030ca4	22	mp_raw_code_load_file	proved	0		
@@ -1550,7 +1550,7 @@ address	size	name	status	group	detail	ct
 0x8045b8e	40	timeutils_is_leap_year	proved	0		
 0x8045bb8	40	timeutils_days_in_month	proved	0		
 0x8045be0	32	timeutils_year_day	proved	0		
-0x8045c00	292	timeutils_seconds_since_2000_to_struct_time	bounded	0	work limit; 3 paths proved; induction base-failed: memory at a loop head: 1-byte value stored at (r1 + 4): prover gave up (base case, cut at 0x8045cd0); joins budget	
+0x8045c00	292	timeutils_seconds_since_2000_to_struct_time	bounded	0	work limit; 5 paths proved; induction budget: work limit (base case, cut at 0x8045cd0); joins no-cut-pair; calls compared first: memory at call #1 to timeutils_year_day: 1-byte value stored at (r1 + 4): prover gave up	
 0x8045d24	96	timeutils_seconds_since_2000	proved	0		
 0x8045d84	182	timeutils_mktime_2000	proved	0		
 0x8045e3c	32	gc_helper_collect_regs_and_stack	proved	0		
@@ -2522,7 +2522,7 @@ address	size	name	status	group	detail	ct
 0x8078608	36	modngu_hash_sha512_digest	proved	0		
 0x807862c	30	modngu_hash_sha512_update	proved	0		
 0x807864a	50	modngu_hash_sha512_make_new	proved	0		
-0x807867c	396	pbkdf2_sha512	bounded	0	work limit; 2 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: pbkdf2_sha512.<alloca>#4@1~0 (offset esc3:&pbkdf2_sha512.salt#4@1+4) at call #7 to memset: source gives 0x0, binary gives 0x2	
+0x807867c	396	pbkdf2_sha512	bounded	0	work limit; 4 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: pbkdf2_sha512.<alloca>#4@1~0 (offset esc3:&pbkdf2_sha512.salt#4@1+4) at call #7 to memset: source gives 0x30, binary gives 0x25	
 0x8078808	104	ripemd160	proved	0		
 0x8078870	48	hm_single_ripemd160	proved	0		
 0x80788a0	152	sha256_single	proved	0		
@@ -2581,7 +2581,7 @@ address	size	name	status	group	detail	ct
 0x80797b6	10	hmac_sha256	proved	0		
 0x80797c0	10	hmac_sha512	proved	0		
 0x80797ca	32	my_dblsha256	proved	0		
-0x80797ec	332	b58tobin	inconclusive	0	memory at return: 1-byte value stored at r0: prover gave up	
+0x80797ec	332	b58tobin	bounded	0	work limit; 0 paths proved; induction budget: work limit while looking for a path through the loop; joins no-cut-pair; calls compared first: memory at return: 1-byte value stored at r0: prover gave up	
 0x8079938	90	b58check	proved	0		
 0x8079994	252	b58enc	bounded	0	work limit; 28 paths proved; induction dynamic-object: an object of dynamic size has another size at the loop head (step, cut at 0x8079a20 0x80799a6); joins dynamic-object	
 0x8079a90	94	base58_encode_check	proved	0		
@@ -2763,7 +2763,7 @@ address	size	name	status	group	detail	ct
 0x80838fc	2112	qrcodegen_encodeSegmentsAdvanced	bounded	0	work limit; 7 paths proved; induction budget: work limit while looking for a path through the loop; calls compared first: binary calls _uqr_assert where the source is calling getNumDataCodewords	
 0x808413c	36	qrcodegen_getModule	proved	0		
 0x8084160	100	mp_obj_rendered_qr_print	proved	0		
-0x80841c4	174	rendered_qr_packed	bounded	0	step limit (--max-steps 20000); 10 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: argument 1 of call #2 to qrcodegen_getModule: source gives 0x86222e00, binary gives 0x10010132	
+0x80841c4	174	rendered_qr_packed	bounded	0	step limit (--max-steps 20000); 14 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: argument 1 of call #2 to qrcodegen_getModule: source gives 0x86222e00, binary gives 0x10010132	
 0x8084272	42	rendered_qr_get	proved	0		
 0x808429c	34	qrcodegen_isNumeric	proved	0		
 0x80842c0	44	qrcodegen_isAlphanumeric	proved	0		

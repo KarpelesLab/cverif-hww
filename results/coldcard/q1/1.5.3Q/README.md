@@ -1,14 +1,14 @@
 # coldcard/q1 1.5.3Q
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2639 proved, 174 bounded, 29 inconclusive, 12 unsupported |
-| code bytes proved | 1022139 of 1169786 (87.4%) |
-| source statements and branches proved | 37042 of 43231 (85.7%) |
+| functions | 2639 proved, 175 bounded, 28 inconclusive, 12 unsupported |
+| code bytes proved | 1022039 of 1169786 (87.4%) |
+| source statements and branches proved | 37023 of 43231 (85.6%) |
 | initialised data | 10903 objects compared, 0 differ |
 
 ## Chain of evidence
