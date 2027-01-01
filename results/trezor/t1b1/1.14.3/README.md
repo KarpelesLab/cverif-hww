@@ -1,12 +1,12 @@
 # trezor/t1b1 1.14.3
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 985 proved, 126 bounded, 2 mismatch, 83 inconclusive, 2 unsupported |
+| functions | 985 proved, 125 bounded, 2 mismatch, 84 inconclusive, 2 unsupported |
 | code bytes proved | 364884 of 497957 (73.3%) |
 | source statements and branches proved | 19646 of 25855 (76.0%) |
 | initialised data | 807 objects compared, 0 differ |
