@@ -1,24 +1,23 @@
 # trezor/t2b1 2.13.1
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-01 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2037 proved, 150 bounded, 2 mismatch, 71 inconclusive, 7 unsupported |
-| code bytes proved | 315307 of 611965 (51.5%) |
-| source statements and branches proved | 31198 of 37066 (84.2%) |
+| functions | 2036 proved, 151 bounded, 1 mismatch, 71 inconclusive, 7 unsupported |
+| code bytes proved | 315367 of 611965 (51.5%) |
+| source statements and branches proved | 31206 of 37066 (84.2%) |
 | initialised data | 7796 objects compared, 0 differ |
 
 ### Mismatches
 
 Each is triaged in [findings.json](findings.json): a real difference, a construct C leaves open, or a cverif false alarm.
 
-Verdicts: 1 cverif-false-alarm, 1 real-difference.
+Verdicts: 1 real-difference.
 
 - `init_linker_sections` at 0x80508f0: binary reads 4 byte(s) of the volatile object at 0x1000e6a8 (instruction at 0x80508f6) where the source does not (**real-difference**, init-linker-canary)
-- `mod_trezorcrypto_shamir_interpolate` at 0x80ab100: binary traps (the access at 0x80b72b0 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump (**cverif-false-alarm**, shamir-malloc-alignment)
 
 ## Constant time
 

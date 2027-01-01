@@ -356,10 +356,9 @@ address	size	name	status	group	detail	ct
 0x804ad48	116	storage_set_counter	proved	0		
 0x804adbc	116	storage_next_counter	proved	0		
 0x804ae30	124	storage_has_pin	proved	0		
-0x804aeac	112	storage_wipe	bounded	0	work limit; 177 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; calls compared first: local pin_logs_init.guard_mask#2@4 (offset 0) at call #14 to expand_guard_key: source gives 0x0, binary gives 0x1	
+0x804aeac	112	storage_wipe	bounded	0	work limit; 177 paths proved; induction no-cut-pair: no address of the binary is reached as often as a loop head of the source, with the same calls made; calls compared first: local pin_logs_init.guard_mask#2@4 (offset 0) at call #14 to expand_guard_key: source gives 0x0, binary gives 0x20	
 0x804af1c	100	__handle_fault	bounded	0	work limit; 97 paths proved; induction loop-limit: the source has more loops in calls the binary has inline than are looked at (24 call stacks): the others have no cut point; budget: work limit before any attempt; joins no-cut-pair; calls compared first: local __handle_fault.ctr#3@1 (offset 0) at call #1 to pin_get_fails: source gives 0x0, binary gives 0x8000000d	
 0x804af80	124	expand_guard_key	bounded	0	path limit; 513 paths proved; induction budget: call depth limit while looking for a path through the loop; joins no-cut-pair; calls compared first: return value: source gives 0x0, binary gives 0x1	
-0x804affc	156	pin_logs_init	proved	0		
 0x804b098	276	pin_fails_increase	bounded	0	work limit; 231 paths proved; induction budget: call depth limit while looking for a path through the loop; joins body-too-large; calls compared first: binary calls memcpy, which the source does not call at this point	
 0x804b1ac	80	storage_pin_fails_increase	proved	0		
 0x804b1fc	420	pin_get_fails	bounded	0	path limit; 371 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins budget; calls compared first: binary calls wait_random, which the source does not call at this point	
@@ -1243,7 +1242,7 @@ address	size	name	status	group	detail	ct
 0x809a04c	64	gf256_add	proved	1		
 0x809a08c	112	gf256_square	proved	1		
 0x809a0fc	1048	gf256_mul	proved	1		
-0x809a514	884	shamir_interpolate	bounded	1	work limit; 37 paths proved; induction budget: work limit (step, cut at 0x809a5c6 0x809a5d8 0x809a6c6 0x809a6f0 0x809a64a); joins no-cut-pair; calls compared first: local gf256_inv.y#2@3 (offset 0) at call #10 to gf256_square: source gives 0x0, binary gives 0x1	
+0x809a514	884	shamir_interpolate	bounded	1	work limit; 37 paths proved; induction events: the two sides arrive at different loops (step, cut at 0x809a5c6 0x809a5d8 0x809a6c6 0x809a6f0 0x809a64a); joins no-cut-pair; calls compared first: local gf256_inv.y#2@3 (offset 0) at call #10 to gf256_square: source gives 0x0, binary gives 0x1	
 0x809a888	60	get_word	proved	1		
 0x809a8c4	128	word_index	proved	1		
 0x809a944	64	scalar_add_256bits	proved	1		
@@ -1486,7 +1485,7 @@ address	size	name	status	group	detail	ct
 0x80a68d0	112	mod_trezorcrypto_Sha3_256_digest	proved	1		
 0x80a6940	76	mod_trezorcrypto_Sha3_256_update	proved	1		
 0x80a698c	44	mod_trezorcrypto_Sha3_512_update	bounded	1	work limit; 37 paths proved; induction budget: work limit while looking for a path through the loop; joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source is calling mp_get_buffer	
-0x80a69b8	140	mod_trezorcrypto_Sha3_512_make_new	bounded	1	work limit; 72 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x80a69da); joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control f	
+0x80a69b8	140	mod_trezorcrypto_Sha3_512_make_new	bounded	1	work limit; 76 paths proved; induction body-too-large: branch depth limit (base case, cut at 0x80a69da); joins events; calls compared first: binary calls mod_trezorcrypto_Sha3_256_update where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control f	
 0x80a6a44	140	mod_trezorcrypto_Sha3_256_make_new	proved	1		
 0x80a6ad0	96	mod_trezorcrypto_Sha512_digest	proved	1		
 0x80a6b30	76	mod_trezorcrypto_Sha512_update	proved	1		
@@ -1607,7 +1606,7 @@ address	size	name	status	group	detail	ct
 0x80aa4d4	96	mod_trezorcrypto_monero_xmr_get_subaddress_secret_key	proved	1		
 0x80aa534	116	mod_trezorcrypto_monero_add_keys3_into	bounded	1	path limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #7 to xmr_add_keys3_vartime: source gives 0x40000000, binary gives 0xc0000006	
 0x80aa5a8	96	mod_trezorcrypto_monero_add_keys2_into	bounded	1	path limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #6 to xmr_add_keys2_vartime: source gives 0x80000000, binary gives 0x80000006	
-0x80aa608	96	mod_trezorcrypto_monero_xmr_derive_private_key	bounded	1	work limit; 104 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins events; calls compared first: argument 2 of call #6 to xmr_derive_private_key: source gives 0x4, binary gives 0x80000004	
+0x80aa608	96	mod_trezorcrypto_monero_xmr_derive_private_key	bounded	1	work limit; 110 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins events; calls compared first: argument 2 of call #6 to xmr_derive_private_key: source gives 0x4, binary gives 0x80000004	
 0x80aa668	72	mod_trezorcrypto_monero_xmr_generate_key_derivation	proved	1		
 0x80aa6b0	96	mod_trezorcrypto_monero_ge25519_double_scalarmult_vartime_into	bounded	1	path limit; 0 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-join; calls compared first: argument 2 of call #6 to ge25519_double_scalarmult_vartime: source gives 0x80000000, binary gives 0x80000006	
 0x80aa710	168	mod_trezorcrypto_monero_encodeint_into	proved	1		
@@ -1630,7 +1629,7 @@ address	size	name	status	group	detail	ct
 0x80aae18	444	mod_trezorcrypto_HDNode_make_new	bounded	1	work limit; 201 paths proved; induction no-source-loop: neither the function nor a callee it follows has a loop (one compared as a call does not count): what bounds it is the number of its paths; joins budget	
 0x80aafd4	248	mod_trezorcrypto_ed25519_cosi_sign	proved	1		
 0x80ab0cc	52	mod_trezorcrypto_Sha3_512___del__	proved	1		
-0x80ab100	288	mod_trezorcrypto_shamir_interpolate	mismatch	1	binary traps (the access at 0x80b72b0 is at an address that is not a multiple of 4, which faults on every M-profile core) where the source is calling nlr_jump	
+0x80ab100	288	mod_trezorcrypto_shamir_interpolate	bounded	1	work limit; 37 paths proved; induction no-looping-path: no explored path goes round a loop of the source twice; joins no-cut-pair; calls compared first: local mod_trezorcrypto_shamir_interpolate.vstr#11@1 (offset 0) at call #10 to vstr_clear: source gives 0x0, binary gives 0xffffffff	
 0x80ab220	88	checksum_crc32	proved	1		
 0x80ab278	48	mod_trezorio_USBIF_iface_num	proved	1		
 0x80ab2a8	48	mod_trezorio_USB_close	proved	1		
@@ -1739,7 +1738,7 @@ address	size	name	status	group	detail	ct
 0x80b04e0	260	mp_make_function_from_proto_fun	proved	1		
 0x80b05e4	72	mp_make_closure_from_proto_fun	proved	1		
 0x80b062c	476	mp_format_mantissa	inconclusive	1	memory at return: 1-byte value stored at (r3 + stk0 + 3): prover gave up	
-0x80b0808	1118	mp_format_float	bounded	1	work limit; 49 paths proved; induction step-failed: argument 2 of call #1 to mp_decimal_exp: source gives 0x2, binary gives 0x0 for r0=0xa5fcffd7 r1=0x16 s0=0x675bf8f5 (step, cut at 0x80b0a12 0x80b093c 0x80b0a92); joins budget	
+0x80b0808	1118	mp_format_float	bounded	1	work limit; 49 paths proved; induction step-failed: argument 2 of call #1 to mp_decimal_exp: source gives 0x2, binary gives 0x0 for r0=0xa5fcffd7 r1=0x16 s0=0x675bf8e1 (step, cut at 0x80b0a12 0x80b093c 0x80b0a92); joins budget	
 0x80b0c68	144	mp_find_frozen_module	proved	1		
 0x80b0cf8	56	m_malloc	proved	1		
 0x80b0d30	48	m_malloc_maybe	proved	1		
@@ -1752,7 +1751,7 @@ address	size	name	status	group	detail	ct
 0x80b0e9c	60	mp_map_init	proved	1		
 0x80b0ed8	52	mp_map_init_fixed_table	proved	1		
 0x80b0f0c	72	mp_map_clear	proved	1		
-0x80b0f54	520	mp_map_lookup	bounded	1	work limit; 275 paths proved; induction base-failed: binary calls qstr_hash where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control flow cannot be read (base case, cut at 0x80b0ff6 0x80b1058); joins no-cut-pair; calls compared first: binary calls mp_unary_op where the source divides, and its code is not proved to divide: code whose control flow cannot be read; nor does it divide by a call: code whose control flow cannot be read	
+0x80b0f54	520	mp_map_lookup	bounded	1	work limit; 291 paths proved; induction budget: work limit (base case, cut at 0x80b0ff6 0x80b1058); joins budget	
 0x80b115c	144	mp_map_presize	proved	1		
 0x80b11ec	60	mp_map_rehash	proved	1		
 0x80b1228	56	mp_set_init	proved	1		
