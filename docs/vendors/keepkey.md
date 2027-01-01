@@ -233,7 +233,7 @@ or may not still reproduce; not tried.
 
 ### Verification
 
-With cverif 0.2.10 (2026-12-31, `-fhosted`, `--compiler gcc-10.2.1`): 931 functions proved, 84.0% of
+With cverif 0.2.11 (2027-01-02) the same as with 0.2.10 (2026-12-31, `-fhosted`, `--compiler gcc-10.2.1`): 931 functions proved, 84.0% of
 the code bytes, 78.2% of source statements and branches; 3 mismatches (13 with 0.2.9):
 `parseType` (a store reaching the linker-placed guard, #272), `strrchr` and `memcheck`, as
 before; the same 55 constant-time violations. With cverif 0.2.9 (2026-12-29, same run shape): 933 functions proved, 83.7% of the code
