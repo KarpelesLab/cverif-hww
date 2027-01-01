@@ -1,6 +1,6 @@
 # onekey/pro-bootloader 2.8.4
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
