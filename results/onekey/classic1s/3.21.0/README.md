@@ -1,13 +1,13 @@
 # onekey/classic1s 3.21.0
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
-| functions | 2014 proved, 326 bounded, 3 mismatch, 64 inconclusive, 15 unsupported |
-| code bytes proved | 1399596 of 1553504 (90.1%) |
+| functions | 2015 proved, 325 bounded, 3 mismatch, 64 inconclusive, 15 unsupported |
+| code bytes proved | 1399596 of 1553502 (90.1%) |
 | source statements and branches proved | 43634 of 57635 (75.7%) |
 | initialised data | 1977 objects compared, 0 differ |
 

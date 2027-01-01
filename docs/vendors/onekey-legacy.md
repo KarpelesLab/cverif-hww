@@ -110,7 +110,7 @@ after linking): the transplant reports those 192 bytes as differing, as expected
 Per release in [results/onekey/classic1s/](../../results/onekey/classic1s/); vendor-wide
 findings in [results/onekey/findings.json](../../results/onekey/findings.json).
 
-3.21.0 with cverif 0.2.10 (2026-12-31, one run, 16-hour deadline, finished in 10.6 hours): 2014
+3.21.0 with cverif 0.2.11 (2027-01-02, one run, 16-hour deadline, finished in 8.2 hours; the same as 0.2.10, which took 10.6 hours, with one more function proved): 2015
 functions proved, 90.1% of code bytes, 75.7% of source statements and branches (0.2.5: 1978,
 86.0%, 62.5%); 3 mismatches, all cverif false alarms, none reduced (`_toStringCompactInt`, a
 `strlen` of a 200-byte buffer taken to exceed it; `decode_output`, the output pointer placed over
