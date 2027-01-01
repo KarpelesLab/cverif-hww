@@ -1,14 +1,14 @@
 # keycard/shell 1.5.3
 
-Verified on 2026-12-31 with cverif 0.2.10.
+Verified on 2027-01-02 with cverif 0.2.11.
 
 ## Result
 
 | | |
 |---|---|
 | functions | 924 proved, 177 bounded, 6 mismatch, 22 inconclusive, 4 unsupported |
-| code bytes proved | 148167 of 217012 (68.3%) |
-| source statements and branches proved | 17244 of 22955 (75.1%) |
+| code bytes proved | 148187 of 217012 (68.3%) |
+| source statements and branches proved | 17245 of 22955 (75.1%) |
 | initialised data | 222 objects compared, 1 differ |
 
 ### Mismatches

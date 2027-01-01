@@ -18,7 +18,7 @@ One directory per target and published version. Mismatches are listed as cverif 
 | [keepkey/keepkey](keepkey/keepkey/7.14.2/) | 7.14.2 | yes | n/a | 931 / 1235 | 84.0% | 3 | 0 | 0.2.10 | 2026-12-31 |
 | [keycard/shell-bootloader](keycard/shell-bootloader/1.5.3/) | 1.5.3 | yes | n/a | 72 / 82 | 56.0% | 0 | 0 | 0.2.10 | 2026-12-31 |
 | [keycard/shell-btc](keycard/shell-btc/1.5.3/) | 1.5.3 | yes | n/a | 834 / 1035 | 68.0% | 5 | 0 | 0.2.10 | 2026-12-31 |
-| [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 924 / 1144 | 68.3% | 6 | 0 | 0.2.10 | 2026-12-31 |
+| [keycard/shell](keycard/shell/1.5.3/) | 1.5.3 | yes | n/a | 924 / 1144 | 68.3% | 6 | 0 | 0.2.11 | 2027-01-02 |
 | [onekey/classic1s](onekey/classic1s/3.21.0/) | 3.21.0 | yes | yes | 2014 / 2482 | 90.1% | 3 | 0 | 0.2.10 | 2026-12-31 |
 | [onekey/pro-bootloader](onekey/pro-bootloader/2.8.4/) | 2.8.4 | yes | yes | 934 / 1066 | 84.5% | 1 | 0 | 0.2.10 | 2026-12-31 |
 | [onekey/pro](onekey/pro/4.21.0/) | 4.21.0 | yes | yes | 4308 / 5457 | 79.7% | 16 | 0 | 0.2.11 | 2027-01-01 |
